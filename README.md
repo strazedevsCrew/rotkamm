@@ -21,6 +21,7 @@ Ab Version 4.5.0 hält sich das Spiel selbst aktuell. Es lädt beim Start nur di
 - © OpenStreetMap-Mitwirkende, [ODbL 1.0](https://www.openstreetmap.org/copyright)
 - ©GeoBasis-DE / LVermGeoRP 2026, dl-de/by-2-0, www.lvermgeo.rlp.de [Daten bearbeitet]
 - Requisiten der Box: [Poly Haven](https://polyhaven.com) und Blender Studio, CC0
-- Körper der Mechaniker und Hände des Fahrers: Blender Studio Human Base Meshes, CC0
+- Körper der Mechaniker, Fahrerfigur und Hände: Blender Studio Human Base Meshes, CC0
+- Bodentextur der Wiesen: [ambientCG](https://ambientcg.com), Grass004, CC0
 
 Alle Hinweise liegen in [`game/licenses`](game/licenses) und [`build/lcgt3`](build/lcgt3).

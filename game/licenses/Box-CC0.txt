@@ -13,12 +13,16 @@ metal_stool_01, metal_tool_chest, modular_airduct_rectangular_01,
 plastic_crate_02, plastic_jerrycan, power_box_01, ratchet_wrench,
 security_camera_01, tool_cart, wall_clock
 
+ambientCG   https://ambientcg.com   Lizenz: https://docs.ambientcg.com/license/
+
+Grass004, verkleinert, als Bodentextur der Wiesen
+
 Blender Studio, Human Base Meshes 1.4.1
 https://www.blender.org/download/demo-files/
 
 Ein Grundkörper dient als Maß für Anzug, Handschuhe und Stiefel der
 Mechaniker. Anzug, Helm, Ausrüstung, Bemalung, Gelenke und Bewegungen
-wurden für ROTKAMM erstellt.
+wurden für ROTKAMM erstellt. Die Fahrerfigur nutzt denselben Körper.
 
 Die Hände des Fahrers im Cockpit beruhen auf der Hand „Hand - Realistic“
 aus demselben Paket. Handschuh, Ärmel, Gelenke, Griffe, Bemalung und

@@ -1,4 +1,4 @@
-# ROTKAMM 4.5.0 · Nürburgring Nordschleife und Silbersee
+# ROTKAMM 4.6.0 · Nürburgring Nordschleife und Silbersee
 
 Dieses Projekt enthält das Rennspiel für Godot 4.5.1, dreizehn Blender-Arbeitsdateien und die Skripte für den Modellbau. Die getestete Blender-Version ist 4.5.9 LTS. Zum Spielen entpackst du das separate Paket `Rotkamm-Windows.zip` und startest `Rotkamm.exe`. Lass `RotkammLenkrad.dll` und den Unterordner `Online` neben dem Spiel.
 
@@ -34,7 +34,7 @@ Die sechs Boxen sind ein eigener Ausbau beider Strecken. Auf der Nordschleife li
 
 Jedes Rad hat einen eigenen Verschleißwert. Die Anzeige zeigt die verbleibende Reserve. Die verkürzte Reifenlebensdauer berücksichtigt gefahrene Strecke, Querkraft und Schlupf. Ab 82 % Verschleiß an einem Rad ist der nächste mögliche Wechsel verpflichtend. Reicht die Reserve vor der letzten Runde nicht für eine weitere volle Runde, erfolgt der Stopp früher. Die Mindestabnutzung pro voller Runde beträgt 25,8 Prozentpunkte. Ab drei Runden wird spätestens am Ende der vorletzten Runde gewechselt, falls bis dahin kein vollständiger Stopp stattgefunden hat. Ein früherer Wechsel zählt. Der Assistent plant den Bremspunkt abhängig vom Tempo und führt den Wagen in die eigene Box. Schäden und Reifen sind getrennt. Zurücksetzen und Reparieren erneuern die Reifen nicht.
 
-Der Wechsel dauert 8,6 Sekunden. Die vier Mechaniker arbeiten zeitlich versetzt. Der Wagen hebt sich um 18,8 cm. Bremsscheiben, Sättel und Naben bleiben am Fahrzeug. Erst nach allen vier Rädern und dem Absenken zählt der Wechsel. Bei der Freigabe kehrt die gewählte Fahrkamera zurück.
+Der Wechsel dauert 8,6 Sekunden. Die vier Mechaniker arbeiten zeitlich versetzt. Zwei weitere Personen halten das Stoppschild und den Feuerlöscher. Das Team wartet schon, wenn der Wagen in die Box rollt, und sieht ihm nach. `src/crew.gd` berechnet jede Haltung aus der Zeit des Stopps. Blick, Hüfte und Oberkörper folgen zeitlich versetzt, jede Person hat eigene Schritte und Gewohnheiten. `test/crew_motion.gd` prüft Armlängen, Füße, Bewegungstempo und freien Weg für das Auto. Der Wagen hebt sich um 18,8 cm. Bremsscheiben, Sättel und Naben bleiben am Fahrzeug. Erst nach allen vier Rädern und dem Absenken zählt der Wechsel. Bei der Freigabe kehrt die gewählte Fahrkamera zurück.
 
 ## MOZA R3 und Schaltwippen
 
@@ -58,7 +58,7 @@ Die fertige x64-Bibliothek und die GDExtension-Konfiguration liegen in `game/bin
 
 Vela, Orsa, Kiro und Vanta haben ein GT-Cockpit mit Carbonoberflächen, Tastenlenkrad, vier Drehreglern, zwei Bildschirmen und einem Schaltpult mit zwölf Leuchtringen. Die gemeinsamen Teile entstehen in `build/gt_station.py`, das Carbongewebe zeichnet `twill.gdshader`. Die drei Sportwagen teilen sich den Innenraum mit eigener Motorhaube und eigenem Schriftzug. Der Vanta nutzt die angepasste Fahrgastzelle aus dem bereitgestellten Modell. Seine Kamera liegt 125 mm links der Fahrzeugmitte. Der LC-GT3 behält sein Originalcockpit. Im Rennen zeigen dessen Bildschirme laufende Werte. Die Bildschirme und die Schaltleuchten verwenden aktuelle Messwerte. Die Tasten und Regler im Modell sind Ausstattung ohne Funktion. Die Seitenflächen und der Rückfahrmonitor nutzen Ausschnitte derselben Heckkamera. In der gewölbten Frontscheibe läuft der Einarmwischer über acht Zwischenformen und seine mittlere Basisform.
 
-Die Kopfbewegung reagiert auf Längs- und Querbeschleunigung, Gierrate, Federbewegung und Stöße. Die Stärke lässt sich ausschalten oder in drei Stufen wählen. Der Fahrer wird in der Außenansicht als vereinfachtes Modell dargestellt. Im Cockpit halten zwei anatomische Hände den Kranz. `build/handgriff.py` berechnet den Griff jedes Fingers am echten Lenkradmodell, `build/lenkhand.py` schneidert Handschuh und Ärmel. `src/arms.gd` führt Schulter, Ellbogen, Unterarm und Finger passend zum Lenkwinkel. Der rechte Zeigefinger zieht beim Hochschalten die Wippe, der linke beim Herunterschalten. Das sichtbare Lenkrad folgt der Eingabe mit Trägheit und rüttelt auf den Randsteinen. Die Fahrphysik bleibt davon unberührt. Mit aktiver Lenkradsteuerung folgt das virtuelle Lenkrad ohne Verzögerung dem kalibrierten Drehbereich. Ab etwa einer halben Umdrehung greifen die Hände nacheinander um, eine bleibt immer am Kranz. Unter F2 lassen sich die Hände für das echte Lenkrad ausblenden.
+Die Kopfbewegung reagiert auf Längs- und Querbeschleunigung, Gierrate, Federbewegung und Stöße. Die Stärke lässt sich ausschalten oder in drei Stufen wählen. Der Fahrer nutzt den Körper der Mechaniker. `src/pilot.gd` setzt ihn je Auto in den Sitz, führt beide Hände am Lenkrad und die Füße an den Pedalen. Im Cockpit zeigt dieselbe Figur nur Hüfte und Beine. Lenkrad und Hände sind dort 17 % größer als in Wirklichkeit, im LC-GT3 10 % (`SIZE` in `src/cockpit.gd`). Im Cockpit halten zwei anatomische Hände den Kranz. `build/handgriff.py` berechnet den Griff jedes Fingers am echten Lenkradmodell, `build/lenkhand.py` schneidert Handschuh und Ärmel. `src/arms.gd` führt Schulter, Ellbogen, Unterarm und Finger passend zum Lenkwinkel. Der rechte Zeigefinger zieht beim Hochschalten die Wippe, der linke beim Herunterschalten. Das sichtbare Lenkrad folgt der Eingabe mit Trägheit und rüttelt auf den Randsteinen. Die Fahrphysik bleibt davon unberührt. Mit aktiver Lenkradsteuerung folgt das virtuelle Lenkrad ohne Verzögerung dem kalibrierten Drehbereich. Ab etwa einer halben Umdrehung greifen die Hände nacheinander um, eine bleibt immer am Kranz. Unter F2 lassen sich die Hände für das echte Lenkrad ausblenden.
 
 ## Fahrverhalten und Schäden
 
@@ -66,7 +66,7 @@ Die Simulation rechnet mit festen Teilschritten von 1/120 s. Für den Bruchteil 
 
 Bei einer Bremsung mit ABS reduziert jedes Rad seinen Bremsdruck entsprechend dem benötigten Seitenhalt. Die verfügbare Seitenkraft hängt von der erreichten Längskraft am Reifen ab. Du kannst mit der normalen Bremse gleichzeitig verzögern und einlenken. Bei ausgeschaltetem ABS bleiben blockierende Räder möglich. Die Handbremse wirkt weiter auf die Hinterräder.
 
-Die vier Räder haben eigene Drehzahlen und Schlupfwerte. Längs- und Querkräfte teilen sich den verfügbaren Reifengrip. Lastwechsel, Antrieb, Handbremse, Nässe, Windschatten und Schäden ändern das Verhalten. Der Aufbau reagiert auf Federn, Wanken und Nicken. Bei Zusammenstößen entstehen Drehimpulse aus der Lage des Kontaktpunkts. Das ist eine Fahrdynamik für ein Spiel mit frei abgestimmten Fahrzeugdaten. Die Bewegung in der Höhe folgt der Strecke. Die Schäden kombinieren vorbereitete Verformungen mit lokalen Beulen und Materialeffekten. Eine vollständige dreidimensionale Mehrkörpersimulation oder ein numerisches Crashmodell würde darüber hinausgehen.
+Die vier Räder haben eigene Drehzahlen und Schlupfwerte. Längs- und Querkräfte teilen sich den verfügbaren Reifengrip. Lastwechsel, Antrieb, Handbremse, Nässe, Windschatten und Schäden ändern das Verhalten. Der Aufbau reagiert auf Federn, Wanken und Nicken. Bei Zusammenstößen entstehen Drehimpulse aus der Lage des Kontaktpunkts. Das ist eine Fahrdynamik für ein Spiel mit frei abgestimmten Fahrzeugdaten. Die Bewegung in der Höhe folgt der Strecke. Die Schäden kombinieren vorbereitete Verformungen mit lokalen Beulen und Materialeffekten. Die Schwere wächst stärker als das Tempo des Aufpralls: Ein Streifen kostet vor allem Lack. Die Reifenkennlinie der Hinterachse und eine Gierdämpfung halten den Wagen auch ohne ESC gutmütig, `test/handling.gd` prüft das mit sieben Störungen für alle Autos. Eine vollständige dreidimensionale Mehrkörpersimulation oder ein numerisches Crashmodell würde darüber hinausgehen.
 
 **Esc → Fahrzeugzustand** öffnet die Inspektion. Mit A und D drehst du den Wagen. **Tab** schaltet die acht Seiten mit 32 Schadensbereichen durch. **F** repariert das Auto in 2,5 Sekunden bei laufender Rennzeit. **R** richtet es neu aus und erhält die Schäden.
 
@@ -99,6 +99,8 @@ Die vier Räder haben eigene Drehzahlen und Schlupfwerte. Längs- und Querkräft
 | src/spec.gd, src/dynamics.gd | Fahrzeugdaten, Reifen, Lastwechsel, Antrieb, Federung und Fahrhilfen |
 | src/race.gd, src/contact.gd | Gegner, Runden, Kontaktpunkte und Impulse |
 | src/update.gd | Abfrage, Download und Einbau neuer Versionen |
+| src/pilot.gd | Fahrerfigur im Sitz und Beine im Cockpit |
+| src/gras.gd, shaders/gras.gdshader, shaders/wiese.gdshaderinc | Grashalme rund um die Kamera und gemeinsame Wiesenfarbe |
 | src/pit.gd, src/paddock.gd, src/crew.gd | Boxengasse, Verschleiß, Hilfslenkung, Wagenheber und animierte Radwechsel |
 | src/room.gd, src/session.gd, src/network_car.gd | Räume, Spieler, Bots, Startfreigabe, Zielzeiten und Darstellung fremder Fahrzeuge |
 | src/traffic.gd | Positionsvorhersage, Kontaktbestätigung, Impulsübertragung und seitliche Warnungen |
@@ -155,6 +157,18 @@ blender --background --factory-startup --python build/circuit.py
 ```
 
 Für den LC-GT3 brauchst du zusätzlich Node.js. Die neuen Blender-Arbeitsdateien landen in `blender/Szenen`, die GLB-Exporte in `game/assets/models`. Die mitgelieferten Blender-Szenen im separaten Ordner bleiben bei diesem Ablauf erhalten. Die Streckenberechnung verwendet zusätzlich `build/silbersee.npz`. Ein Blender-Umbau des Geländes ändert die Fahrphysik erst nach einem entsprechenden Abgleich der Streckendaten.
+
+### Verformungen, Wiese und Fahreranzug neu erzeugen
+
+`build/schaden.py` schreibt die Verformungsfelder aus `build/damage.py` in alle fertigen GLB-Dateien, ohne die Autos neu zu bauen. Danach importiert Godot die Modelle neu. Die mitgelieferten Blender-Szenen enthalten noch die Verformungen und Boxenbewegungen von Version 4.5.0.
+
+```text
+python build/schaden.py
+python build/fahrer_farbe.py
+godot --headless --path game --script ../build/gras.gd
+```
+
+`build/gras.gd` misst den Boden neben beiden Strecken und speichert ihn in `game/assets/gras0.dat` und `gras1.dat`. Starte es nach jeder Änderung an Asphalt, Boxengasse oder Gelände neu. `fahrer_farbe.py` färbt den Anzug der Mechaniker für den Fahrer um.
 
 ### Boxenteam und Reifenwechsel neu erzeugen
 

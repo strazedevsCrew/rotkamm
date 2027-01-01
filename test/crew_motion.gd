@@ -87,5 +87,5 @@ func begin():
 						note("wheel inside the car",minf(1.02-absf(c.x)+.15,2.35-absf(c.z)),.05,t,str(i))
 	if states.size()!=3:fails["states seen "+str(states)]=1
 	for key in worst:print("  ",key," ",worst[key],"  OVER" if fails.has(key) else "")
-	print("CREW MOTION ",model," ",frames," FRAMES FAILURES ",fails)
+	print("CREW MOTION ",model," ",frames," FRAMES FAILURES ",fails.keys())
 	await g.exit_game()

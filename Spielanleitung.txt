@@ -1,4 +1,4 @@
-ROTKAMM  4.5.0
+ROTKAMM  4.6.0
 Nürburgring Nordschleife  ·  Silbersee
 
 DEINE ERSTE FAHRT
@@ -114,7 +114,8 @@ früher vor der Einfahrt.
 
 Der Assistent bremst ab und lenkt zum Stellplatz. Das Team hebt den
 Wagen an und wechselt alle vier Räder leicht zeitversetzt. Der Stopp
-dauert 8,6 Sekunden. Die Rennzeit läuft weiter. Bei der Freigabe kehrt
+dauert 8,6 Sekunden. Vor deinem Auto zeigt eine Person das Stoppschild.
+Sobald alle fertig sind, hebt sie es an und dreht es auf Grün. Die Rennzeit läuft weiter. Bei der Freigabe kehrt
 die gewählte Kamera zurück. Gib wieder Gas. F repariert Unfallschäden,
 R richtet dein Auto aus. Beides erhält den bisherigen Reifenverschleiß.
 
@@ -205,6 +206,7 @@ können die Vorderräder bei einer Vollbremsung blockieren.
 
 Wenn der Wagen nach außen schiebt, nimm etwas Gas und Lenkeinschlag
 zurück. Bricht das Heck aus, lenke kurz gegen und fange die Drehung ab.
+Ohne Stabilisierung (ESC) verlangt der Wagen mehr Gefühl am Gas.
 Kurze Tastendrücke helfen bei hohem Tempo. Mit einem Controller kannst
 du Lenkwinkel und Gas stufenlos dosieren.
 
@@ -222,7 +224,8 @@ Gang, Geschwindigkeit, Drehzahl und Rundenzeit. Die Lichtleiste am
 Lenkrad gibt den Schaltzeitpunkt an. Vanta und LC-GT3 haben zusätzlich
 einen Bildschirm im Lenkrad. Die Tasten und Drehregler im Cockpit sind
 Ausstattung und lassen sich nicht bedienen.
-Die Hände des Fahrers greifen das Lenkrad und lenken mit. Beim Hochschalten
+Die Hände des Fahrers greifen das Lenkrad und lenken mit. Unter dem
+Lenkrad siehst du seine Beine, die Füße treten Gas und Bremse. Beim Hochschalten
 zieht der rechte Zeigefinger die Wippe, beim Herunterschalten der linke.
 Der rechte Monitor und die Spiegel nutzen die gemeinsame Heckkamera.
 
@@ -247,7 +250,8 @@ SCHÄDEN UND REPARATUR
 
 Öffne mit Esc die Pause und wähle „Fahrzeugzustand“. Drehe den Wagen
 mit A und D oder mit der Maus. Tab blättert durch acht Ansichten mit
-insgesamt 32 Schadensbereichen. Ein Kontakt kann den Lack abschürfen,
+insgesamt 32 Schadensbereichen. Leichte Berührungen hinterlassen vor
+allem Kratzer. Ein harter Aufprall kann den Lack abschürfen,
 Bleche falten, Glas beschädigen, Leuchten zerstören, Räder verstellen
 und Teile lösen. Die Übersicht zeigt auch Verluste an Leistung und Grip.
 
