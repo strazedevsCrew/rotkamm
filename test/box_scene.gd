@@ -142,7 +142,7 @@ func begin():
 				check(member.rotor.position.distance_to(car.wheel_base[j])<.05,"disc remains at hub")
 				check(member.used.mesh.get_aabb().size.y>.63,"removable tyre")
 			check(car.wheels[j].visible==(model==3 and j<2),"cockpit wheel visibility after service")
-		check(b.stops==1 and b.mask==15 and !crew.crews[0].visible,"release after four wheels")
+		check(b.stops==1 and b.mask==15 and crew.crews[0].visible,"release after four wheels, the team looks after the car")
 		for i in 4:check(car.wheels[i].position.distance_to(car.wheel_base[i])<.044,"wheel back on hub")
 		if model==3:await capture("return")
 		g.reset_menu()

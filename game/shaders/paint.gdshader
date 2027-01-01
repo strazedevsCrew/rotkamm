@@ -35,9 +35,9 @@ void fragment(){
 		vec3 face=normalize(cross(dx,dy));
 		vec3 relief=normalize(mat3(VIEW_MATRIX)*mat3(MODEL_MATRIX)*face);
 		float point=clamp(length(orig-p)*22.,0.,1.);
-		NORMAL=normalize(mix(NORMAL,relief,.72*point));
-		dark=point*.222;
-		gloss=point*.213;
+		NORMAL=normalize(mix(NORMAL,relief,.38*point));
+		dark=point*.12;
+		gloss=point*.16;
 	}
 	float grain=clamp((spray.r+spray.g-1.)*1.04,-.055,.055);
 	float layer=pow(1.-nv,2.17);

@@ -56,8 +56,10 @@ var lamp_factor:=1.
 var model:=-1
 var in_cabin:=false
 var drive_data
+var pilot
 var airborne:=.0
 var close_up:=true
+var pilot_time:=0.
 var steam_strength:=.0
 
 func build(id:int):
@@ -218,6 +220,16 @@ func set_model(index:int):
 		headlamp_pair[i].position=Vector3(side*.654,[.623,.682,.738,.44,.618][model],-spec.body.y-.036)
 		headlamp_pair[i].rotation_degrees=Vector3(-5.3,-1.7*side,.0)
 	glow.position=Vector3(0.,.526,spec.body.y+.303)
+	# The sculpted figure takes the place of the simple one in the car file.
+	pieces.Fahrer.visible=false
+	pieces.erase("Fahrer")
+	if !pilot:
+		pilot=preload("res://src/pilot.gd").new()
+		add_child(pilot)
+		pilot.build(false)
+	pilot.sit(model)
+	pilot.place(Transform3D.IDENTITY)
+	pilot.drive(null,0.)
 	add_child(car)
 	if cockpit:cockpit.load_car(self)
 	in_cabin=false
@@ -484,6 +496,7 @@ func set_interior(inside:bool,game=null,delta:float=0.):
 	if !cockpit:return
 	if inside!=in_cabin:
 		in_cabin=inside
+		pilot.visible=!inside
 		for nm in pieces:
 			var part=pieces[nm]
 			var forward_wheel=model==3 and nm in ["RadVL","RadVR","SattelVL","SattelVR","TraegerV"]
@@ -498,6 +511,9 @@ func still():
 	for item in rear_spray+smoke+[steam,sparks]:item.emitting=false
 	shell.position=Vector3.ZERO
 	shell.rotation=Vector3.ZERO
+	pilot.visible=true
+	pilot.place(Transform3D.IDENTITY)
+	pilot.drive(null,0.)
 	pose_wheels(drive_data if damage_state else null,true)
 	steam_strength=.0
 
@@ -566,6 +582,11 @@ func follow(d,course,wet:float,how_close:float,time:float):
 		if low_active:low_skin.transform=shell.transform
 	sync_damage(d.damage)
 	pose_wheels(d,false)
+	if !player_car:pilot.visible=!low_active
+	if pilot.visible:
+		pilot.place(shell.transform)
+		pilot.drive(d,clampf(time-pilot_time,0.,.1))
+	pilot_time=time
 	if d.pit.working():
 		for i in 4:grounds[i+1].position.y=.026-d.pit.height()
 	set_lighting(d.brake,wet,covered)
@@ -591,7 +612,7 @@ func follow(d,course,wet:float,how_close:float,time:float):
 		var downwind=dir*.886+Vector3(turn*.137+eddy*.168,.368,.0)
 		airflow(smoke[i],h,downwind,1.3+minf(4.5,airborne*.132),wind*.917+Vector3(eddy,1.68,.0))
 	var motor=d.damage.zones[9 if model in [0,3] else 8]
-	var heat=smoothstep(.34,.986,motor)+smoothstep(.65,.978,d.damage.zones[6])*.43
+	var heat=smoothstep(.55,1.,motor)+smoothstep(.65,.978,d.damage.zones[6])*.43
 	steam_strength=clampf(heat,.0,1.)
 	var vent=dir*smoothstep(.5,21.,airborne)+Vector3(eddy*.227,.91,.0)
 	airflow(steam,steam_strength,vent,1.6+minf(2.9,airborne*.118),wind*.8+Vector3(eddy,2.33,.0))

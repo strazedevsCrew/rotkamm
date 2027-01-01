@@ -6,6 +6,7 @@ const Pit=preload("res://src/pit.gd")
 const TITLE=preload("res://assets/typography/BarlowCondensed-BoldItalic.res")
 var meshes={}
 var crews={}
+var course
 var boards=[]
 var lamps=[]
 var red
@@ -75,6 +76,7 @@ func apron(c,s:float)->Array:
 	return list
 
 func setup(world):
+	course=world.course
 	name="Boxengasse"
 	for bank in [BANK,WHEELS]:
 		var pack=bank.instantiate()
@@ -201,11 +203,12 @@ func update(cars,drivers,waiting:=false):
 		if !work:return
 	for crew in crews.values():crew.visible=false
 	visible_zone=near
-	focus.visible=near and own.x>11. and absf(own.s-own.pit.anchor-own.pit.bay())<10.
+	var gap_own=own.s-own.pit.anchor-own.pit.bay()
+	focus.visible=near and ((own.pit.state==Pit.LEAVING and own.pit.stops==0 and own.x>11. and absf(gap_own)<10.) or (own.pit.state!=Pit.LEAVING or own.pit.stops>0) and gap_own>-62. and gap_own<26.)
 	if focus.visible:
-		var tf=cars[0].global_transform
+		# The lamps hang over the box, also while the car is not in it.
+		var tf=course.frame(own.pit.anchor+own.pit.bay(),Pit.STALL,.0)
 		focus.global_position=tf*Vector3(-1.3,3.028,.24)
-		tf=crews_frame(own,cars[0])
 		for f in fills:f[0].global_position=tf*f[1]
 	for f in fills:f[0].visible=focus.visible
 	var reserved=0
@@ -213,13 +216,20 @@ func update(cars,drivers,waiting:=false):
 		var b=p.pit
 		if !b.enabled or !b.in_lane() or p.retired:continue
 		reserved|=1<<b.slot
-		if b.working() and cars[p.num].visible and !cars[p.num].low_active:
+		var gap=p.s-b.anchor-b.bay()
+		# The team waits for the car and looks after it, as long as it is near.
+		var waiting_for=b.state==Pit.INBOUND and gap>-62.
+		var seen_off=b.state==Pit.LEAVING and b.stops>0 and gap<26. and crews.has(p.num)
+		if (b.working() or waiting_for or seen_off) and cars[p.num].visible and !cars[p.num].low_active:
 			if !crews.has(p.num):
 				var crew=Crew.new()
 				add_child(crew)
 				crew.setup(meshes)
 				crews[p.num]=crew
-			crews[p.num].animate(cars[p.num],p)
+			var box=crews_frame(p,cars[p.num])
+			if !b.working():
+				box=course.frame(b.anchor+b.bay(),Pit.STALL,.0)
+			crews[p.num].animate(cars[p.num],p,box)
 			visible_zone=true
 		var mat=red if waiting or (b.state!=Pit.LEAVING and b.clock<8.04) else green
 		for lamp in lamps[b.slot]:

@@ -76,7 +76,7 @@ func run():
 	await steps(21)
 	var car=g.cars[0]
 	var cab=car.cockpit
-	check(cab.prototype and "Fahrer" in car.pieces and cab.cabin.has_node("Raddisplay"),"prototype driver, cell and second telemetry display")
+	check(cab.prototype and car.pilot!=null and !("Fahrer" in car.pieces) and cab.legs!=null and cab.cabin.has_node("Raddisplay"),"prototype driver, cell and second telemetry display")
 	check(car.wheel_base[0].distance_to(Vector3(-.85,.355,-1.35))<.001,"front contact location")
 	check(car.wheel_base[2].distance_to(Vector3(-.83,.355,1.6))<.001,"rear contact location")
 	check(g.weather.banks.size()==13 and g.weather.env.volumetric_fog_enabled and g.weather.banks[0].visible,"local fog banks and light volume")
@@ -95,7 +95,7 @@ func run():
 	g.countdown=.0
 	await steps(8)
 	var p=g.race.player
-	check(g.camera.preset==4 and cab.active and car.pieces.Haube.visible and !car.pieces.Fahrer.visible,"visible bonnet, hidden exterior driver")
+	check(g.camera.preset==4 and cab.active and car.pieces.Haube.visible and !car.pilot.visible,"visible bonnet, hidden exterior driver")
 	check(cab.wiper.get_blend_shape_count()==8 and is_equal_approx(cab.sweep,.0),"curved wiper parked")
 	check(!cab.curved_glass.visible and !cab.glass.visible,"dry cockpit is clear")
 	await snap("grid")

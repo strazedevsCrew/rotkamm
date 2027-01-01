@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 import os,re,subprocess,sys,time
 tag,exe,tests=sys.argv[1],Path(sys.argv[2]).resolve(),Path(sys.argv[3]).resolve()
 out=Path(__file__).resolve().parent
-QUICK=[[(n,)] for n in "trail_braking bot_grid latency friends multiplayer_grid traffic relay native_room pit_network brake_controls aids traction grip physical motion wheel paddles crash pit_rules pit_sound box_scene nord playtest keys pilot gt3 arms resolution update".split()]
+QUICK=[[(n,)] for n in "trail_braking bot_grid latency friends multiplayer_grid traffic relay native_room pit_network brake_controls aids traction grip physical motion wheel paddles crash pit_rules pit_sound box_scene nord playtest keys pilot gt3 arms resolution update handling crew_motion".split()]
 QUICK+=[[('rooms','motion')],[('first_run',),('first_run','resume')],[('preferences',),('preferences','resume')],['duel']]
 LONG=[[('league',)],[('pit_endurance','1','3','party')]]
 LONG+=[[('ring',str(i),'grid','levels')] for i in range(5)]+[[('ring',str(i),'wheel','manual')] for i in (3,4)]+[[('sim',str(i))] for i in range(5)]

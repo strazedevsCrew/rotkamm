@@ -59,7 +59,7 @@ func run():
 			g.camera.fov=float(t[5])
 			g.camera.cull_mask=15
 			for car in g.cars:
-				if car.pieces.has("Fahrer"):car.pieces.Fahrer.visible=true
+				car.pilot.visible=true
 			g.world.grass.look(g.camera,float(t[1]),1./60.)
 			await process_frame
 		await RenderingServer.frame_post_draw

@@ -5,6 +5,7 @@ import numpy as np
 from math import pi
 NAMES=('Front_L','Front_R','Seite_L','Seite_R','Heck_L','Heck_R','Bug','Diffusor','Haube','Heckklappe','Kotfluegel_L','Kotfluegel_R','Schulter_L','Schulter_R','Scheibe_L','Scheibe_R','Fenster_L','Fenster_R','Spiegel_L','Spiegel_R','Fluegel','Heckglas','RadVL','RadVR','RadHL','RadHR','Schweller_L','Schweller_R','LichtVL','LichtVR','LichtHL','LichtHR')
 
+AMOUNT=.74
 def ramp(a,b,t):
     t=np.clip((t-a)/(b-a),0,1)
     return t*t*(3-2*t)
@@ -25,9 +26,11 @@ def dent(v,i,car=0,name=''):
     low=1-ramp(.214,.55,z)
     upper=ramp(.318,.61,z)
     lamp=ramp(.31,.543,z)*(1-ramp(.732,.965,z))
-    crease=np.sin(18.9*x+1.9*y+1.15*np.sin(10.*z))
-    fold=np.sin(14.5*y+4.4*x+2.35*np.cos(8.76*z))
-    wave=np.sin(33.*u+11.7*z+1.9*np.cos(8*y))
+    # Sheet metal buckles in a few broad folds. Short waves looked like cloth,
+    # most of all along free edges such as sills, grilles and splitters.
+    crease=.55*np.sin(5.3*x+1.3*y+.9*np.sin(3.1*z)+.4)
+    fold=.55*np.sin(4.1*y+1.9*x+1.1*np.cos(2.9*z))
+    wave=.4*np.sin(7.1*u+3.3*z+.9*np.cos(2.3*y))
     dx,dy,dz=(np.zeros_like(x) for k in range(3))
     if i in (0,1,4,5):
         e=1 if i<2 else -1
@@ -39,7 +42,7 @@ def dent(v,i,car=0,name=''):
         outside=ramp(.39,.983,u)
         dx=-sign*(crush*(.061+.013*crease+.026*outside)+.015*bend*wave)
         dy=-e*(crush*(.266+.011*crease+.009*wave+.029*upper)+.033*bend)
-        dz=crush*(.013*crease+.009*wave-.04*low-.035*outside+.022*np.sin(z*11.7))+bend*(.047+.016*fold+.009*wave)
+        dz=crush*(.013*crease+.009*wave-.03*low-.026*outside)+bend*(.036+.016*fold+.009*wave)
         if name.startswith('Traeger'):
             dx*=.36;dy*=.57;dz*=.412
         if name=='Fluegel':
@@ -51,7 +54,7 @@ def dent(v,i,car=0,name=''):
         bowl=gauss((y+.124)/.573)*gauss((z-.504)/.246)
         stamp=gauss((z-.521-.056*y)/.053)
         bend=door*(1.-ramp(.638,.932,z))
-        dx=-sign*bend*(.037+.1*bowl+.04*stamp+.006*fold+.007*np.sin(22*y+12*z))
+        dx=-sign*bend*(.037+.1*bowl+.04*stamp+.006*fold)
         dy=bend*(.028*crease-.026-.028*y)
         dz=bend*(.017*fold-.025*low-.028*bowl)
     elif i in (6,7):
@@ -64,9 +67,9 @@ def dent(v,i,car=0,name=''):
         e=1 if i==8 else -1
         d=e*y
         support=ramp(.916,L-.081,d)*(1.-ramp(.59,.964,np.abs(x)))*upper
-        hood=gauss((d-L+.576+.083*np.sin(4.2*x))/.174)*upper*(1.-ramp(.52,.98,np.abs(x)))
-        sharp=gauss((d-L+.589+.059*np.sin(4.2*x))/.052)
-        dz=support*(.031+.009*crease+.004*wave)+hood*(.135+.046*sharp+.024*fold)
+        hood=gauss((d-L+.60+.05*np.sin(2.1*x))/.27)*upper*(1.-ramp(.52,.98,np.abs(x)))
+        sharp=gauss((d-L+.60+.05*np.sin(2.1*x))/.13)
+        dz=support*(.024+.009*crease+.004*wave)+hood*(.085+.012*sharp+.018*fold)
         if e<0:dz*=.758
         dx=-support*(.052*x+.012*fold)
         dy=-e*(support*(.056+.014*wave)+.026*hood)
@@ -76,7 +79,7 @@ def dent(v,i,car=0,name=''):
         d=e*y
         f=ramp(.562,.877,u)*gauss((d-A)/.487)
         top=gauss((z-.693)/.188)
-        ridge=gauss((d-A+.08-.213*z)/.082)
+        ridge=.6*gauss((d-A+.08-.213*z)/.15)
         dx=-sign*f*(.034+.093*top+.014*fold-.067*ridge)
         dy=-e*f*(.084+.017*fold+.026*top)
         dz=f*(.014*wave+.009*fold-.021*lamp+.067*ridge)
@@ -110,15 +113,17 @@ def dent(v,i,car=0,name=''):
         dz=-f*.021
     elif i in (26,27):
         f=ramp(.38,.655,u)*ramp(.386,.131,z)*gauss((y-.131)/.912)
-        dx=-sign*f*(.087+.013*fold+.012*wave)
-        dy=f*(.017*fold-.022)
-        dz=f*(-.033+.016*fold)
+        dx=-sign*f*(.060+.010*fold)
+        dy=-f*.012
+        dz=f*(-.010+.006*fold)
     elif i>=28:
         e=1 if i<30 else -1
         dx=-sign*(.028+.017*crease)
         dy=-e*(.034+.016*wave)
         dz=-.015-.063*(u-.462)
-    return np.stack((dx,dy,dz),axis=-1).astype('f')
+    # Glass, mirrors and wheels keep their range, the body gives way less.
+    k=AMOUNT if i<14 or i>=26 else 1.
+    return np.stack((dx*k,dy*k,dz*k),axis=-1).astype('f')
 
 def install(obj,keys=range(6),car=0):
     count=len(obj.data.vertices)

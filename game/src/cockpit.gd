@@ -39,7 +39,12 @@ var tft
 var tft_face
 var wipe_states:Array=[]
 var driver
+var legs
 var angle_v:=0.
+# The wheel and the hands on it are shown larger than life, a screen has less
+# depth than a real cabin.
+const SIZE=1.17
+const SIZE_LC=1.1
 
 func setup(car):
 	name="Fahrersitz"
@@ -49,6 +54,9 @@ func setup(car):
 	displays()
 	driver=preload("res://src/arms.gd").new()
 	add_child(driver)
+	legs=preload("res://src/pilot.gd").new()
+	add_child(legs)
+	legs.build(true)
 	load_car(car)
 
 func displays():
@@ -146,7 +154,10 @@ func load_car(car):
 	elif prototype:cabin=preload("res://assets/models/vanta_cockpit.glb").instantiate()
 	else:cabin=preload("res://assets/models/cockpit.glb").instantiate()
 	driver.seat(prototype,lc)
+	legs.sit(car.model)
+	legs.drive(null,0.)
 	driver.split_paddles(cabin.get_node("Lenkrad"))
+	if !lc and !prototype:clear_seat(cabin.get_node("Gurte"))
 	for o in cabin.get_children():
 		o.layers=4
 		o.lod_bias=8.
@@ -286,6 +297,28 @@ func turn_wheel(p,target:float,dt:float):
 		angle_v=clampf(angle_v,-13.,13.)
 		angle+=angle_v*h
 
+# The belt module of the GT cabin fills the place of the driver with a cushion
+# and two tubes. With a person in the seat they are not there.
+func clear_seat(part:MeshInstance3D):
+	var source=part.mesh
+	var mesh=ArrayMesh.new()
+	for s in source.get_surface_count():
+		var a=source.surface_get_arrays(s)
+		var v:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+		var all:PackedInt32Array=a[Mesh.ARRAY_INDEX]
+		var index=PackedInt32Array()
+		for i in range(0,all.size(),3):
+			var m=(v[all[i]]+v[all[i+1]]+v[all[i+2]])/3.
+			if m.x>-.60 and m.x<-.13 and m.y<.64 and m.z>-.46 and m.z<.3:continue
+			index.append(all[i])
+			index.append(all[i+1])
+			index.append(all[i+2])
+		if index.is_empty():continue
+		a[Mesh.ARRAY_INDEX]=index
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
+		mesh.surface_set_material(mesh.get_surface_count()-1,source.surface_get_material(s))
+	part.mesh=mesh
+
 func animate_car(game,dt:float):
 	if !active:
 		active=true
@@ -315,10 +348,15 @@ func animate_car(game,dt:float):
 		var rough=clampf(absf(p.wobble),0.,1.)*smoothstep(2.,14.,p.speed)
 		shown=angle+(rough*.021*sin(driver.travel)+rough*.011*sin(driver.travel*.63)+.0016*smoothstep(5.,40.,p.speed)*sin(driver.travel*.11)) if moving else angle
 	var tilt=-PI/12. if lc else (-.093 if prototype else -.149)
-	steering.basis=Basis(Vector3.RIGHT,tilt)*Basis(Vector3.BACK,shown)
+	var size=SIZE_LC if lc else SIZE
+	steering.basis=(Basis(Vector3.RIGHT,tilt)*Basis(Vector3.BACK,shown)).scaled(Vector3.ONE*size)
 	var hands=(!p.direct_wheel or game.wheel_hands) and game.screen!="cabin"
 	driver.visible=hands
+	driver.scale=Vector3.ONE*size
+	driver.position=steering.position*(1.-size)
 	if hands:driver.advance(p,steering,tilt,shown,dt,moving)
+	legs.visible=hands
+	if hands:legs.drive(p,dt)
 	if badge:badge.transform=steering.transform
 	leds.transform=steering.transform
 	var engine=p.launch if game.screen=="countdown" else p.rpm

@@ -39,7 +39,7 @@ void fragment(){
 	float roughmix=.43*s.r+.24*s.g+.33*s.b;
 	float exposed=clamp(impact*(.4+corner*.98),0.,1.);
 	float band=1.-smoothstep(.17,.39,abs(p.y-.487));
-	float amount=clamp(exposed*(upper*(.376+.433*band)+wing*.74)+point_mask*.881,0.,1.3);
+	float amount=clamp((exposed*(upper*(.376+.433*band)+wing*.74)*.55+point_mask*.80)*.82,0.,1.);
 	float fold=max(main_hits.z*smoothstep(.874,1.82,-p.z),main_hits.w*smoothstep(1.18,1.84,p.z));
 	amount=max(amount,fold*.523*smoothstep(.414,.63,p.y)*(1.-smoothstep(.86,1.01,p.y)));
 	float lines=smoothstep(.47,.81,s.b)*smoothstep(.18,.67,s.g+amount*.08);
@@ -48,10 +48,11 @@ void fragment(){
 	float dirt=smoothstep(.293,.682,s.g+amount*.067)*(.113+.411*amount);
 	float mask=clamp((paint*.991+dirt)*smoothstep(.073,.34,amount),0.,1.);
 	vec3 base=mix(vec3(.021,.017,.015),vec3(.243,.259,.26),smoothstep(.14,.83,s.r));
-	base=mix(base,vec3(.52,.55,.568),paint);
+	base=mix(base,vec3(.36,.38,.39),paint);
 	if(mask<.014)discard;
 	ALBEDO=base;
 	METALLIC=paint*.685;
 	ROUGHNESS=.394+.484*roughmix;
-	ALPHA=mask;
+	// Scratches lie in the paint, they do not cover it like chalk.
+	ALPHA=mask*.78;
 }

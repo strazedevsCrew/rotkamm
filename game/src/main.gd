@@ -990,7 +990,7 @@ func _process(delta:float):
 	var running=sim_active() or paused and !inspection or screen=="holding"
 	var cover=course.shelter(race.player.s) if running else .0
 	world.tick(dt if !paused or net.live() else 0.)
-	world.grass.look(camera,course.show_at if parked() else race.player.s,dt)
+	world.grass.look(camera,race.player.s if running or paused else course.show_at,dt)
 	weather.tick(dt,camera,race.player.speed if sim_active() else .0,cover,running)
 	weather.track_reflections(cars[0].global_position,race.player.velocity if running else Vector2.ZERO)
 	if cars[0].cockpit.active:weather.lens.visible=false

@@ -186,7 +186,8 @@ func start():
 	right.v=34.
 	near.v=34.
 	r.collide(right,near)
-	check(right.damage.zones[3]>.3 and near.damage.zones[2]>.3 and right.damage.zones[1]==.0,"side contact damages opposing doors")
+	print("SIDE ",right.damage.zones[3]," ",near.damage.zones[2])
+	check(right.damage.zones[3]>.12 and near.damage.zones[2]>.12 and right.damage.zones[1]==.0,"side contact damages opposing doors")
 	key(KEY_F)
 	var start_s=other.s
 	await frame(36)
@@ -215,10 +216,10 @@ func start():
 		check(car.model==model and absf(car.wheels[2].position.z-car.wheels[0].position.z-m.wb)<.004,z+" wheelbase matches physics")
 		d.strike(m,Vector3(m.body.x,.389,car.wheel_base[1].z),Vector2.RIGHT,15.,8.5,true)
 		await frame(3)
-		check(d.wheel[1]>.61 and d.wheel[0]<.023 and d.toe[1]<-.015 and p.road_angles[1]<-.012,z+" independent damaged front right alignment")
+		check(d.wheel[1]>.4 and d.wheel[0]<.023 and d.toe[1]<-.003 and p.road_angles[1]<-.002,z+" independent damaged front right alignment")
 		r.mechanical=false
 		await frame(3)
-		check(absf(p.road_angles[1])<.001 and d.wheel[1]>.61,z+" switch preserves the dent but clears steering pull")
+		check(absf(p.road_angles[1])<.001 and d.wheel[1]>.4,z+" switch preserves the dent but clears steering pull")
 		r.mechanical=true
 		d.clear()
 		await frame(2)

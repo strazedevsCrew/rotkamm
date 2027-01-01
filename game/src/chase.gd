@@ -183,12 +183,12 @@ func chase(track,p,delta:float,rear:bool,shake:float=1.):
 		pos=seat*(eye+head.eye)
 		var look=head.angles
 		var cam_basis=seat.basis*Basis(Vector3.UP,-look.y)*Basis(Vector3.RIGHT,look.x)*Basis(Vector3.BACK,look.z)
-		target=pos+cam_basis*Vector3(0.,-.205 if prototype else -.184,-1.)
+		target=pos+cam_basis*Vector3(0.,-.300 if prototype else -.285,-1.)
 		up=cam_basis.y
 		new_fov=(66.5 if prototype else 64.8)+fast*2.25
 		if interior.lc:
-			target=pos+cam_basis*Vector3(0.,-tan(deg_to_rad(4.)),-1.)
-			new_fov=58.+fast*2.25
+			target=pos+cam_basis*Vector3(0.,-tan(deg_to_rad(14.)),-1.)
+			new_fov=62.+fast*2.25
 	elif preset==0 or preset==1:
 		var far_view=preset==1
 		var distance=(8.74 if far_view else 6.43)+.457*fast

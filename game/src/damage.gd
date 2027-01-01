@@ -57,11 +57,11 @@ func refresh():
 	for i in 4:
 		wheel[i]=zones[i+22]
 		var side=1. if i%2==0 else -1.
-		toe[i]=side*smoothstep(.15,.98,wheel[i])*(.074 if i<2 else .037)
+		toe[i]=side*smoothstep(.3,.98,wheel[i])*(.026 if i<2 else .011)
 		suspension=maxf(suspension,wheel[i])
-	power_loss=.217*motor+.068*f+.043*r
-	grip_loss=.068*suspension+.079*zones[20]+.024*r
-	drag=.107*f+.196*r+.114*zones[8]+.044*maxf(zones[2],zones[3])
+	power_loss=.14*motor+.04*f+.025*r
+	grip_loss=.045*suspension+.045*zones[20]+.012*r
+	drag=.07*f+.12*r+.07*zones[8]+.03*maxf(zones[2],zones[3])
 	lamps=1.-.425*(smoothstep(.26,.86,zones[28])+smoothstep(.26,.86,zones[29]))
 	revision+=1
 
@@ -79,7 +79,7 @@ func clear():
 func add(index:int,how_much:float):
 	if how_much<=.011:return
 	var old=zones[index]
-	zones[index]=clampf(old+how_much*(1.-old*.32),.0,1.)
+	zones[index]=clampf(old+how_much*(1.-old*.62),.0,1.)
 
 func strike(spec,point:Vector3,direction:Vector2,speed:float,tangential:float,wall:bool)->bool:
 	if repair_left>.0:return false
@@ -101,9 +101,11 @@ func strike(spec,point:Vector3,direction:Vector2,speed:float,tangential:float,wa
 	var nose=smoothstep(.52,.98,corner)
 	var shunt=1.-transverse
 	var scrape=clampf(tangential/48.,0.,1.)
-	var severity=clampf(pow(maxf(.0,speed-.23)/18.6,.956),.0,1.19)
-	var strike_force=clampf(severity+.084*scrape+(.048 if wall else .022),.038,1.185)
-	var panel=clampf(severity*.91+scrape*.188,.0,1.094)
+	# A touch leaves a scratch, a real crash bends metal. Damage grows faster
+	# than the speed of the impact, as the energy does.
+	var severity=clampf(pow(maxf(.0,speed-.23)/23.,1.3),.0,1.1)
+	var strike_force=clampf(severity+.04*scrape+(.022 if wall else .010),.014,1.1)
+	var panel=clampf(severity*.91+scrape*.085,.0,1.02)
 	var intrusion=smoothstep(.17,1.18,strike_force)
 	var strong=smoothstep(.28,1.06,strike_force)
 	var flank=transverse*smoothstep(.25,.91,lat)
