@@ -8,6 +8,7 @@ var server:=TCPServer.new()
 var clients:=[]
 var release:={}
 var package:=PackedByteArray()
+var part:=PackedByteArray()
 var seen:=[]
 var status:=200
 var cut:=false
@@ -26,7 +27,7 @@ func _process(_d):
 		if c[0].get_available_bytes()>0:c[1]+=c[0].get_utf8_string(c[0].get_available_bytes())
 		if c[1].contains("\r\n\r\n"):
 			seen.append(c[1])
-			var body=package if c[1].begins_with("GET /site/") else JSON.stringify(release).to_utf8_buffer()
+			var body=part if c[1].contains("Rotkamm-Teil-") else package if c[1].begins_with("GET /site/") else JSON.stringify(release).to_utf8_buffer()
 			var head="HTTP/1.1 %d X\r\nContent-Length: %d\r\nConnection: close\r\n\r\n"%[status,body.size()]
 			c[0].put_data(head.to_utf8_buffer())
 			c[0].put_data(body.slice(0,body.size()/2) if cut else body)
@@ -55,6 +56,20 @@ func sha(data:PackedByteArray)->String:
 func offer(version:String,content:Dictionary):
 	package=pack(content)
 	release={"tag_name":version,"assets":[{"name":"Rotkamm-Projekt.zip"},{"name":"Rotkamm-Windows.zip","size":package.size(),"digest":"sha256:"+sha(package),"browser_download_url":"http://127.0.0.1:%d/site/a/b/releases/download/%s/Rotkamm-Windows.zip"%[server.get_local_port(),version]}]}
+# Adds the small package for players of 4.3.0 to the current offer.
+func offer_part(version:String,plan:Dictionary,data:PackedByteArray):
+	var path=base.path_join("part.zip")
+	var z=ZIPPacker.new()
+	z.open(path)
+	for e in [["teil.json",JSON.stringify(plan).to_utf8_buffer()],["daten",data]]:
+		z.start_file(e[0])
+		z.write_file(e[1])
+		z.close_file()
+	z.close()
+	part=FileAccess.get_file_as_bytes(path)
+	release.assets.append({"name":"Rotkamm-Teil-4.3.0.zip","size":part.size(),"digest":"sha256:"+sha(part),"browser_download_url":"http://127.0.0.1:%d/site/a/b/releases/download/%s/Rotkamm-Teil-4.3.0.zip"%[server.get_local_port(),version]})
+func loads(what:String)->int:
+	return seen.filter(func(s):return s.begins_with("GET /site/") and s.contains(what)).size()
 func put(path:String,text:String):
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	var f=FileAccess.open(path,FileAccess.WRITE)
@@ -63,6 +78,54 @@ func put(path:String,text:String):
 func read(n:String)->String:
 	var path=game_folder.path_join(n)
 	return FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else "-"
+func parts(u):
+	# Only the difference is loaded: "old program" becomes "old new program!".
+	var result="old new program!"
+	var data="new !".to_utf8_buffer()
+	var plan={"from":"4.3.0","to":"4.5.0","same":[{"name":"Online/spiel.yml","sha":sha("rules".to_utf8_buffer())}],
+		"files":[{"name":"Rotkamm.exe","size":16,"sha":sha(result.to_utf8_buffer()),"old":sha("old program".to_utf8_buffer()),"runs":[[1,0,4],[0,0,4],[1,4,7],[0,4,1]]},
+			{"name":"Lizenzen/Zwei.txt","size":3,"sha":sha("new".to_utf8_buffer()),"old":"","runs":[[0,0,3]]}]}
+	var content={"Rotkamm/Rotkamm.exe":"whole program"}
+	for kind in ["good","changed file","changed program","wrong sum","wild run","bad path","other version","broken"]:
+		put(game_folder.path_join("Rotkamm.exe"),"old program" if kind!="changed program" else "odd program")
+		put(game_folder.path_join("Online/spiel.yml"),"rules" if kind!="changed file" else "own rules")
+		DirAccess.remove_absolute(game_folder.path_join("Lizenzen/Zwei.txt"))
+		var p=plan.duplicate(true)
+		match kind:
+			"wrong sum":p.files[0].sha="0".repeat(64)
+			"wild run":p.files[0].runs[2]=[1,4,7000]
+			"bad path":p.files[1].name="../Zwei.txt"
+			"other version":p.from="4.2.0"
+		offer("v4.5.0",content)
+		offer_part("v4.5.0",p,data if kind!="broken" else PackedByteArray())
+		seen.clear()
+		u.phase=u.OFF
+		# The automatic starts one download without a click.
+		u.automatic=true
+		u.tried=false
+		u.check(true)
+		ok(await wait_for(u,[u.READY]),"ready on its own: "+kind)
+		var small=kind=="good"
+		ok(loads("Rotkamm-Teil-")==1 and loads("Rotkamm-Windows")==(0 if small else 1),"downloads: "+kind)
+		ok(read("Update/Rotkamm.exe")==(result if small else "whole program"),"new program: "+kind)
+		ok(!FileAccess.file_exists(base.path_join("Zwei.txt")) and !FileAccess.file_exists(game_folder.path_join("Zwei.txt")),"nothing outside: "+kind)
+		ok(u.swap() and read("Rotkamm.exe")==(result if small else "whole program") and read("Lizenzen/Zwei.txt")==("new" if small else "-"),"installed: "+kind)
+		u.tidy()
+		ok(read("Rotkamm.exe.alt")=="-" and !FileAccess.file_exists(game_folder.path_join("schreibtest.tmp")),"clean: "+kind)
+	u.automatic=false
+	u.tried=false
+	u.phase=u.OFF
+	seen.clear()
+	u.check(true)
+	await wait_for(u,[u.OFFER])
+	for i in 20:await process_frame
+	ok(u.phase==u.OFFER and loads("")==0,"switched off: waits for a click")
+	u.folder=base.path_join("gibt/es/nicht")
+	u.accept()
+	ok(u.phase==u.FAILED and loads("")==0,"no download into a locked folder")
+	u.folder=game_folder
+	u.phase=u.OFF
+
 func begin():
 	ok(Update.newer("4.3.1","4.3.0") and Update.newer("v4.10.0","4.9.9") and Update.newer("5.0.0","4.99.99"),"newer versions")
 	ok(!Update.newer("4.3.0","4.3.0") and !Update.newer("4.2.9","4.3.0"),"same and older versions")
@@ -168,6 +231,7 @@ func begin():
 	ok(!DirAccess.dir_exists_absolute(game_folder.path_join("Update")) and !FileAccess.file_exists(u.store.path_join("alt.cfg")),"no leftovers")
 	next.free()
 	g.started=true
+	await parts(u)
 	server.stop()
 	print("UPDATE TESTS ",checks," FAILURES ",failures)
 	await g.exit_game()

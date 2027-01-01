@@ -99,7 +99,7 @@ func available()->Array:
 			if can_repair():return ["resume","weather","inspect","repair","restart","home","settings","help","wheel"]
 			return ["resume","weather","inspect","restart","home","settings","help","wheel"]
 		"inspect":return ["back","parts","repair"] if can_repair() else ["back","parts"]
-		"graphics":return ["resolution","quality","gi","ssr","shadows","clouds","fog","bloom","fullscreen","volume","motion","abs","tc","esc","brake_help","mechanical","manual","hands","back"]
+		"graphics":return ["resolution","quality","gi","ssr","shadows","clouds","fog","bloom","fullscreen","volume","motion","abs","tc","esc","brake_help","mechanical","manual","hands","updates","back"]
 		"wheel":
 			if game.rig.step>=0:return ["rig_calibrate","back"]
 			return ["rig_calibrate","rig_bindings","rig_toggle","rig_lock","rig_center","rig_pedal","rig_ff","rig_direction","rig_scan","back"]
@@ -300,6 +300,10 @@ func main_menu():
 	var sy=67.
 	var off=game.sfx.muted or game.sfx.amount<.001
 	poly([sx-13,sy-5,sx-8,sy-5,sx,sy-11,sx,sy+11,sx-8,sy+5,sx-13,sy+5],tint)
+	var fresh=game.updater
+	if fresh.phase==fresh.LOAD:txt("Update %s   /   %d %%"%[fresh.latest,int(fresh.progress()*100.)],1517,104,20,PALE,TEXT,2,true)
+	elif fresh.phase==fresh.UNPACK:txt("Update %s wird vorbereitet"%fresh.latest,1517,104,20,PALE,TEXT,2,true)
+	elif fresh.phase==fresh.READY:txt("Update %s ist bereit. Es wird beim Beenden eingebaut."%fresh.latest,1517,104,20,LIME,TEXT,2,true)
 	if off:
 		line(sx+5,sy-5,sx+14,sy+5,tint,2.)
 		line(sx+5,sy+5,sx+14,sy-5,tint,2.)
@@ -536,6 +540,7 @@ func options_menu():
 	setting("mechanical","Schäden beeinflussen Fahrverhalten","",y+200,game.race.mechanical,true,x)
 	setting("manual","Getriebe","Manuell" if game.manual_gears else "Automatik",y+240,false,false,x)
 	setting("hands","Fahrerhände mit echtem Lenkrad","",y+280,game.wheel_hands,true,x)
+	setting("updates","Updates automatisch laden","",y+320,game.auto_update,true,x)
 	tool_link("back","Zurück","B" if pad else "ESC",83,815)
 	var which=selected if keyboard else hover
 	var drawn=game.rendered_size()
@@ -549,6 +554,7 @@ func options_menu():
 		"fog":["Nebel","Licht und Schatten fallen in den Nebel.","Mit N änderst du die Dichte unterwegs."],
 		"motion":["Kopfbewegung","Die Kamera folgt den Kräften beim Bremsen,","Einlenken und Überfahren von Randsteinen."],
 		"hands":["Fahrerhände","Zeigt Arme und Hände auch, wenn du mit einem","angeschlossenen Lenkrad fährst."],
+		"updates":["Automatische Updates","Lädt neue Versionen im Hintergrund und baut","sie beim Beenden ein. So passt es auch online."],
 		"bloom":["Lichtschein","Helle Lichtquellen wie Scheinwerfer","bekommen einen weichen Lichtschein."],
 		"abs":["Antiblockiersystem","Begrenzt die Bremskraft an jedem Rad.","So kannst du beim Bremsen noch lenken."],
 		"tc":["Traktionskontrolle","Reduziert die Motorleistung, wenn die","Antriebsräder beim Gasgeben durchdrehen."],
@@ -1254,7 +1260,7 @@ func update_notice():
 			caption=""
 		u.READY:
 			title="VERSION %s IST BEREIT"%u.latest
-			info="Das Spiel startet dabei neu."
+			info="Jetzt neu starten oder beim Beenden einbauen."
 			caption="NEU STARTEN"
 		u.FAILED:
 			title="NICHT AKTUALISIERT"

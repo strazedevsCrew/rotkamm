@@ -26,12 +26,13 @@ with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED,compresslevel=5) as z:
     add(root/'test'/'crew_blend.py','test/crew_blend.py')
     add(root/'test'/'suite.py','test/suite.py')
     add(root/'test'/'update_live.py','test/update_live.py')
+    add(root/'test'/'update_auto.py','test/update_auto.py')
     add(root/'build'/'silbersee.npz','build/silbersee.npz')
     for f in (root/'build'/'source').rglob('*'):
         if f.is_file() and f.suffix.lower() in ['.py','.md','.txt','.jpg','.png','.npz','.gltf','.bin']:add(f,f.relative_to(root))
-    for name in ('pack.py','player_pack.py','veroeffentlichen.py'):add(root/name,name)
+    for name in ('pack.py','player_pack.py','veroeffentlichen.py','teil_update.py','pck_teile.py'):add(root/name,name)
     for f in (root/'test').glob('*.gd'):
-        if f.stem in ('sim','playtest','benchmark','preview','crash','keys','pilot','traction','physical','body','aids','grip','native','wheel','paddles','ring','nord','first_run','preferences','motion','endurance','pit_endurance','pit_sound','box_scene','box_movie','rooms','friends','pit_rules','native_room','pit_network','multiplayer_grid','duel','trail_braking','brake_controls','traffic','bot_grid','latency','relay','league','race_clip','gt3','arms','hand_show','garage','resolution','update','crew_show','pit_cost','update_live'):add(f,f.relative_to(root))
+        if f.stem in ('sim','playtest','benchmark','preview','crash','keys','pilot','traction','physical','body','aids','grip','native','wheel','paddles','ring','nord','first_run','preferences','motion','endurance','pit_endurance','pit_sound','box_scene','box_movie','rooms','friends','pit_rules','native_room','pit_network','multiplayer_grid','duel','trail_braking','brake_controls','traffic','bot_grid','latency','relay','league','race_clip','gt3','arms','hand_show','garage','resolution','update','crew_show','pit_cost','update_live','update_auto'):add(f,f.relative_to(root))
     for f in (root/'blender'/'Szenen').glob('*.blend'):
         add(f,Path('Blender-Szenen')/f.name)
 with zipfile.ZipFile(archive) as z:

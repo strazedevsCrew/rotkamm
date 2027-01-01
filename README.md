@@ -8,7 +8,7 @@ Ein Rennspiel für Windows mit der Nürburgring Nordschleife, dem Silbersee, fü
 2. Entpacke sie vollständig in einen Ordner, in den du schreiben darfst.
 3. Starte `Rotkamm.exe`.
 
-Im Menü **Multiplayer** (F4) fragt das Spiel nach neuen Versionen und kann sich nach deiner Zustimmung selbst aktualisieren. Alle Tasten stehen in `Spielanleitung.txt`.
+Ab Version 4.5.0 hält sich das Spiel selbst aktuell. Es lädt beim Start nur die geänderten Teile und baut sie beim Beenden ein. Unter F2 kannst du das abschalten. Alle Tasten stehen in `Spielanleitung.txt`.
 
 ## Entwickeln
 

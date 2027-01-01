@@ -1,4 +1,4 @@
-# ROTKAMM 4.4.0 · Nürburgring Nordschleife und Silbersee
+# ROTKAMM 4.5.0 · Nürburgring Nordschleife und Silbersee
 
 Dieses Projekt enthält das Rennspiel für Godot 4.5.1, dreizehn Blender-Arbeitsdateien und die Skripte für den Modellbau. Die getestete Blender-Version ist 4.5.9 LTS. Zum Spielen entpackst du das separate Paket `Rotkamm-Windows.zip` und startest `Rotkamm.exe`. Lass `RotkammLenkrad.dll` und den Unterordner `Online` neben dem Spiel.
 
@@ -280,7 +280,7 @@ blender --background --factory-startup --python build/movie.py -- convert
 
 ## Neue Version veröffentlichen
 
-Das Multiplayer-Menü liest die neueste Veröffentlichung des GitHub-Repositorys, das in `game/project.godot` unter `config/repository` steht. Ist dort nichts eingetragen, bleibt die Abfrage aus. Das Repository muss öffentlich sein, damit das Spiel ohne Anmeldung laden kann. `update.gd` vergleicht die Version, lädt nach Zustimmung `Rotkamm-Windows.zip`, prüft die von GitHub genannte SHA-256-Summe und tauscht die Dateien beim Neustart aus. Scheitert der Austausch, stellt es die alten Dateien wieder her.
+Beim Start und im Multiplayer-Menü liest das Spiel die neueste Veröffentlichung des GitHub-Repositorys, das in `game/project.godot` unter `config/repository` steht. Ist dort nichts eingetragen, bleibt die Abfrage aus. Das Repository muss öffentlich sein, damit das Spiel ohne Anmeldung laden kann. `update.gd` vergleicht die Version, lädt das passende Teilpaket `Rotkamm-Teil-VERSION.zip` und setzt daraus mit den vorhandenen Dateien die neue Version zusammen. Jede Datei muss ihre SHA-256-Summe treffen. Passt etwas nicht oder fehlt das Teilpaket, lädt das Spiel `Rotkamm-Windows.zip`. Der Austausch passiert beim Beenden oder sofort über „Neu starten“. Ist „Updates automatisch laden“ unter F2 aus, wartet das Spiel im Multiplayer-Menü auf einen Klick. Die Teilpakete baut `teil_update.py` aus den älteren Veröffentlichungen, `veroeffentlichen.py` ruft es auf. Scheitert der Austausch, stellt es die alten Dateien wieder her.
 
 1. Erhöhe `config/version` in `game/project.godot` und die beiden Versionsangaben in `game/export_presets.cfg`. Ändert sich das Netzwerkprotokoll, erhöhe auch `VERSION` in `room.gd`.
 2. Exportiere das Spiel und lass die Tests laufen.

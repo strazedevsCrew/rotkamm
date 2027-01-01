@@ -1,12 +1,12 @@
-ROTKAMM  4.4.0
+ROTKAMM  4.5.0
 Nürburgring Nordschleife  ·  Silbersee
 
 DEINE ERSTE FAHRT
 
 Öffne Rotkamm.exe auf deinem Windows-PC. Falls du die Windows-ZIP nutzt,
 entpacke sie vorher vollständig. RotkammLenkrad.dll und der Unterordner
-„Online“ gehören neben die EXE. Ersetze bei einem Update den vollständigen
-Spielordner. Einzelspieler funktioniert offline. Beim ersten Start kann
+„Online“ gehören neben die EXE. Updates
+installiert das Spiel selbst. Einzelspieler funktioniert offline. Beim ersten Start kann
 der Aufbau der Grafikeffekte einige Sekunden dauern.
 
 Die Nordschleife ist beim ersten Start vorausgewählt. K oder ein Klick
@@ -25,11 +25,12 @@ ab der Startlinie, die Gesamtzeit ab dem Startsignal.
 
 MIT FREUNDEN ONLINE FAHREN
 
-Benutzt alle dieselbe Version. F4 fragt bei GitHub nach, ob es eine neuere
-gibt. Dann erscheint rechts oben „Jetzt laden“. Nach dem Download prüft
-das Spiel das Paket und ersetzt mit „Neu starten“ die alten Dateien.
-Einstellungen und Bestzeiten bleiben erhalten. Ohne deine Zustimmung wird
-nichts geladen. Der Spielordner muss dafür beschreibbar sein.
+Benutzt alle dieselbe Version. Das Spiel sucht beim Start nach einer neueren
+und lädt im Hintergrund nur die geänderten Teile. Es prüft sie und baut sie
+beim Beenden ein. Unter F4 kannst du mit „Neu starten“ sofort wechseln.
+Einstellungen und Bestzeiten bleiben erhalten. Der Spielordner muss dafür
+beschreibbar sein. Unter F2 schaltest du „Updates automatisch laden“ ab.
+Dann fragt das Spiel unter F4, bevor es etwas lädt.
 Wählt eure Autos und Lackierungen vor dem Betreten des Raums.
 
 1. Wähle als Gastgeber im Hauptmenü Strecke, Wetter und 1, 3 oder 5 Runden.

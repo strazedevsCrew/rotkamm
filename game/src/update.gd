@@ -1,9 +1,11 @@
 extends Node
 
-# Keeps every player on the same release. The multiplayer menu asks GitHub for
-# the newest version. Nothing is downloaded or replaced before the player agrees.
+# Keeps every player on the same release. The game asks GitHub for the newest
+# version at the start. It loads only what changed since its own version and puts
+# it in place when the player quits. Without the automatic it waits for a click.
 enum {OFF,CHECK,CURRENT,OFFER,LOAD,UNPACK,READY,FAILED}
 const PACKAGE="Rotkamm-Windows.zip"
+const PART="Rotkamm-Teil-%s.zip"
 const PROGRAM="Rotkamm.exe"
 const TOP="Rotkamm/"
 const OLD=".alt"
@@ -22,6 +24,10 @@ var size:=0
 var digest:=""
 var address:=""
 var asked:=-PAUSE
+var automatic:=false
+var tried:=false
+# The whole package, kept in reserve while only the changed part is loaded.
+var whole:={}
 var files:=PackedStringArray()
 var ask:HTTPRequest
 var load_file:HTTPRequest
@@ -99,18 +105,49 @@ func answered(result:int,status:int,_headers,body:PackedByteArray):
 		return
 	var assets=data.get("assets",[])
 	if typeof(assets)!=TYPE_ARRAY:return
+	var full=asset(assets,PACKAGE)
+	if full.is_empty():return
+	var part=asset(assets,PART%current)
+	whole={} if part.is_empty() else full
+	use(full if part.is_empty() else part)
+	phase=OFFER
+
+func asset(assets:Array,wanted:String)->Dictionary:
 	for a in assets:
-		if typeof(a)!=TYPE_DICTIONARY or str(a.get("name",""))!=PACKAGE:continue
-		address=str(a.get("browser_download_url",""))
-		digest=str(a.get("digest","")).to_lower()
-		size=int(a.get("size",0))
-		if address.begins_with(site+"/"+repository+"/releases/download/") and digest.begins_with("sha256:") and digest.length()==71 and size>0 and size<LIMIT:phase=OFFER
+		if typeof(a)!=TYPE_DICTIONARY or str(a.get("name",""))!=wanted:continue
+		var r={"address":str(a.get("browser_download_url","")),"digest":str(a.get("digest","")).to_lower(),"size":int(a.get("size",0))}
+		if r.address.begins_with(site+"/"+repository+"/releases/download/") and r.digest.begins_with("sha256:") and r.digest.length()==71 and r.size>0 and r.size<LIMIT:return r
+	return {}
+
+func use(a:Dictionary):
+	address=a.address
+	digest=a.digest
+	size=a.size
+
+func writable()->bool:
+	# Asked before every download, nobody should load a package for nothing.
+	var probe=folder.path_join("schreibtest.tmp")
+	var f=FileAccess.open(probe,FileAccess.WRITE)
+	if !f:return false
+	f.close()
+	return DirAccess.remove_absolute(probe)==OK
+
+func use_whole()->bool:
+	if whole.is_empty():return false
+	use(whole)
+	whole={}
+	phase=OFFER
+	accept()
+	return true
 
 func accept():
 	if phase==FAILED:
 		phase=OFFER
 	if phase!=OFFER:return
 	problem=""
+	if !writable():
+		fail("Im Spielordner kann nicht geschrieben werden.")
+		return
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(store))
 	load_file.download_file=store.path_join(PACKAGE)
 	phase=LOAD
@@ -133,11 +170,12 @@ func fail(text:String):
 func loaded(result:int,status:int,_headers,_body):
 	if phase!=LOAD:return
 	if result!=HTTPRequest.RESULT_SUCCESS or status!=200:
+		if status>=400 and use_whole():return
 		fail("Der Download wurde unterbrochen.")
 		return
 	phase=UNPACK
 	worker=Thread.new()
-	worker.start(unpack.bind(ProjectSettings.globalize_path(store.path_join(PACKAGE)),folder.path_join("Update"),digest.substr(7)))
+	worker.start((unpack if whole.is_empty() else assemble).bind(ProjectSettings.globalize_path(store.path_join(PACKAGE)),folder.path_join("Update"),digest.substr(7)))
 
 func unpack(archive:String,target:String,hash:String)->Array:
 	# Runs in a thread and touches nothing of the installed game.
@@ -168,12 +206,61 @@ func unpack(archive:String,target:String,hash:String)->Array:
 	zip.close()
 	return ["",names]
 
+func assemble(archive:String,target:String,hash:String)->Array:
+	# Builds the new files from the installed ones and the few changed parts.
+	# Every result must match its checksum, otherwise the whole package is used.
+	if FileAccess.get_sha256(archive)!=hash:return ["Die geladene Datei ist beschädigt."]
+	var zip=ZIPReader.new()
+	if zip.open(archive)!=OK:return ["Das Paket lässt sich nicht öffnen."]
+	var plan=JSON.parse_string(zip.read_file("teil.json").get_string_from_utf8()) if zip.file_exists("teil.json") else null
+	var data=zip.read_file("daten") if zip.file_exists("daten") else PackedByteArray()
+	zip.close()
+	if typeof(plan)!=TYPE_DICTIONARY or str(plan.get("from",""))!=current or str(plan.get("to",""))!=latest:return ["Das Teilpaket passt nicht."]
+	if typeof(plan.get("same"))!=TYPE_ARRAY or typeof(plan.get("files"))!=TYPE_ARRAY:return ["Das Teilpaket passt nicht."]
+	for e in plan.same:
+		if !safe(TOP+str(e.name)) or FileAccess.get_sha256(folder.path_join(str(e.name)))!=str(e.sha):return ["Eine Spieldatei wurde verändert."]
+	var names=PackedStringArray()
+	for e in plan.files:
+		var n=str(e.name)
+		if !safe(TOP+n):return ["Das Paket enthält unerwartete Dateien."]
+		var old:FileAccess=null
+		if str(e.old)!="":
+			if FileAccess.get_sha256(folder.path_join(n))!=str(e.old):return ["Eine Spieldatei wurde verändert."]
+			old=FileAccess.open(folder.path_join(n),FileAccess.READ)
+			if !old:return ["Eine Spieldatei lässt sich nicht lesen."]
+		var path=target.path_join(n)
+		if DirAccess.make_dir_recursive_absolute(path.get_base_dir())!=OK:return ["Im Spielordner kann nicht geschrieben werden."]
+		var f=FileAccess.open(path,FileAccess.WRITE)
+		if !f:return ["Im Spielordner kann nicht geschrieben werden."]
+		for r in e.runs:
+			var at=int(r[1])
+			var left=int(r[2])
+			if at<0 or left<0 or at+left>(old.get_length() if int(r[0])==1 and old else data.size()):return ["Das Teilpaket passt nicht."]
+			if int(r[0])==0:
+				if left>0 and !f.store_buffer(data.slice(at,at+left)):return ["Im Spielordner kann nicht geschrieben werden."]
+				continue
+			if !old:return ["Das Teilpaket passt nicht."]
+			old.seek(at)
+			while left>0:
+				var piece=old.get_buffer(mini(left,4194304))
+				if piece.is_empty() or !f.store_buffer(piece):return ["Im Spielordner kann nicht geschrieben werden."]
+				left-=piece.size()
+		f.close()
+		if FileAccess.get_sha256(path)!=str(e.sha):return ["Das Teilpaket passt nicht."]
+		names.append(n)
+	if names.is_empty():return ["Das Teilpaket passt nicht."]
+	return ["",names]
+
 func _process(_delta):
+	if automatic and !tried and phase==OFFER:
+		tried=true
+		accept()
 	if phase!=UNPACK or !worker or worker.is_alive():return
 	var result=worker.wait_to_finish()
 	worker=null
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(store.path_join(PACKAGE)))
 	if result[0]!="":
+		if use_whole():return
 		fail(result[0])
 		return
 	files=result[1]
