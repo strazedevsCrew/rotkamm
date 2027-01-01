@@ -1,7 +1,7 @@
 """18 inch wheels with five pairs of spokes, 225/55 tyres, brakes."""
 from meshlib import *
 import numpy as np
-S=.17;TRACK=dict(V=.784,H=.811);NARROW=.94;R=.352
+S=.17;TRACK=dict(V=.796,H=.812);NARROW=.94;R=.352
 AX=dict(VL=(-1,1.4805),VR=(1,1.4805),HL=(-1,-1.4805),HR=(1,-1.4805))
 ORIGIN={k+n:(sx*TRACK[n[0]],y+S,R) for n,(sx,y) in AX.items() for k in ('Rad','Sattel')}
 def build(only=None,far=False):
