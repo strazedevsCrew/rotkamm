@@ -9,10 +9,11 @@ const FINGERS=["Daumen","Zeige","Mittel","Ring","Klein"]
 const UPPER=.285
 const LOWER=.262
 const PADDLES={
-	false:[Vector3(.0575,-.0685,-.0350),Vector3(.1455,.0785,-.0245)],
-	true:[Vector3(.0595,-.0026,-.0366),Vector3(.1185,.0625,-.0260)],
+	"A":[Vector3(.0575,-.0685,-.0350),Vector3(.1455,.0785,-.0245)],
+	"B":[Vector3(.0595,-.0026,-.0366),Vector3(.1185,.0625,-.0260)],
+	"C":[Vector3(.0685,-.0140,-.0385),Vector3(.1448,.0685,-.0252)],
 }
-var lc:=false
+var grip:="A"
 var sides:=[]
 var shoulder:=Vector3.ZERO
 var gear:=0
@@ -35,7 +36,7 @@ func _init():
 	name="Arme"
 	rest_hinge=vec(Grip.HINGE)
 	var table=Grip.new().get_script().get_script_constant_map()
-	for wheel in ["A","B"]:
+	for wheel in ["A","B","C"]:
 		for kind in ["GRIP","PULL","FIRM","LOOSE"]:
 			var list=[]
 			for q in table[kind+"_"+wheel]:list.append(quat(q))
@@ -115,12 +116,13 @@ static func flip(t:Transform3D)->Transform3D:
 static func vec(a)->Vector3:return Vector3(a[0],a[1],a[2])
 static func quat(a)->Quaternion:return Quaternion(a[0],a[1],a[2],a[3]).normalized()
 
-func seat(prototype:bool,gt3:bool):
-	lc=gt3
+func seat(prototype:bool,gt3:bool,road:=false):
+	grip="C" if road else ("B" if gt3 else "A")
 	gear=0
 	turned=0
 	# Shoulders sit under the eye point of each car, relative to the wheel.
-	shoulder=Vector3(.196,.0,.452) if lc else (Vector3(.192,.122,.520) if prototype else vec(Grip.SHOULDER))
+	shoulder=Vector3(.196,.0,.452) if gt3 else (Vector3(.192,.122,.520) if prototype else vec(Grip.SHOULDER))
+	if road:shoulder=Vector3(.198,.02,.545)
 	for a in sides:
 		a.pull=0.
 		a.pull_v=0.
@@ -138,7 +140,7 @@ func seat(prototype:bool,gt3:bool):
 # The shift paddles are part of the wheel mesh. They become two parts of their
 # own, so the finger really moves them.
 func split_paddles(wheel:MeshInstance3D):
-	var limits=PADDLES[lc]
+	var limits=PADDLES[grip]
 	var source=wheel.mesh
 	var body_mesh=ArrayMesh.new()
 	var parts=[ArrayMesh.new(),ArrayMesh.new()]
@@ -258,8 +260,8 @@ func change_grip(a,other,turn:float,slot:int,dt:float):
 func pose(a,tilt:float,shift:Vector3,finger:float,dt:float):
 	var turn:float=a.at
 	var rim=Basis(Vector3.RIGHT,tilt)*Basis(Vector3.BACK,turn)
-	var wheel="B" if lc else "A"
-	var hold=Grip.HAND_B if lc else Grip.HAND_A
+	var wheel=grip
+	var hold=Grip.HAND_A if grip=="A" else (Grip.HAND_B if grip=="B" else Grip.HAND_C)
 	# A hand leaves the rim outwards, past the finger tips, then towards the driver.
 	var away=Vector3(.062*smoothstep(0.,.62,a.lift),0.,.058*smoothstep(.25,1.,a.lift))
 	var hand=Transform3D(rim*Basis(quat(hold[1])),rim*(vec(hold[0])+away))

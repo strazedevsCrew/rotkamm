@@ -1,5 +1,5 @@
 extends Node
-const ENGINES=["v10","v8","t4","v6","v8"]
+const ENGINES=["v10","v8","t4","v6","v8","r6"]
 const BASE=[1120.,2680.,4630.,7080.]
 var channels:Dictionary={}
 var clips:Dictionary={}
@@ -134,7 +134,7 @@ func mix_car(dt:float,race,cars:Array,wet:float,live:bool,countdown:bool,stopped
 	var air=cars[0].airborne
 	var wind_gain=.297 if cabin else .433
 	set_vol("air",active*minf(1.,pow(air/58.,1.45))*wind_gain*(1.-d.draft*.15),.651+air*.0097)
-	if current_model in [2,3] and live:
+	if current_model in [2,3,5] and live:
 		if throttle_old>.739 and d.throttle<.19 and spool>.51:cue("valve",.36*spool,1.091-.164*spool)
 		spool=lerpf(spool,d.throttle*smoothstep(1800.,5450.,d.rpm),1.-exp(-dt*5.7))
 	else:spool=.0

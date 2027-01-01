@@ -43,9 +43,11 @@ void fragment(){
 	float layer=pow(1.-nv,2.17);
 	vec3 deep=tint.rgb*(.769+.181*nv+.054*water)+vec3(.0018);
 	ALBEDO=deep*(1.-dark+grain*scale)+vec3(.0076,.01,.0127)*layer;
-	METALLIC=.54+.038*nv;
-	ROUGHNESS=mix(.23,.144,water)+gloss+.037*droplets.z;
-	SPECULAR=.456;
+	// A solid black has no flakes, it lives from the reflection of the sky.
+	float solid=1.-smoothstep(.0045,.0095,dot(tint.rgb,vec3(.33)));
+	METALLIC=mix(.54+.038*nv,.0,solid);
+	ROUGHNESS=mix(mix(.23,.09,solid),.144,water)+gloss+.037*droplets.z;
+	SPECULAR=mix(.456,.74,solid);
 	CLEARCOAT=.874+.117*water;
 	CLEARCOAT_ROUGHNESS=coat_rough+.036*dark;
 	NORMAL_MAP=vec3(.5+normal,1.);

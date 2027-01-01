@@ -22,6 +22,7 @@
 !/build/box_moves.json
 !/build/silbersee.npz
 !/build/lcgt3/
+!/build/eklasse/
 !/build/anzeigen/
 !/build/eifel/
 !/build/source/
@@ -37,3 +38,4 @@
 !/test/*.gd
 !/test/*.py
 __pycache__/
+/game/bin/~*

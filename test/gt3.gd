@@ -89,7 +89,7 @@ func begin():
 		await process_frame
 	if failures.is_empty():
 		key(KEY_I)
-		for id in [1,2,3,4,0]:
+		for id in [1,2,3,4,5,0]:
 			key(KEY_TAB)
 			tick(3)
 			check(g.screen=="cabin" and g.model_choice==id and c.active and g.race.player.spec.id==id,"switch car inside "+str(id))

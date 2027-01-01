@@ -2,8 +2,8 @@ extends Node3D
 const Damage=preload("res://src/damage.gd")
 const Spec=preload("res://src/spec.gd")
 const Air=preload("res://src/air.gd")
-const BODIES=[preload("res://assets/models/vela.glb"),preload("res://assets/models/orsa.glb"),preload("res://assets/models/kiro.glb"),preload("res://assets/models/vanta.glb"),preload("res://assets/models/lcgt3.glb")]
-const DISTANT=[preload("res://assets/models/vela_lod.glb"),preload("res://assets/models/orsa_lod.glb"),preload("res://assets/models/kiro_lod.glb"),preload("res://assets/models/vanta_lod.glb"),preload("res://assets/models/lcgt3_lod.glb")]
+const BODIES=[preload("res://assets/models/vela.glb"),preload("res://assets/models/orsa.glb"),preload("res://assets/models/kiro.glb"),preload("res://assets/models/vanta.glb"),preload("res://assets/models/lcgt3.glb"),preload("res://assets/models/eklasse.glb")]
+const DISTANT=[preload("res://assets/models/vela_lod.glb"),preload("res://assets/models/orsa_lod.glb"),preload("res://assets/models/kiro_lod.glb"),preload("res://assets/models/vanta_lod.glb"),preload("res://assets/models/lcgt3_lod.glb"),preload("res://assets/models/eklasse_lod.glb")]
 const CORNERS=["VL","VR","HL","HR"]
 const BONNET=["Haube","FlankeVL","FlankeVR","BrueckeV","LichtVL","LichtVR","SchuerzeV","Splitter","Haubenrand","Scheibenrahmen"]
 const WEAR=["TuerL","TuerR","SchwellerL","SchwellerR","Haube","Heckklappe","FlankeVL","FlankeVR","FlankeHL","FlankeHR","BrustL","BrustR","SchuerzeV","SchuerzeH","BrueckeV","BrueckeH","Splitter","Diffusor","SpiegelL","SpiegelR","Fluegel","Blende"]
@@ -183,6 +183,7 @@ func set_model(index:int):
 					var opt=m.duplicate()
 					opt.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
 					opt.albedo_color=Color(.209,.267,.315,.174)
+					if model==Spec.ROAD:opt.albedo_color=Color(.02,.025,.03,.07) # clear lens over a dark lamp
 					opt.metallic=.367
 					opt.roughness=.079
 					material_map[key]=opt
@@ -214,15 +215,16 @@ func set_model(index:int):
 		grounds[j+1].position=Vector3(center.x,.027,center.z)
 		smoke[j].position=Vector3(center.x,.082,center.z+.073)
 		if j>1:rear_spray[j-2].position=Vector3(center.x,.116,center.z+.317)
-	steam.position=[Vector3(-.327,.811,1.843),Vector3(-.152,.815,-1.444),Vector3(.207,.834,-1.33),Vector3(-.292,.762,1.66),Vector3(-.211,.839,-1.47)][model]
+	steam.position=[Vector3(-.327,.811,1.843),Vector3(-.152,.815,-1.444),Vector3(.207,.834,-1.33),Vector3(-.292,.762,1.66),Vector3(-.211,.839,-1.47),Vector3(-.18,.93,-1.71)][model]
 	for i in 2:
 		var side=1. if i else -1.
-		headlamp_pair[i].position=Vector3(side*.654,[.623,.682,.738,.44,.618][model],-spec.body.y-.036)
+		headlamp_pair[i].position=Vector3(side*.654,[.623,.682,.738,.44,.618,.70][model],-spec.body.y-.036)
 		headlamp_pair[i].rotation_degrees=Vector3(-5.3,-1.7*side,.0)
 	glow.position=Vector3(0.,.526,spec.body.y+.303)
 	# The sculpted figure takes the place of the simple one in the car file.
-	pieces.Fahrer.visible=false
-	pieces.erase("Fahrer")
+	if pieces.has("Fahrer"):
+		pieces.Fahrer.visible=false
+		pieces.erase("Fahrer")
 	if !pilot:
 		pilot=preload("res://src/pilot.gd").new()
 		add_child(pilot)
@@ -481,6 +483,7 @@ func sync_damage(state):
 		"Blende":v[7]>.845,"Fluegel":v[20]>.95 and model!=1}
 	for i in CORNERS.size():removed["Licht"+CORNERS[i]]=v[28+i]>.91
 	for part_name in removed:
+		if !pieces.has(part_name):continue # A saloon has no rear wing.
 		var mesh=pieces[part_name]
 		if removed[part_name]:
 			if !torn.has(part_name) and debris and previous==state and drive_data and close_up:

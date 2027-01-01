@@ -1,5 +1,6 @@
 extends SceneTree
-# GPU and CPU time of a frame in the real window size. Arguments: track model.
+# GPU and CPU time of a frame in the real window size. Arguments: track model [grid].
+# With grid all six cars stand in front of the camera at the start.
 func _initialize():call_deferred("begin")
 func measure(g,label):
 	var view=root.get_viewport_rid()
@@ -24,7 +25,8 @@ func begin():
 	Engine.max_fps=0
 	g.set_process(false)
 	g.select_model(int(a[1]))
-	g.mode=1
+	var grid=a.has("grid")
+	g.mode=0 if grid else 1
 	g.box_start=false
 	g.weather.quality=2
 	g.weather.configure()
@@ -34,6 +36,16 @@ func begin():
 	g.screen="drive"
 	g.fade=0.
 	var p=g.race.player
+	if grid:
+		for rain in [0,2]:
+			g.weather.set_instant(rain)
+			for view in [4,0]:
+				g.camera.preset=view
+				for i in 30:
+					g.play_frame(0.,[0.,0.,0.,false,false])
+					await process_frame
+				await measure(g,"grid rain %d view %d"%[rain,view])
+		return await g.exit_game()
 	for s in [900.,2400.]:
 		p.s=s
 		p.x=0.

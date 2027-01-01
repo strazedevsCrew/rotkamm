@@ -30,6 +30,13 @@ var drawable:=true
 
 var prototype:=false
 var lc:=false
+# The saloon: no race cabin but the screens, mirrors and two wipers of a road car.
+var road:=false
+var centre
+var centre_face
+var road_lcd
+var road_face
+var centre_rate:=0.
 var dash_tach
 var curved_glass
 var wheel_panel
@@ -43,8 +50,9 @@ var legs
 var angle_v:=0.
 # The wheel and the hands on it are shown larger than life, a screen has less
 # depth than a real cabin.
-const SIZE=1.17
-const SIZE_LC=1.1
+const SIZE=1.09
+const SIZE_LC=1.04
+const SIZE_ROAD=1.
 
 func setup(car):
 	name="Fahrersitz"
@@ -106,6 +114,34 @@ func displays():
 	tft_face.size=tft.size
 	tft.add_child(tft_face)
 
+# Instrument cluster and centre screen of the saloon, made when it is first driven.
+func road_displays():
+	if road_lcd:return
+	for i in 2:
+		var view=SubViewport.new()
+		view.name=["Kombiinstrument","Zentralbildschirm"][i]
+		view.size=[Vector2i(1072,400),Vector2i(1160,641)][i]
+		view.disable_3d=true
+		view.render_target_update_mode=SubViewport.UPDATE_DISABLED
+		add_child(view)
+		var face=preload("res://src/kombi.gd").new() if i==0 else preload("res://src/zentral.gd").new()
+		face.size=view.size
+		view.add_child(face)
+		if i==0:
+			road_lcd=view
+			road_face=face
+		else:
+			centre=view
+			centre_face=face
+
+static var shades:={}
+static func shade_texture(v:float)->Texture2D:
+	if !shades.has(v):
+		var im=Image.create(4,4,false,Image.FORMAT_L8)
+		im.fill(Color(v,v,v))
+		shades[v]=ImageTexture.create_from_image(im)
+	return shades[v]
+
 func composite(m,trim:bool):
 	var data=carbon_trim if trim else twill
 	if !data:
@@ -130,7 +166,7 @@ func load_car(car):
 	if id==car.model:return
 	id=car.model
 	if cabin:
-		if !lc and !prototype and id<3:
+		if !lc and !prototype and !road and id<3:
 			select_emblem()
 			return
 		hide_display()
@@ -139,6 +175,7 @@ func load_car(car):
 		cabin.queue_free()
 	prototype=car.model==3
 	lc=car.model==car.Spec.LC
+	road=car.model==car.Spec.ROAD
 	dash_tach=null
 	badge=null
 	angle=.0
@@ -151,13 +188,14 @@ func load_car(car):
 	wipe_states.clear()
 	glass.visible=false
 	if lc:cabin=preload("res://assets/models/lcgt3_cockpit.glb").instantiate()
+	elif road:cabin=preload("res://assets/models/eklasse_cockpit.glb").instantiate()
 	elif prototype:cabin=preload("res://assets/models/vanta_cockpit.glb").instantiate()
 	else:cabin=preload("res://assets/models/cockpit.glb").instantiate()
-	driver.seat(prototype,lc)
+	driver.seat(prototype,lc,road)
 	legs.sit(car.model)
 	legs.drive(null,0.)
 	driver.split_paddles(cabin.get_node("Lenkrad"))
-	if !lc and !prototype:clear_seat(cabin.get_node("Gurte"))
+	if !lc and !prototype and !road:clear_seat(cabin.get_node("Gurte"))
 	for o in cabin.get_children():
 		o.layers=4
 		o.lod_bias=8.
@@ -169,6 +207,15 @@ func load_car(car):
 			hood=o
 			hood.visible=false # The body now supplies the selected model's bonnet directly.
 		if o.name=="Spiegelglas":mirror_surface=o
+		if road and o.mesh:
+			# Little light of the sky reaches the surfaces inside a closed saloon.
+			for i in o.mesh.get_surface_count():
+				var m=o.mesh.surface_get_material(i)
+				if m is StandardMaterial3D and !m.ao_enabled and m.resource_name.begins_with("E ") and o.name!="Einarmwischer" and !String(o.name).begins_with("Spiegel"):
+					m.ao_enabled=true
+					m.ao_texture=shade_texture(.62 if m.metallic>.5 else (.34 if m.resource_name=="E Piano" else .17))
+					m.ao_light_affect=.05
+					if m.metallic<.5 and m.resource_name!="E Piano":m.metallic_specular=.2
 		if o.name in ["Cockpit","Motorhaube","Spiegelrahmen","SpiegelrahmenR","Lenkrad","Instrumente","Gurte","Schaltpult","Seitenverkleidung"]:
 			for i in o.mesh.get_surface_count():
 				var m=o.mesh.surface_get_material(i)
@@ -183,24 +230,26 @@ func load_car(car):
 			if m.resource_name.begins_with("Twill"):o.set_surface_override_material(i,composite(m,false))
 	add_child(cabin)
 	select_emblem()
-	leds=cabin.get_node("Schaltleuchten")
+	leds=cabin.get_node_or_null("Schaltleuchten")
 	tach=ShaderMaterial.new()
 	tach.shader=preload("res://shaders/shift_led.gdshader")
-	leds.material_override=tach
+	if leds:leds.material_override=tach
 	pad_light.position=Vector3(-.09,.859,.088) if prototype else Vector3(-.337,1.103,.14)
 	material_glass.set_shader_parameter("prototype",prototype)
 	material_glass.set_shader_parameter("lc",lc)
+	material_glass.set_shader_parameter("road",road)
+	if road:pad_light.position=Vector3(-.19,1.20,-.22)
 	if lc:
 		pad_light.position=Vector3(-.368,1.036,.277)
 		tach.set_shader_parameter("lc",true)
 		dash_tach=tach.duplicate()
 		dash_tach.set_shader_parameter("cowl",true)
 		cabin.get_node("Drehzahl").material_override=dash_tach
-	if prototype or lc:
+	if prototype or lc or road:
 		curved_glass=cabin.get_node("Frontglas")
 		curved_glass.material_override=material_glass
 		curved_glass.visible=false
-		wheel_panel=cabin.get_node("Raddisplay")
+		wheel_panel=cabin.get_node_or_null("Raddisplay")
 		for i in wiper.get_blend_shape_count():
 			wipe_states.append(float(String(wiper.mesh.get_blend_shape_name(i)).get_slice("_",1)))
 	if !drawable:return
@@ -212,7 +261,11 @@ func load_car(car):
 	tft_face.size=tft.size
 	tft_face.lc=lc
 	tft_face.stock=wheel_panel.mesh.surface_get_material(0).emission_texture if lc else null
-	show_display(cabin.get_node("Bildschirm"),lcd,false)
+	if road:
+		road_displays()
+		centre_rate=0.
+		show_display(cabin.get_node("Mittelschirm"),centre,false)
+	show_display(cabin.get_node("Bildschirm"),road_lcd if road else lcd,false)
 	if prototype or lc:show_display(wheel_panel,tft,false)
 	show_display(mirror_surface,mirror,true)
 	show_display(cabin.get_node("Spiegelflaeche"),mirror,true)
@@ -231,12 +284,19 @@ func show_display(screen,sub,flip:bool):
 		if screen==mirror_surface:
 			m.uv1_scale.x=-.722
 			m.uv1_offset.x=.861
+			if road:
+				m.uv1_scale.y=.43
+				m.uv1_offset.y=.27
 		else:
 			# Select the matching outer portion of the wide rear camera.
 			m.uv1_scale.x=-1.
 			m.uv1_offset.x=1.
 			m.uv1_scale.y=.44 if lc else .323
 			m.uv1_offset.y=(1.-m.uv1_scale.y)*.5
+			if road:
+				var right=String(screen.name).ends_with("R")
+				m.uv1_scale=Vector3(-.62,.86,1.)
+				m.uv1_offset=Vector3(.62 if right else 1.,.07,0.)
 		m.cull_mode=BaseMaterial3D.CULL_DISABLED
 	screen.material_override=m
 
@@ -285,6 +345,9 @@ func hide_display():
 		lcd.render_target_update_mode=SubViewport.UPDATE_DISABLED
 		mirror.render_target_update_mode=SubViewport.UPDATE_DISABLED
 		tft.render_target_update_mode=SubViewport.UPDATE_DISABLED
+		if road_lcd:
+			road_lcd.render_target_update_mode=SubViewport.UPDATE_DISABLED
+			centre.render_target_update_mode=SubViewport.UPDATE_DISABLED
 
 # Arms have mass. The wheel gathers speed, settles without overshoot and never
 # turns faster than a driver can. Kerbs shake it in the hands.
@@ -347,8 +410,8 @@ func animate_car(game,dt:float):
 		turn_wheel(p,wheel_target,dt)
 		var rough=clampf(absf(p.wobble),0.,1.)*smoothstep(2.,14.,p.speed)
 		shown=angle+(rough*.021*sin(driver.travel)+rough*.011*sin(driver.travel*.63)+.0016*smoothstep(5.,40.,p.speed)*sin(driver.travel*.11)) if moving else angle
-	var tilt=-PI/12. if lc else (-.093 if prototype else -.149)
-	var size=SIZE_LC if lc else SIZE
+	var tilt=-PI/12. if lc else (-.093 if prototype else (-.4014 if road else -.149))
+	var size=SIZE_LC if lc else (SIZE_ROAD if road else SIZE)
 	steering.basis=(Basis(Vector3.RIGHT,tilt)*Basis(Vector3.BACK,shown)).scaled(Vector3.ONE*size)
 	var hands=(!p.direct_wheel or game.wheel_hands) and game.screen!="cabin"
 	driver.visible=hands
@@ -358,7 +421,7 @@ func animate_car(game,dt:float):
 	legs.visible=hands
 	if hands:legs.drive(p,dt)
 	if badge:badge.transform=steering.transform
-	leds.transform=steering.transform
+	if leds:leds.transform=steering.transform
 	var engine=p.launch if game.screen=="countdown" else p.rpm
 	tach.set_shader_parameter("revs",engine/p.spec.engine_limit)
 	if lc:dash_tach.set_shader_parameter("revs",engine/p.spec.engine_limit)
@@ -371,8 +434,9 @@ func animate_car(game,dt:float):
 		if sweep>=1.:sweep=.0
 	var blade=.052+2.833*(.5-.5*cos(sweep*TAU))
 	var need_glass=strength>.008 or maxf(p.damage.zones[14],p.damage.zones[15])>.13
-	if prototype or lc:
+	if prototype or lc or road:
 		var step=12.*absf(2.*sweep-1.) if lc else -4.*cos(sweep*TAU)
+		if road:step=14.*(1.-absf(2.*sweep-1.))
 		for i in wipe_states.size():
 			wiper.set_blend_shape_value(i,clampf(1.-absf(float(wipe_states[i])-step),0.,1.))
 		curved_glass.visible=need_glass
@@ -409,11 +473,21 @@ func animate_car(game,dt:float):
 		mirror.render_target_update_mode=SubViewport.UPDATE_ONCE
 	if dash_rate<=.0:
 		dash_rate=1./58.
-		lcd_face.update_dash(p,game)
-		lcd.render_target_update_mode=SubViewport.UPDATE_ONCE
+		if road:
+			road_face.report(p,game)
+			road_lcd.render_target_update_mode=SubViewport.UPDATE_ONCE
+		else:
+			lcd_face.update_dash(p,game)
+			lcd.render_target_update_mode=SubViewport.UPDATE_ONCE
 		if prototype or lc:
 			tft_face.report(p,game)
 			tft.render_target_update_mode=SubViewport.UPDATE_ONCE
+	if road:
+		centre_rate-=dt
+		if centre_rate<=0.:
+			centre_rate=.1
+			centre_face.report(p,game)
+			centre.render_target_update_mode=SubViewport.UPDATE_ONCE
 
 func unbind():
 	if drawable and mirror and is_instance_valid(mirror_surface):
@@ -421,6 +495,7 @@ func unbind():
 		cabin.get_node("Spiegelflaeche").material_override=null
 		cabin.get_node("SpiegelflaecheR").material_override=null
 		cabin.get_node("Bildschirm").material_override=null
+		if road:cabin.get_node("Mittelschirm").material_override=null
 		if prototype or lc:wheel_panel.material_override=null
 
 func _exit_tree():

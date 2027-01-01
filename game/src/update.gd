@@ -11,6 +11,8 @@ const TOP="Rotkamm/"
 const OLD=".alt"
 const LIMIT=1500000000
 const PAUSE=600.
+# Seconds until the next attempt after an interrupted connection.
+const WAITS=[5.,15.,45.,120.]
 var phase:=OFF
 var repository:=""
 var api:="https://api.github.com"
@@ -26,6 +28,9 @@ var address:=""
 var asked:=-PAUSE
 var automatic:=false
 var tried:=false
+var waits:=WAITS
+var attempt:=0
+var again:=-1.
 # The whole package, kept in reserve while only the changed part is loaded.
 var whole:={}
 var files:=PackedStringArray()
@@ -87,6 +92,7 @@ func check(force:=false):
 	var t=Time.get_ticks_msec()/1000.
 	if !force and t-asked<PAUSE:return
 	asked=t
+	again=-1.
 	problem=""
 	phase=CHECK
 	if ask.request(api+"/repos/"+repository+"/releases/latest",["User-Agent: Rotkamm","Accept: application/vnd.github+json"])!=OK:phase=OFF
@@ -94,7 +100,11 @@ func check(force:=false):
 func answered(result:int,status:int,_headers,body:PackedByteArray):
 	# Without internet or without a release the game simply stays as it is.
 	phase=OFF
-	if result!=HTTPRequest.RESULT_SUCCESS or status!=200:return
+	if result!=HTTPRequest.RESULT_SUCCESS or status>=500:
+		postpone()
+		return
+	if status!=200:return
+	attempt=0
 	var data=JSON.parse_string(body.get_string_from_utf8())
 	if typeof(data)!=TYPE_DICTIONARY:return
 	var tag=str(data.get("tag_name",""))
@@ -111,6 +121,13 @@ func answered(result:int,status:int,_headers,body:PackedByteArray):
 	whole={} if part.is_empty() else full
 	use(full if part.is_empty() else part)
 	phase=OFFER
+
+func postpone()->bool:
+	# A dropped line is no reason to stay on an old version until the next start.
+	if attempt>=waits.size():return false
+	again=Time.get_ticks_msec()/1000.+waits[attempt]
+	attempt+=1
+	return true
 
 func asset(assets:Array,wanted:String)->Dictionary:
 	for a in assets:
@@ -144,6 +161,7 @@ func accept():
 	if phase==FAILED:
 		phase=OFFER
 	if phase!=OFFER:return
+	again=-1.
 	problem=""
 	if !writable():
 		fail("Im Spielordner kann nicht geschrieben werden.")
@@ -171,8 +189,12 @@ func loaded(result:int,status:int,_headers,_body):
 	if phase!=LOAD:return
 	if result!=HTTPRequest.RESULT_SUCCESS or status!=200:
 		if status>=400 and use_whole():return
+		if automatic and (status<400 or status>=500) and postpone():
+			phase=OFFER
+			return
 		fail("Der Download wurde unterbrochen.")
 		return
+	attempt=0
 	phase=UNPACK
 	worker=Thread.new()
 	worker.start((unpack if whole.is_empty() else assemble).bind(ProjectSettings.globalize_path(store.path_join(PACKAGE)),folder.path_join("Update"),digest.substr(7)))
@@ -252,6 +274,10 @@ func assemble(archive:String,target:String,hash:String)->Array:
 	return ["",names]
 
 func _process(_delta):
+	if again>0. and Time.get_ticks_msec()/1000.>=again:
+		again=-1.
+		if phase==OFF:check(true)
+		elif phase==OFFER:accept()
 	if automatic and !tried and phase==OFFER:
 		tried=true
 		accept()

@@ -8,7 +8,7 @@ import numpy as np
 sys.path.insert(0,str(Path(__file__).parent))
 from damage import NAMES,dent
 OUT=Path(__file__).resolve().parents[1]/'game'/'assets'/'models'
-FILES={'vela':0,'orsa':1,'kiro':2,'vanta':3,'lcgt3':4,'vela_lod':0,'orsa_lod':1,'kiro_lod':2,'vanta_lod':3,'lcgt3_lod':4,'cockpit':0,'vanta_cockpit':3,'lcgt3_cockpit':4}
+FILES={'vela':0,'orsa':1,'kiro':2,'vanta':3,'lcgt3':4,'vela_lod':0,'orsa_lod':1,'kiro_lod':2,'vanta_lod':3,'lcgt3_lod':4,'cockpit':0,'vanta_cockpit':3,'lcgt3_cockpit':4,'eklasse':5,'eklasse_lod':5,'eklasse_cockpit':5}
 WIDTH={'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4}
 blender=lambda a:np.stack((a[:,0],-a[:,2],a[:,1]),1)
 game=lambda a:np.stack((a[:,0],a[:,2],-a[:,1]),1)

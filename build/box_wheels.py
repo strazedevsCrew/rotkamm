@@ -74,6 +74,11 @@ def car(index, model):
                 # Vanta has deeper rear wheels. Identify the carbon-ceramic
                 # rotor, its fasteners and bell within the caliper plane.
                 keep=(depth<(.099 if j<2 else .114)) & (radii.max(axis=1)<.215)
+            elif model=="eklasse":
+                # Drilled steel disc with its bell, behind the spokes.
+                keep=np.full(len(tri),name=="Bremsscheibe",bool)
+                if name=="E Dunkel":keep=(depth<.02) & (radii.max(axis=1)<.19)
+                if name=="E Felge dunkel":keep=(depth<.0345) & (radii.min(axis=1)>.06) & (radii.max(axis=1)<.10)
             else:
                 keep=np.full(len(tri),name in ("Bremsscheibe","Vertiefung"),bool)
                 if name=="Alu":keep=(depth<.051) & (radii.min(axis=1)>.179)
@@ -89,9 +94,9 @@ def car(index, model):
             doc["meshes"].append(dict(name=nm,primitives=prims))
         print(model,key,"wheel / rotor triangles",*count)
 
-for i,name in enumerate(("vela","orsa","kiro","vanta","lcgt3")):
+for i,name in enumerate(("vela","orsa","kiro","vanta","lcgt3","eklasse")):
     car(i,name)
-doc["asset"]["copyright"]="Wheel set 4 • LC-GT3 by LibreCorsa, https://librecorsa.org. © 2026 Alp Yalay, AGPL-3.0-or-later with additional terms. ROTKAMM separated the wheels from the brake discs for service."
+doc["asset"]["copyright"]="Wheel set 5 • LC-GT3 by LibreCorsa, https://librecorsa.org. © 2026 Alp Yalay, AGPL-3.0-or-later with additional terms. ROTKAMM separated the wheels from the brake discs for service."
 doc["buffers"].append(dict(byteLength=len(binary)))
 text=json.dumps(doc,separators=(",",":")).encode()
 text+=b" "*(-len(text)%4)

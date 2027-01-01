@@ -14,7 +14,7 @@ sys.argv=[argv[0]]
 import handgriff as hg
 HERE=Path(__file__).resolve().parent;SRC=HERE/'source'/'mensch';GAME=HERE.parent/'game'
 SIZE=2048
-G={k:np.load(SRC/('griff_%s.npz'%k)) for k in 'ab'}
+G={k:np.load(SRC/('griff_%s.npz'%k)) for k in 'abc'}
 unit=hg.unit;ss=hg.sstep
 def lin(h):return np.array([int(h[i:i+2],16)/255. for i in (0,2,4)],np.float32)
 bpy.ops.wm.read_factory_settings(use_empty=True);scn=bpy.context.scene
@@ -366,7 +366,7 @@ C=np.array(((1.,0,0),(0,0,1),(0,-1,0)));M={b.name:np.array(b.matrix_local.to_3x3
 def quat(r):q=Matrix(r.tolist()).to_quaternion();return '[%.5f,%.5f,%.5f,%.5f]'%(q.x,q.y,q.z,q.w)
 def pose(k,change):
     P=G[k]['p_'+k].copy();change(P)
-    job={'a':(.176,-.008,.0),'b':(.151,.008,.004)}[k];base=hg.frame((.30,.92,.16),(-.10,-.22,1),job);R,T=hg.fk(P[None],base);R,T=R[0],T[0]
+    job={'a':(.176,-.008,.0),'b':(.151,.008,.004),'c':(.173,-.004,.006)}[k];base=hg.frame((.30,.92,.16),(-.10,-.22,1),job);R,T=hg.fk(P[None],base);R,T=R[0],T[0]
     Rw={n:R[b]@R17[b].T@M[n] for b,n in enumerate(hg.NAMES)};r=[]
     for k_,f in enumerate(('Daumen',)+hg.FING):
         for i in range(3):r.append(quat(Rw['Hand' if i==0 else f+str(i-1)].T@Rw[f+str(i)]))
@@ -379,12 +379,12 @@ def firm(P):
 def loose(P):
     P[6]-=.18;P[7]+=.30;P[9]*=.5;P[10]*=.4
     for a_,o_ in zip((11,15,19,23),(.35,.42,.45,.5)):P[a_]*=o_;P[a_+2]*=.45;P[a_+3]*=.5
-text='extends RefCounted\n\n# Written by build/lenkhand.py. Right hand, rotations as x,y,z,w in bone space.\n# a: wheel of Vela, Orsa, Kiro and Vanta, b: wheel of the LC-GT3.\n'
+text='extends RefCounted\n\n# Written by build/lenkhand.py. Right hand, rotations as x,y,z,w in bone space.\n# a: wheel of Vela, Orsa, Kiro and Vanta, b: wheel of the LC-GT3, c: wheel of the E-Klasse.\n'
 def vec(p):return '[%.5f,%.5f,%.5f]'%tuple(p)
 text+='const SHOULDER=%s\nconst ELBOW=%s\nconst WRIST=%s\n'%tuple(vec(C@p) for p in (SHOULDER,ELBOW,WRIST))
 text+='const HINGE=%s\n'%vec(C@SIDE)
 text+='const ALONG=%s\n'%vec(C@Ra[0][:,2])
-for k in 'ab':
+for k in 'abc':
     for n,f in (('GRIP',grip),('PULL',pull),('FIRM',firm),('LOOSE',loose)):
         p,q_,r=pose(k,f)
         if n=='GRIP':text+='const HAND_%s=[%s,%s]\n'%(k.upper(),vec(p),q_)

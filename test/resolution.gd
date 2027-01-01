@@ -31,7 +31,7 @@ func begin():
 	var list=g.resolutions()
 	var native=g.display_size()
 	print("MONITOR ",native," LIST ",list)
-	check(list[0]==0 and list[-1]==native.y and list.size()>2,"offers")
+	check(list[0]==0 and list[-2]==native.y and list[-1]==int(native.y*1.5) and list.size()>2,"offers")
 	for h in list.slice(1):
 		var area=g.picture_size(h)
 		check(absf(float(area.x)/area.y-float(native.x)/native.y)<.003,"proportions "+str(area))
@@ -47,7 +47,7 @@ func begin():
 			await settle()
 			var shown=g.rendered_size()
 			var win=root.size
-			var want=mini(h,win.y) if h>0 else win.y
+			var want=mini(h,int(win.y*1.5)) if h>0 else win.y
 			check(absi(shown.y-want)<=1,"%s %d renders %s in %s"%["full" if mode else "window",h,shown,win])
 			if visual and mode:check(win==native,"fullscreen keeps the monitor size")
 			if visual and !mode and h>0:

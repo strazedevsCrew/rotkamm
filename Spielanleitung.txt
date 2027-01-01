@@ -1,4 +1,4 @@
-ROTKAMM  4.6.0
+ROTKAMM  4.7.0
 Nürburgring Nordschleife  ·  Silbersee
 
 DEINE ERSTE FAHRT
@@ -27,7 +27,8 @@ MIT FREUNDEN ONLINE FAHREN
 
 Benutzt alle dieselbe Version. Das Spiel sucht beim Start nach einer neueren
 und lädt im Hintergrund nur die geänderten Teile. Es prüft sie und baut sie
-beim Beenden ein. Unter F4 kannst du mit „Neu starten“ sofort wechseln.
+beim Beenden ein. Bricht die Verbindung ab, versucht es das Spiel von
+selbst noch einmal. Unter F4 kannst du mit „Neu starten“ sofort wechseln.
 Einstellungen und Bestzeiten bleiben erhalten. Der Spielordner muss dafür
 beschreibbar sein. Unter F2 schaltest du „Updates automatisch laden“ ab.
 Dann fragt das Spiel unter F4, bevor es etwas lädt.
@@ -176,13 +177,16 @@ Wird ein benutztes Lenkrad getrennt, pausiert die Fahrt. Über die Option
 „Lenkradeingabe“ kannst du ganz zu Tastatur und Gamepad zurückkehren.
 Separat per USB verbundene Pedale sind in dieser Version nicht vorgesehen.
 
-FÜNF AUTOS
+SECHS AUTOS
 
 MIXAR Vanta 63   Tiefer Rennprototyp mit Heckantrieb und viel Abtrieb.
 Vela GT          Mittelmotor, Heckantrieb und schnelle Richtungswechsel.
 Orsa 8           Frontmotor, Heckantrieb und ein längerer Radstand.
 Kiro RS          Kompakter Allradwagen mit Turbo und guter Traktion.
 LC-GT3           V8-Frontmotor, Heckantrieb und Originalcockpit von LibreCorsa.
+E-Klasse         Limousine mit Sechszylinder-Turbo, 4MATIC und Serien-Innenraum.
+                 Motor, Gewicht und Grip sind für Rennen gegen die GT-Wagen
+                 abgestimmt.
 
 ZWEI STRECKEN
 
@@ -228,6 +232,11 @@ Die Hände des Fahrers greifen das Lenkrad und lenken mit. Unter dem
 Lenkrad siehst du seine Beine, die Füße treten Gas und Bremse. Beim Hochschalten
 zieht der rechte Zeigefinger die Wippe, beim Herunterschalten der linke.
 Der rechte Monitor und die Spiegel nutzen die gemeinsame Heckkamera.
+
+Die E-Klasse hat den Innenraum des Serienautos. Das Display hinter dem
+Lenkrad zeigt Tempo, Drehzahl, Gang und Rundenzeit. Auf dem Bildschirm
+in der Mitte siehst du beim Fahren die Strecke mit allen Autos und deine
+Rundenzeiten. Im Regen laufen zwei Wischer.
 
 Unter F2 wählst du bei „Kopfbewegung im Cockpit“ zwischen Aus, Sanft,
 Normal und Stark. Beim Bremsen nickt der Kopf nach vorn, in Kurven
@@ -317,7 +326,7 @@ Das Spiel speichert Einstellungen und persönliche Bestzeit lokal unter
 jede Strecke getrennt gespeichert. Die Bestzeit gilt für alle Autos,
 Wetterlagen und Einzelspielermodi auf dieser Strecke.
 
-Die separaten Blender-Dateien enthalten fünf Fahrzeuge, drei Cockpits,
+Die separaten Blender-Dateien enthalten sechs Fahrzeuge, vier Cockpits,
 Streckenmodule, das Boxenteam, den Arm des Fahrers und beide Rundkurse.
 Öffne eine Datei und drücke F12 für ein Kamerabild. Wähle im Fahrzeug das Objekt „Schadensregler“ und
 ändere die benutzerdefinierten Eigenschaften zwischen 0 und 1.
@@ -335,5 +344,9 @@ AGPL-3.0-or-later mit zusätzlichen Bedingungen. Für ROTKAMM verändert.
 Wenn du das Spiel weitergibst, gib auch Rotkamm-Projekt.zip derselben
 Version weiter. Es enthält den Quellcode.
 
-Hinweise zu Geodaten, Engine, Schriften, Cloudflare, Box, Vanta und LC-GT3 liegen im
+Die E-Klasse ist ein eigenes Modell nach Fotos. Mercedes-Benz, der Stern,
+AMG und E-Klasse sind Marken der Mercedes-Benz Group AG. ROTKAMM steht in
+keiner Verbindung zu Mercedes-Benz.
+
+Hinweise zu Geodaten, Engine, Schriften, Cloudflare, Box, Vanta, LC-GT3 und E-Klasse liegen im
 Ordner „Lizenzen“ und im Projektarchiv.

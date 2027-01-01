@@ -41,8 +41,8 @@ func menu(course,car,delta:float):
 	fov=menu_fov/maxf(.773,minf(wide,1.))
 	var tan_y=tan(deg_to_rad(fov*.5))
 	var tan_x=tan_y*aspect
-	var length=[2.302,2.447,2.17,2.49,2.36][car.model]
-	var ht=[1.239,1.315,1.462,1.257,1.242][car.model]
+	var length=[2.302,2.447,2.17,2.49,2.36,2.53][car.model]
+	var ht=[1.239,1.315,1.462,1.257,1.242,1.469][car.model]
 	var breadth=absf(cos(angle))+.984*length*absf(sin(angle))
 	var range_m=clampf(breadth/(.523*tan_y*minf(1.778,aspect)),7.11,9.7)
 	if course.ring:
@@ -73,7 +73,7 @@ func menu(course,car,delta:float):
 		var inv=b.inverse()
 		for sg in [-1,1]:
 			for side_sign in [-1,1]:
-				for p in [Vector3(.899*sg,.102,(length-.107)*side_sign),Vector3(.982*sg,.661,(length-.251)*side_sign),Vector3(.91*sg,0.,1.4*side_sign),Vector3(.622*sg,ht,-.27+.535*side_sign),Vector3(.62*sg,ht-.052,1.57 if car.model==2 else .81)]:
+				for p in [Vector3(.899*sg,.102,(length-.107)*side_sign),Vector3(.982*sg,.661,(length-.251)*side_sign),Vector3(.91*sg,0.,1.4*side_sign),Vector3(.622*sg,ht,-.27+.535*side_sign),Vector3(.62*sg,ht-.052,1.57 if car.model==2 else (1.25 if car.model==5 else .81))]:
 					var v=inv*(p-eye)
 					xmin=minf(xmin,-v.x/v.z)
 					xmax=maxf(xmax,-v.x/v.z)
@@ -102,6 +102,9 @@ func seat_view(dt:float,reset:=false):
 	if interior.lc:
 		eye=Vector3(-.362,.993,.45)
 		tilt=.482
+	if interior.road:
+		eye=Vector3(-.30,1.165,.235)
+		tilt=.33
 	var basis_local=Basis(Vector3.UP,-seat_pan.x)*Basis(Vector3.RIGHT,-tilt+seat_pan.y)
 	global_transform=seat*Transform3D(basis_local,eye)
 	var ratio=get_viewport().get_visible_rect().size.aspect()
@@ -180,6 +183,7 @@ func chase(track,p,delta:float,rear:bool,shake:float=1.):
 		head.advance(p,delta,MOTION[movement]*shake)
 		var eye=Vector3(-.125,.833,.278) if prototype else Vector3(-.34,1.08,.369)
 		if interior.lc:eye=Vector3(-.362,.965,.39)
+		if interior.road:eye=Vector3(-.381,1.158,.205)
 		pos=seat*(eye+head.eye)
 		var look=head.angles
 		var cam_basis=seat.basis*Basis(Vector3.UP,-look.y)*Basis(Vector3.RIGHT,look.x)*Basis(Vector3.BACK,look.z)
@@ -189,6 +193,9 @@ func chase(track,p,delta:float,rear:bool,shake:float=1.):
 		if interior.lc:
 			target=pos+cam_basis*Vector3(0.,-tan(deg_to_rad(14.)),-1.)
 			new_fov=62.+fast*2.25
+		if interior.road:
+			target=pos+cam_basis*Vector3(.05,-.232,-1.)
+			new_fov=61.+fast*2.25
 	elif preset==0 or preset==1:
 		var far_view=preset==1
 		var distance=(8.74 if far_view else 6.43)+.457*fast
@@ -212,7 +219,7 @@ func chase(track,p,delta:float,rear:bool,shake:float=1.):
 			target=target.lerp(tf*Vector3(.0,.49,-1.23),w)
 			new_fov=lerpf(new_fov,55.,w)
 	elif preset==2:
-		pos=tf.origin+up*([1.177,1.203,1.245,1.047,1.181][p.spec.id]+p.bounce)+fwd_dir*.782
+		pos=tf.origin+up*([1.177,1.203,1.245,1.047,1.181,1.255][p.spec.id]+p.bounce)+fwd_dir*.782
 		target=pos+fwd_dir*16.5+side*lookahead*1.81-up*.846
 		new_fov=67.+fast*8.
 	else:

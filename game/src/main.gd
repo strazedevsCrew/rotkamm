@@ -271,6 +271,8 @@ func resolutions()->Array:
 	for height in HEIGHTS:
 		if height<native:list.append(height)
 	list.append(native)
+	# Above the size of the screen every pixel is the mean of several samples.
+	list.append(int(native*1.5))
 	return list
 
 func resolution_name()->String:

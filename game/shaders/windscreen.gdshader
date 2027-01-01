@@ -9,6 +9,7 @@ uniform float speed=0.;
 uniform vec2 damage=vec2(0.);
 uniform bool prototype=false;
 uniform bool lc=false;
+uniform bool road=false;
 varying vec2 pane;
 varying float az;
 float h(vec2 p){
@@ -35,6 +36,8 @@ void vertex(){
 	if(lc){
 		pane=vec2(VERTEX.x+.04498,dot(VERTEX-vec3(-.04498,.85556,-.71588),vec3(0.,.425,.905)));
 	}
+	// Saloon: same pane coordinates as in build/eklasse/innen.py.
+	if(road)pane=vec2(VERTEX.x,dot(VERTEX-vec3(0.,1.035,-1.03),vec3(0.,.47262,.88127)));
 	if(prototype){
 		float y=-VERTEX.z;
 		float w=.526-.081*smoothstep(.22,.74,y)-.12*smoothstep(.72,.95,y)-.31*smoothstep(.95,1.15,y);
@@ -63,11 +66,30 @@ void fragment(){
 	}
 	float dt=min(fract(phase-pass),fract(phase+pass));
 	float wet=water*mix(1.,.04+.934*smoothstep(.015,.515,dt),reach);
+	if(road){
+		// Two blades in step, 96 degrees each, both parked along the lower edge.
+		wet=water;
+		reach=0.;
+		for(int i=0;i<2;i++){
+			vec2 c=i==0?vec2(-.545,-.030):vec2(.045,-.045);
+			vec2 e=i==0?vec2(.115,.715):vec2(.10,.660);
+			vec2 w=pane-c;
+			float g=atan(w.x,w.y);
+			float turn=(1.50098-g)/1.67552;
+			float d1=length(w);
+			float in_reach=smoothstep(e.x-.01,e.x+.01,d1)*(1.-smoothstep(e.y-.01,e.y+.01,d1))*step(0.,turn)*step(turn,1.);
+			float at=acos(1.-2.*clamp(turn,0.,1.))/6.2831853;
+			float age=min(fract(phase-at),fract(phase+at));
+			wet=min(wet,water*mix(1.,.04+.934*smoothstep(.015,.515,age),in_reach));
+			if(in_reach>reach){reach=in_reach;dt=age;r=d1;}
+		}
+	}
 	vec3 d=drops(q,30.,elapsed)+.691*drops(q+vec2(.13,.027),56.,elapsed*.872);
 	float streak=pow(.5+.5*sin(r*961.+2.*sin(339.*r)),7.)*(1.-smoothstep(0.,.14,dt))*reach;
 	vec2 pt=q+vec2(.047,0.);
 	vec2 uv=vec2((abs(pt.x)-.539)*1.564+.5,(pt.y-.386)*1.61+.5);
 	if(prototype)uv=vec2((abs(pt.x)-.24)*2.12+.5,(pt.y-.392)*1.61+.5);
+	if(road)uv=vec2((abs(q.x)-.37)*1.5+.5,(q.y-.39)*1.5+.5);
 	float dm=mix(damage.x,damage.y,step(0.,pt.x));
 	float crack=texture(fracture,uv).r*smoothstep(.335,.81,dm);
 	float shard=texture(fracture,uv+vec2(.003,.002)).r*smoothstep(.36,.86,dm);

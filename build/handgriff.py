@@ -1,6 +1,6 @@
 """Grip of the driver's right hand. Starts from the CC0 hand in source/mensch,
 finds its joints and closes the fingers around the real steering wheel meshes.
-Result: build/source/mensch/griff_a.npz and griff_b.npz, read by lenkhand.py.
+Result: build/source/mensch/griff_a.npz, griff_b.npz and griff_c.npz, read by lenkhand.py.
 Hand frame in metres: +X thumb side, +Y back of the hand, +Z along the fingers."""
 import bpy,sys,heapq,time
 import numpy as np
@@ -216,7 +216,7 @@ def frame(f,up,pos):
     crease=V[PALM].mean(0);return R,np.array(pos)-R@(crease-WR)
 if __name__=='__main__':
     out=dict(v=V,f=F,uv=D['uv'],w=W,head=HEAD,tail=TAIL,axis=AXIS,parent=PARENT,names=NAMES,own=own,nrm=nrm)
-    jobs={'a':('cockpit',(.176,-.008,.0),(.119,.0378,.030),(.150,-.033,.050)),'b':('lcgt3_cockpit',(.151,.008,.004),(.100,.0395,.024),(.129,-.022,.048))}
+    jobs={'a':('cockpit',(.176,-.008,.0),(.119,.0378,.030),(.150,-.033,.050)),'b':('lcgt3_cockpit',(.151,.008,.004),(.100,.0395,.024),(.129,-.022,.048)),'c':('eklasse_cockpit',(.173,-.004,.006),(.126,.0345,.030),(.151,-.026,.050))}
     todo=[k for k in sys.argv if k in jobs] or list(jobs)
     for key in todo:
         name,pos,paddle,tip=jobs[key]

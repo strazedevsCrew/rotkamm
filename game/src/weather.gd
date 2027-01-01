@@ -25,7 +25,6 @@ var quality:=1
 var sun_dir := Vector3(.456,.568,-.778).normalized()
 var cloud_mats=[]
 var lens:ColorRect
-var crisp:ColorRect
 var ssr:=true
 var gi:=true
 var bloom:=true
@@ -250,11 +249,11 @@ func configure():
 	env.sdfgi_cascades=[4,4,4][quality]
 	var viewport=get_viewport()
 	# FXAA softens every texture. With multisampling the edges are smooth already,
-	# SMAA only touches what is left, and distant textures stay crisp.
+	# SMAA only touches what is left. Sharper mip levels or a sharpening filter
+	# would turn leaves, grass and wet asphalt into single flickering pixels.
 	viewport.screen_space_aa=Viewport.SCREEN_SPACE_AA_FXAA if quality==0 else Viewport.SCREEN_SPACE_AA_SMAA
-	if crisp:crisp.visible=quality>0
 	viewport.use_taa=false
-	viewport.texture_mipmap_bias=-.6
+	viewport.texture_mipmap_bias=0.
 	viewport.msaa_3d=[Viewport.MSAA_DISABLED,Viewport.MSAA_2X,Viewport.MSAA_4X][quality]
 	scale_view()
 
@@ -263,20 +262,12 @@ func scale_view():
 	# follows the chosen height. Without a choice, quality level 0 reduces it.
 	var viewport=get_viewport()
 	var ratio=[.82,1.,1.][quality]
-	if render_height>0:ratio=clampf(float(render_height)/maxf(1.,viewport.size.y),.25,1.)
+	if render_height>0:ratio=clampf(float(render_height)/maxf(1.,viewport.size.y),.25,1.5)
 	viewport.scaling_3d_mode=Viewport.SCALING_3D_MODE_FSR if ratio<.995 and render_height>0 else Viewport.SCALING_3D_MODE_BILINEAR
 	viewport.fsr_sharpness=.6
 	viewport.scaling_3d_scale=ratio
 
 func attach_lens(holder:CanvasLayer):
-	crisp=ColorRect.new()
-	crisp.name="Schaerfe"
-	crisp.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	crisp.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	crisp.material=ShaderMaterial.new()
-	crisp.material.shader=load("res://shaders/schaerfe.gdshader")
-	crisp.visible=quality>0
-	holder.add_child(crisp)
 	lens=ColorRect.new()
 	lens.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	lens.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

@@ -14,12 +14,13 @@ def gauss(d):
 def dent(v,i,car=0,name=''):
     # Coordinates are local metres, Y forward. The same field is evaluated
     # on neighbouring panels and trim, independently of tessellation.
-    L=[2.2865,2.4275,2.154,2.416,2.25][car]
-    A=[1.383,1.4285,1.312,1.475,1.35][car]
+    L=[2.2865,2.4275,2.154,2.416,2.25,2.47][car]
+    A=[1.383,1.4285,1.312,1.475,1.35,1.31][car]
     x,y,z=v.T
     if car==3 and not (22<=i<=25):
         # The supplied prototype's axle midpoint is 125 mm behind the body origin.
         A=1.35 if i in (0,1,6,8,10,11,28,29) else 1.60
+    if car==5 and i in (0,1,6,8,10,11,28,29):A=1.65   # axles of the saloon, 170 mm ahead of the middle
     sign=1 if i%2 else -1
     u=x*sign
     side=ramp(-.42,.545,u)
@@ -103,7 +104,7 @@ def dent(v,i,car=0,name=''):
         # Tilt both span and incidence as the supports bend.
         dx=.046-.024*(y+2.)
         dy=.097+.061*x+.09*(z-1.)
-        dz=-.084-.118*x-.19*(y+[2.123,2.342,1.825,2.107,2.13][car])
+        dz=-.084-.118*x-.19*(y+[2.123,2.342,1.825,2.107,2.13,2.13][car])
         if car==1:dz*=.24;dy*=.459;dx*=.3
     elif 22<=i<=25:
         r=np.sqrt(y*y+z*z)

@@ -15,7 +15,7 @@ for name in ('cloudflared.exe','spiel.yml'):
     src=release/'Online'/name
     assert (root/'game'/'bin'/'Online'/name).read_bytes()==src.read_bytes()
     files.append((src,'Online/'+name))
-assert len(files)==21
+assert len(files)==22
 with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED,compresslevel=5) as z:
     for source,name in files:z.write(source,'Rotkamm/'+name)
 with zipfile.ZipFile(archive) as z:

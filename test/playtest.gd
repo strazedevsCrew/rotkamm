@@ -85,6 +85,10 @@ func start():
 	verify(g.model_choice==4 and g.cars[0].model==4 and g.cars[0].cockpit.lc,"fifth car loads the LC-GT3 and its own cockpit")
 	await snap("lcgt3")
 	key(KEY_TAB)
+	await frames(9)
+	verify(g.model_choice==5 and g.cars[0].model==5,"sixth car loads the saloon")
+	await snap("eklasse")
+	key(KEY_TAB)
 	await frames()
 	verify(g.model_choice==0 and g.cars[0].model==0,"vehicle selector wraps")
 	# Layer 1 is the world. Layer 16 supplies distant forest proxies on the

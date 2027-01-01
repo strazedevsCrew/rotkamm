@@ -12,6 +12,8 @@ var part:=PackedByteArray()
 var seen:=[]
 var status:=200
 var cut:=false
+# Answers that break off half way, one entry for every request.
+var breaks:=[]
 var base:=""
 var game_folder:=""
 func ok(value,msg):
@@ -29,8 +31,9 @@ func _process(_d):
 			seen.append(c[1])
 			var body=part if c[1].contains("Rotkamm-Teil-") else package if c[1].begins_with("GET /site/") else JSON.stringify(release).to_utf8_buffer()
 			var head="HTTP/1.1 %d X\r\nContent-Length: %d\r\nConnection: close\r\n\r\n"%[status,body.size()]
+			var stop_here=cut or (!breaks.is_empty() and breaks.pop_front())
 			c[0].put_data(head.to_utf8_buffer())
-			c[0].put_data(body.slice(0,body.size()/2) if cut else body)
+			c[0].put_data(body.slice(0,body.size()/2) if stop_here else body)
 			c[0].disconnect_from_host()
 			clients.erase(c)
 	return false
@@ -112,6 +115,27 @@ func parts(u):
 		ok(u.swap() and read("Rotkamm.exe")==(result if small else "whole program") and read("Lizenzen/Zwei.txt")==("new" if small else "-"),"installed: "+kind)
 		u.tidy()
 		ok(read("Rotkamm.exe.alt")=="-" and !FileAccess.file_exists(game_folder.path_join("schreibtest.tmp")),"clean: "+kind)
+	# A broken line: the question and the download are both repeated without a click.
+	put(game_folder.path_join("Rotkamm.exe"),"old program")
+	offer("v4.5.0",content)
+	u.waits=[.1,.1,.1]
+	for kind in ["repeats","gives up"]:
+		seen.clear()
+		breaks=[true,false,true,false] if kind=="repeats" else [true,true,true,true,true,true]
+		u.phase=u.OFF
+		u.attempt=0
+		u.automatic=true
+		u.tried=false
+		u.check(true)
+		if kind=="repeats":
+			ok(await wait_for(u,[u.READY]),"interrupted connection: ready on its own")
+			ok(seen.size()==4 and loads("Rotkamm")==2,"interrupted connection: two questions, two downloads")
+			ok(read("Update/Rotkamm.exe")=="whole program","interrupted connection: complete file")
+		else:
+			var end=Time.get_ticks_msec()+1500
+			while Time.get_ticks_msec()<end:await process_frame
+			ok(seen.size()==4 and u.phase==u.OFF,"interrupted connection: stops after a few attempts")
+	breaks=[]
 	u.automatic=false
 	u.tried=false
 	u.phase=u.OFF
@@ -119,10 +143,10 @@ func parts(u):
 	u.check(true)
 	await wait_for(u,[u.OFFER])
 	for i in 20:await process_frame
-	ok(u.phase==u.OFFER and loads("")==0,"switched off: waits for a click")
+	ok(u.phase==u.OFFER and loads("Rotkamm")==0,"switched off: waits for a click")
 	u.folder=base.path_join("gibt/es/nicht")
 	u.accept()
-	ok(u.phase==u.FAILED and loads("")==0,"no download into a locked folder")
+	ok(u.phase==u.FAILED and loads("Rotkamm")==0,"no download into a locked folder")
 	u.folder=game_folder
 	u.phase=u.OFF
 

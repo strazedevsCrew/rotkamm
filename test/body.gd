@@ -1,5 +1,6 @@
 extends SceneTree
-func _initialize():
+func _initialize():call_deferred("begin")
+func begin():
 	var car=load("res://src/vehicle.gd").new()
 	root.add_child(car)
 	car.build(0)

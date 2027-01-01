@@ -113,7 +113,8 @@ def motor(rpm,count,prefix):
     x*=.94+noise(t,.4,9)*.076
     x=np.tanh(1.47*x)+np.roll(x,int(rate*.0036))*.253+np.roll(x,int(rate*.00145))*.138
     x+=noise(t,1100,3800)*(.087+.11*ratio)
-    if count==6:
+    if prefix=='r6':x+=.16*sine(phase,3,.2)+.05*sine(phase,6,1.1)+.030*noise(t,1700,2600)*ratio
+    elif count==6:
         x+=.083*ratio*sine(phase,12,.07)+.053*ratio*sine(phase,16.5,.319)
         x+=.031*noise(t,2400,3870)+.042*noise(t,1700,2050)*ratio
     if count==4:x+=sine(phase,17)*.034*ratio+noise(t,600,2200)*.061
@@ -142,4 +143,6 @@ save('scrape',metal*np.exp(-t*4.67),.77,True)
 t=seconds(2.4)
 save('rattle',(noise(t,87,472)+.339*noise(t,608,1113))*np.maximum(.0,sine(t,12.5))**7+.123*noise(t,55,142),.71)
 save('boost',.247*sine(t,2040)+noise(t,811,3941)+noise(t,421,1503)*.827,.581)
+# Straight six of the saloon: evenly spaced, softer. Last, so that all other files stay the same.
+for rpm in [1120,2680,4630,7080]:motor(rpm,6,'r6')
 print(len(list(P.glob('*.wav'))),'sound effects generated')

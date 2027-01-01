@@ -119,8 +119,10 @@ class Driver:
 
 const NAMES=["DU","L. Meier","S. König","N. Costa","T. Berger","A. Sato"]
 const TEAM=["303843","1f388b","e7e8ee","7344ac","16826e","92aebb","921b32","1d2027"]
+# Paints of the saloon: black, grey, silver, white, blue, red, green, bronze.
+const SALOON=["0b0c0f","3c4045","a9aeb3","eceded","14264a","5d0d18","16302a","6a5646"]
 static func swatch(kind:int,index:int)->Color:
-	return Color(TEAM[index] if kind==3 else PAINT[index])
+	return Color(TEAM[index] if kind==3 else (SALOON[index] if kind==5 else PAINT[index]))
 
 const PAINT=["ec401c","2179db","f8ce39","7c56cb","17cda5","d4e4eb","bf2052","383e49"]
 const COLOR_NAMES=["Magma","Azur","Sonnenblume","Ultraviolett","Mint","Perlweiß","Rubin","Graphit"]

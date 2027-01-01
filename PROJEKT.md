@@ -1,6 +1,6 @@
-# ROTKAMM 4.6.0 · Nürburgring Nordschleife und Silbersee
+# ROTKAMM 4.7.0 · Nürburgring Nordschleife und Silbersee
 
-Dieses Projekt enthält das Rennspiel für Godot 4.5.1, dreizehn Blender-Arbeitsdateien und die Skripte für den Modellbau. Die getestete Blender-Version ist 4.5.9 LTS. Zum Spielen entpackst du das separate Paket `Rotkamm-Windows.zip` und startest `Rotkamm.exe`. Lass `RotkammLenkrad.dll` und den Unterordner `Online` neben dem Spiel.
+Dieses Projekt enthält das Rennspiel für Godot 4.5.1, fünfzehn Blender-Arbeitsdateien und die Skripte für den Modellbau. Die getestete Blender-Version ist 4.5.9 LTS. Zum Spielen entpackst du das separate Paket `Rotkamm-Windows.zip` und startest `Rotkamm.exe`. Lass `RotkammLenkrad.dll` und den Unterordner `Online` neben dem Spiel.
 
 ## Projekt in Godot öffnen
 
@@ -14,7 +14,7 @@ Für einen eigenen Windows-Export installiere die Godot-4.5.1-Exportvorlagen und
 
 ## Mit Freunden fahren
 
-Alle sollten dieselbe Version benutzen. Das Multiplayer-Menü fragt bei GitHub nach der neuesten Veröffentlichung und bietet sie zum Laden an (siehe „Neue Version veröffentlichen“). Version 4.2.0 kann noch beitreten, ältere Versionen kennen das fünfte Auto nicht. Auto und Lack wählst du im Hauptmenü. Als Gastgeber stellst du auch Strecke, Wetter, Rundenzahl und unter **Rennen → Gegner** die Stärke der Bots ein. Öffne **F4 → Raum erstellen**. Der Raumcode erscheint erst, wenn die neue Adresse über das Internet eine Verbindung mit dem richtigen Spielserver herstellt. Das kann bei [Cloudflare Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) mehrere Minuten dauern. Mit **Esc** kannst du den Aufbau beenden. Der temporäre Dienst ist für Tests vorgesehen und gibt keine Verfügbarkeitsgarantie.
+Alle sollten dieselbe Version benutzen. Das Multiplayer-Menü fragt bei GitHub nach der neuesten Veröffentlichung und bietet sie zum Laden an (siehe „Neue Version veröffentlichen“). Ältere Versionen als 4.7.0 kennen das sechste Auto nicht und können nicht beitreten (`VERSION` 7 in `room.gd`). Auto und Lack wählst du im Hauptmenü. Als Gastgeber stellst du auch Strecke, Wetter, Rundenzahl und unter **Rennen → Gegner** die Stärke der Bots ein. Öffne **F4 → Raum erstellen**. Der Raumcode erscheint erst, wenn die neue Adresse über das Internet eine Verbindung mit dem richtigen Spielserver herstellt. Das kann bei [Cloudflare Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) mehrere Minuten dauern. Mit **Esc** kannst du den Aufbau beenden. Der temporäre Dienst ist für Tests vorgesehen und gibt keine Verfügbarkeitsgarantie.
 
 Kopiere den kompletten Code und teile ihn privat. Die anderen öffnen **F4**, fügen den Code mit **Strg + V** ein und wählen **Beitreten** und **Ich bin bereit**. Das Startfeld hat sechs Plätze. Solange die Lobby offen ist, kann jeder neue Spieler einen Bot ersetzen. Die Vorschau zeigt **BOT** neben dem Namen. Als Gastgeber kannst du auch mit fünf Bots starten. Sobald alle Menschen bereit sind, startet der Gastgeber das Rennen. Nach der Ladebestätigung aller Spieler folgt ein gemeinsamer Countdown.
 
@@ -55,10 +55,13 @@ Die fertige x64-Bibliothek und die GDExtension-Konfiguration liegen in `game/bin
 | Kiro RS | kiro.glb | 2,624 m | 331 mm | Turbo, alle Räder |
 | MIXAR Vanta 63 | vanta.glb | 2,950 m | 355 mm | V6 Biturbo, Hinterräder |
 | LC-GT3 | lcgt3.glb | 2,700 m | 340 mm vorn, 352,5 mm hinten | V8 Frontmotor, Hinterräder |
+| E-Klasse | eklasse.glb | 2,961 m | 352 mm | Sechszylinder Turbo, alle Räder |
 
 Vela, Orsa, Kiro und Vanta haben ein GT-Cockpit mit Carbonoberflächen, Tastenlenkrad, vier Drehreglern, zwei Bildschirmen und einem Schaltpult mit zwölf Leuchtringen. Die gemeinsamen Teile entstehen in `build/gt_station.py`, das Carbongewebe zeichnet `twill.gdshader`. Die drei Sportwagen teilen sich den Innenraum mit eigener Motorhaube und eigenem Schriftzug. Der Vanta nutzt die angepasste Fahrgastzelle aus dem bereitgestellten Modell. Seine Kamera liegt 125 mm links der Fahrzeugmitte. Der LC-GT3 behält sein Originalcockpit. Im Rennen zeigen dessen Bildschirme laufende Werte. Die Bildschirme und die Schaltleuchten verwenden aktuelle Messwerte. Die Tasten und Regler im Modell sind Ausstattung ohne Funktion. Die Seitenflächen und der Rückfahrmonitor nutzen Ausschnitte derselben Heckkamera. In der gewölbten Frontscheibe läuft der Einarmwischer über acht Zwischenformen und seine mittlere Basisform.
 
-Die Kopfbewegung reagiert auf Längs- und Querbeschleunigung, Gierrate, Federbewegung und Stöße. Die Stärke lässt sich ausschalten oder in drei Stufen wählen. Der Fahrer nutzt den Körper der Mechaniker. `src/pilot.gd` setzt ihn je Auto in den Sitz, führt beide Hände am Lenkrad und die Füße an den Pedalen. Im Cockpit zeigt dieselbe Figur nur Hüfte und Beine. Lenkrad und Hände sind dort 17 % größer als in Wirklichkeit, im LC-GT3 10 % (`SIZE` in `src/cockpit.gd`). Im Cockpit halten zwei anatomische Hände den Kranz. `build/handgriff.py` berechnet den Griff jedes Fingers am echten Lenkradmodell, `build/lenkhand.py` schneidert Handschuh und Ärmel. `src/arms.gd` führt Schulter, Ellbogen, Unterarm und Finger passend zum Lenkwinkel. Der rechte Zeigefinger zieht beim Hochschalten die Wippe, der linke beim Herunterschalten. Das sichtbare Lenkrad folgt der Eingabe mit Trägheit und rüttelt auf den Randsteinen. Die Fahrphysik bleibt davon unberührt. Mit aktiver Lenkradsteuerung folgt das virtuelle Lenkrad ohne Verzögerung dem kalibrierten Drehbereich. Ab etwa einer halben Umdrehung greifen die Hände nacheinander um, eine bleibt immer am Kranz. Unter F2 lassen sich die Hände für das echte Lenkrad ausblenden.
+Die E-Klasse ist eine Limousine der Baureihe W214 mit Serien-Innenraum. `build/eklasse` baut sie nach Fotos: `flaeche.py` formt die Außenhaut, `kontur.py` und `haut.py` teilen sie in Bleche, Glas und Leuchten, `teile.py`, `anbau.py` und `rad.py` ergänzen Anbauteile und Räder, `innen.py` den Innenraum. `src/kombi.gd` zeichnet das Display hinter dem Lenkrad, `src/zentral.gd` den Bildschirm in der Mitte. Die Fahrdaten sind auf die GT-Wagen abgestimmt.
+
+Die Kopfbewegung reagiert auf Längs- und Querbeschleunigung, Gierrate, Federbewegung und Stöße. Die Stärke lässt sich ausschalten oder in drei Stufen wählen. Der Fahrer nutzt den Körper der Mechaniker. `src/pilot.gd` setzt ihn je Auto in den Sitz, führt beide Hände am Lenkrad und die Füße an den Pedalen. Im Cockpit zeigt dieselbe Figur nur Hüfte und Beine. Lenkrad und Hände sind dort 9 % größer als in Wirklichkeit, im LC-GT3 4 %, in der E-Klasse in Originalgröße (`SIZE`, `SIZE_LC` und `SIZE_ROAD` in `src/cockpit.gd`). Im Cockpit halten zwei anatomische Hände den Kranz. `build/handgriff.py` berechnet den Griff jedes Fingers am echten Lenkradmodell, `build/lenkhand.py` schneidert Handschuh und Ärmel. `src/arms.gd` führt Schulter, Ellbogen, Unterarm und Finger passend zum Lenkwinkel. Der rechte Zeigefinger zieht beim Hochschalten die Wippe, der linke beim Herunterschalten. Das sichtbare Lenkrad folgt der Eingabe mit Trägheit und rüttelt auf den Randsteinen. Die Fahrphysik bleibt davon unberührt. Mit aktiver Lenkradsteuerung folgt das virtuelle Lenkrad ohne Verzögerung dem kalibrierten Drehbereich. Ab etwa einer halben Umdrehung greifen die Hände nacheinander um, eine bleibt immer am Kranz. Unter F2 lassen sich die Hände für das echte Lenkrad ausblenden.
 
 ## Fahrverhalten und Schäden
 
@@ -158,6 +161,17 @@ blender --background --factory-startup --python build/circuit.py
 
 Für den LC-GT3 brauchst du zusätzlich Node.js. Die neuen Blender-Arbeitsdateien landen in `blender/Szenen`, die GLB-Exporte in `game/assets/models`. Die mitgelieferten Blender-Szenen im separaten Ordner bleiben bei diesem Ablauf erhalten. Die Streckenberechnung verwendet zusätzlich `build/silbersee.npz`. Ein Blender-Umbau des Geländes ändert die Fahrphysik erst nach einem entsprechenden Abgleich der Streckendaten.
 
+### E-Klasse neu erzeugen
+
+```text
+python build/eklasse/haut.py work/haut.npz
+blender --background --factory-startup --python build/eklasse/bau.py -- aussen export work/haut.npz
+blender --background --factory-startup --python build/eklasse/bau.py -- innen export work/haut.npz
+python build/schaden.py eklasse eklasse_lod eklasse_cockpit
+```
+
+Lege den Ordner `work` vorher an. Die Skripte speichern dort auch `roh.blend` und `innen.blend`. `build/eklasse/szene.py` macht daraus die Arbeitsdateien `E_Klasse.blend` und `E_Klasse_Cockpit.blend` mit Kamera, Licht und Schadensregler.
+
 ### Verformungen, Wiese und Fahreranzug neu erzeugen
 
 `build/schaden.py` schreibt die Verformungsfelder aus `build/damage.py` in alle fertigen GLB-Dateien, ohne die Autos neu zu bauen. Danach importiert Godot die Modelle neu. Die mitgelieferten Blender-Szenen enthalten noch die Verformungen und Boxenbewegungen von Version 4.5.0.
@@ -172,7 +186,7 @@ godot --headless --path game --script ../build/gras.gd
 
 ### Boxenteam und Reifenwechsel neu erzeugen
 
-Die spielbereiten Dateien liegen bereits bei. Nach einer Änderung der Fahrzeugmodelle erzeugt `box_wheels.py` aus den fünf GLB-Dateien die getrennten Felgen, Reifen und Bremsscheiben des Boxenstopps. Die Radmaterialien übernimmt das Spiel vom jeweiligen Fahrzeug. `schneiderei.py` legt den Rennanzug per Stoffsimulation über den Grundkörper, `mechaniker.py` baut daraus mit Helm, Ausrüstung, Bemalung (`bemalung.py`) und Gelenken die Figur. `boxenteam.py` erstellt Werkstatt, Schlagschrauber und Luftheber. Die Requisiten liegen in `build/source/werkstatt`. Die Bewegungen kommen aus `crew.gd`. `box_show.py` überträgt die exportierten Gelenkpositionen in eine eigene Blender-Szene. Die aufgezeichneten 258 Bilder liegen in `build/box_moves.json`.
+Die spielbereiten Dateien liegen bereits bei. Nach einer Änderung der Fahrzeugmodelle erzeugt `box_wheels.py` aus den sechs GLB-Dateien die getrennten Felgen, Reifen und Bremsscheiben des Boxenstopps. Die Radmaterialien übernimmt das Spiel vom jeweiligen Fahrzeug. `schneiderei.py` legt den Rennanzug per Stoffsimulation über den Grundkörper, `mechaniker.py` baut daraus mit Helm, Ausrüstung, Bemalung (`bemalung.py`) und Gelenken die Figur. `boxenteam.py` erstellt Werkstatt, Schlagschrauber und Luftheber. Die Requisiten liegen in `build/source/werkstatt`. Die Bewegungen kommen aus `crew.gd`. `box_show.py` überträgt die exportierten Gelenkpositionen in eine eigene Blender-Szene. Die aufgezeichneten 258 Bilder liegen in `build/box_moves.json`.
 
 ```text
 python build/werkzeug.py
@@ -279,11 +293,11 @@ godot --path game --script ../test/keys.gd
 godot --path game --script ../test/benchmark.gd
 ```
 
-Mit `gt3.gd` prüfst du die Cockpits aller fünf Autos. `arms.gd` misst die Arme und die Lenkbewegung: Griff am Kranz, Gelenkgrenzen, Reaktionszeit, Schaltwippen und gleiche Bewegung bei 30, 60 und 180 Bildern pro Sekunde. `hand_show.gd` nimmt Bilder der Hände auf. `suite.py` startet die Tests parallel gegen eine exportierte EXE. Mit `brake_controls.gd` prüfst du das Bremsen beim Lenken mit Tastatur und simulierten R3-Achsen. `trail_braking.gd` misst die Drehung beim Einlenken, das Gegenlenken und den Schlupf der Vorderräder auf trockener und nasser Fahrbahn. `bot_grid.gd` prüft freie und belegte Boxen mit mehreren Teilnehmern. `traffic.gd` und `relay.gd` prüfen Kollisionen zwischen Gastgeber, Gästen und Bots. `latency.gd` variiert die Zustellzeiten und das Bildintervall. `league.gd` fährt einen vollständigen Lauf über drei Runden am Silbersee mit zwei Spielinstanzen und vier Bots in Echtzeit. Mit `pit_endurance.gd -- 1 3 party` fährst du auf der Nordschleife ein Rennen mit fünf Bots. Diese Prüfungen nutzen lokale Verbindungen.
+Mit `gt3.gd` prüfst du die Cockpits aller sechs Autos. `arms.gd` misst die Arme und die Lenkbewegung: Griff am Kranz, Gelenkgrenzen, Reaktionszeit, Schaltwippen und gleiche Bewegung bei 30, 60 und 180 Bildern pro Sekunde. `hand_show.gd` nimmt Bilder der Hände auf, `saloon.gd` Menü, Regen und Lacke der E-Klasse. `schaerfe.gd` misst das Flimmern feiner Kanten. `suite.py` startet die Tests parallel gegen eine exportierte EXE. Mit `brake_controls.gd` prüfst du das Bremsen beim Lenken mit Tastatur und simulierten R3-Achsen. `trail_braking.gd` misst die Drehung beim Einlenken, das Gegenlenken und den Schlupf der Vorderräder auf trockener und nasser Fahrbahn. `bot_grid.gd` prüft freie und belegte Boxen mit mehreren Teilnehmern. `traffic.gd` und `relay.gd` prüfen Kollisionen zwischen Gastgeber, Gästen und Bots. `latency.gd` variiert die Zustellzeiten und das Bildintervall. `league.gd` fährt einen vollständigen Lauf über drei Runden am Silbersee mit zwei Spielinstanzen und vier Bots in Echtzeit. Mit `pit_endurance.gd -- 1 3 party` fährst du auf der Nordschleife ein Rennen mit fünf Bots. Diese Prüfungen nutzen lokale Verbindungen.
 
 Mit `motion.gd` prüfst du die zurückgelegte Strecke von Karosserie und Kamera bei 60, 72, 90, 120, 144, 165, 240 Hz und unregelmäßigen Bildzeiten. `native/discovery_test.cpp` misst den Zeitbedarf der Gerätesuche im aufrufenden Thread, einschließlich Abbruch und Neustart.
 
-Die grafischen Tests nutzen ein Fenster im Format 16 zu 9 und speichern ihre Bilder unter `captures`. `sim.gd` prüft am Silbersee fünf Modelle, drei Schwierigkeitsstufen und zwei Fahrbahnzustände. `ring.gd` prüft die Nordschleife. Die Zahlen wählen die fünf Fahrzeugmodelle aus. Mit `grid levels` treten fünf Gegner an. Mit `wheel manual` simuliert der Test ein kalibriertes R3 mit beiden Pedalen und den Wippen. Er gibt keine physischen Kräfte aus. `wheel.gd` prüft die Windows-Erweiterung, Kalibrierung, Tasten, Verbindungsabbruch und Rückkehr zur Tastatur. `pilot.gd` prüft die Kamerafederung bei 30, 60 und 144 Hz.
+Die grafischen Tests nutzen ein Fenster im Format 16 zu 9 und speichern ihre Bilder unter `captures`. `sim.gd` prüft am Silbersee sechs Modelle, drei Schwierigkeitsstufen und zwei Fahrbahnzustände. `ring.gd` prüft die Nordschleife. Die Zahlen wählen die sechs Fahrzeugmodelle aus. Mit `grid levels` treten fünf Gegner an. Mit `wheel manual` simuliert der Test ein kalibriertes R3 mit beiden Pedalen und den Wippen. Er gibt keine physischen Kräfte aus. `wheel.gd` prüft die Windows-Erweiterung, Kalibrierung, Tasten, Verbindungsabbruch und Rückkehr zur Tastatur. `pilot.gd` prüft die Kamerafederung bei 30, 60 und 144 Hz.
 
 Die Vorschau zeigt 65 Sekunden automatisierte Fahrt in ausgewählten Streckenabschnitten mit 60 Bildern pro Sekunde. Lege vor der Aufnahme die Ordner `captures` und `release` an. Für die Zwischenaufnahme im AVI-Format sollte ausreichend Platz frei sein.
 
@@ -294,7 +308,7 @@ blender --background --factory-startup --python build/movie.py -- convert
 
 ## Neue Version veröffentlichen
 
-Beim Start und im Multiplayer-Menü liest das Spiel die neueste Veröffentlichung des GitHub-Repositorys, das in `game/project.godot` unter `config/repository` steht. Ist dort nichts eingetragen, bleibt die Abfrage aus. Das Repository muss öffentlich sein, damit das Spiel ohne Anmeldung laden kann. `update.gd` vergleicht die Version, lädt das passende Teilpaket `Rotkamm-Teil-VERSION.zip` und setzt daraus mit den vorhandenen Dateien die neue Version zusammen. Jede Datei muss ihre SHA-256-Summe treffen. Passt etwas nicht oder fehlt das Teilpaket, lädt das Spiel `Rotkamm-Windows.zip`. Der Austausch passiert beim Beenden oder sofort über „Neu starten“. Ist „Updates automatisch laden“ unter F2 aus, wartet das Spiel im Multiplayer-Menü auf einen Klick. Die Teilpakete baut `teil_update.py` aus den älteren Veröffentlichungen, `veroeffentlichen.py` ruft es auf. Scheitert der Austausch, stellt es die alten Dateien wieder her.
+Beim Start und im Multiplayer-Menü liest das Spiel die neueste Veröffentlichung des GitHub-Repositorys, das in `game/project.godot` unter `config/repository` steht. Ist dort nichts eingetragen, bleibt die Abfrage aus. Das Repository muss öffentlich sein, damit das Spiel ohne Anmeldung laden kann. `update.gd` vergleicht die Version, lädt das passende Teilpaket `Rotkamm-Teil-VERSION.zip` und setzt daraus mit den vorhandenen Dateien die neue Version zusammen. Jede Datei muss ihre SHA-256-Summe treffen. Passt etwas nicht oder fehlt das Teilpaket, lädt das Spiel `Rotkamm-Windows.zip`. Nach einer abgebrochenen Verbindung versucht es das Spiel nach 5, 15, 45 und 120 Sekunden erneut. Der Austausch passiert beim Beenden oder sofort über „Neu starten“. Ist „Updates automatisch laden“ unter F2 aus, wartet das Spiel im Multiplayer-Menü auf einen Klick. Die Teilpakete baut `teil_update.py` aus den älteren Veröffentlichungen, `veroeffentlichen.py` ruft es auf. Scheitert der Austausch, stellt es die alten Dateien wieder her.
 
 1. Erhöhe `config/version` in `game/project.godot` und die beiden Versionsangaben in `game/export_presets.cfg`. Ändert sich das Netzwerkprotokoll, erhöhe auch `VERSION` in `room.gd`.
 2. Exportiere das Spiel und lass die Tests laufen.
@@ -311,6 +325,8 @@ Der MIXAR Vanta 63 beruht auf dem vom Nutzer bereitgestellten Projekt `race-car-
 
 Der LC-GT3 ist ein Modell von [LibreCorsa](https://librecorsa.org). **LC-GT3 by LibreCorsa**, © 2026 Alp Yalay, AGPL-3.0-or-later mit zusätzlichen Bedingungen. Die Spielfassung wurde verändert. Ausgangsmodell, Skripte und Lizenztexte liegen in `build/lcgt3`, die Liste der Änderungen steht in `game/licenses/LC-GT3.txt`. Wer das Windows-Paket weitergibt, stellt dieses Projektarchiv derselben Version ebenfalls bereit und behält die Namensnennung bei.
 
+Die E-Klasse wurde für ROTKAMM nach Fotos gebaut. Die Fotos liegen dem Projekt nicht bei. Mercedes-Benz, der Stern, AMG, E-Klasse, MBUX und 4MATIC sind Marken der Mercedes-Benz Group AG. Es besteht keine Verbindung zu Mercedes-Benz, siehe `game/licenses/E-Klasse.txt`.
+
 Die Nordschleife ist eine freie Nachbildung. Der Straßenverlauf basiert auf [OpenStreetMap, Relation 38566](https://www.openstreetmap.org/relation/38566). Gelände, Gebäude und Vegetationsdaten stammen aus dem [Open-Data-Angebot von Rheinland-Pfalz](https://lvermgeo.rlp.de/geodaten-geoshop/open-data). Vollständige Quellen und Bearbeitungshinweise stehen in `game/licenses/Nordschleife.txt`.
 
 © OpenStreetMap-Mitwirkende, [ODbL 1.0](https://www.openstreetmap.org/copyright)
@@ -319,4 +335,4 @@ Die Nordschleife ist eine freie Nachbildung. Der Straßenverlauf basiert auf [Op
 
 Die Requisiten der Werkstatt stammen von [Poly Haven](https://polyhaven.com), der Grundkörper der Mechaniker aus den [Human Base Meshes von Blender Studio](https://www.blender.org/download/demo-files/). Beides steht unter CC0. Die Liste steht in `game/licenses/Box-CC0.txt`.
 
-Die Godot- und Barlow-Lizenztexte befinden sich ebenfalls in `game/licenses`. Vela, Orsa und Kiro, der Silbersee, die Spielgeräusche und die Spiellogik wurden für ROTKAMM erstellt.
+Die Godot- und Barlow-Lizenztexte befinden sich ebenfalls in `game/licenses`. Vela, Orsa, Kiro und E-Klasse, der Silbersee, die Spielgeräusche und die Spiellogik wurden für ROTKAMM erstellt.

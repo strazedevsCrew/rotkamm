@@ -1,6 +1,6 @@
 # ROTKAMM
 
-Ein Rennspiel für Windows mit der Nürburgring Nordschleife, dem Silbersee, fünf Autos, Boxenstopps und Rennen mit Freunden. Gebaut mit Godot 4.5.1 und Blender.
+Ein Rennspiel für Windows mit der Nürburgring Nordschleife, dem Silbersee, sechs Autos, Boxenstopps und Rennen mit Freunden. Gebaut mit Godot 4.5.1 und Blender.
 
 ## Spielen
 
@@ -17,6 +17,7 @@ Ab Version 4.5.0 hält sich das Spiel selbst aktuell. Es lädt beim Start nur di
 ## Quellen und Rechte
 
 - **[LC-GT3 by LibreCorsa](https://librecorsa.org)**, © 2026 Alp Yalay, AGPL-3.0-or-later mit zusätzlichen Bedingungen. Für ROTKAMM verändert.
+- E-Klasse: eigenes Modell nach Fotos. Mercedes-Benz, Stern, AMG und E-Klasse sind Marken der Mercedes-Benz Group AG. ROTKAMM steht in keiner Verbindung zu Mercedes-Benz.
 - MIXAR Vanta 63 nach [satyam-fp/race-car-from-code](https://github.com/satyam-fp/race-car-from-code). Das Original nennt keine Lizenz.
 - © OpenStreetMap-Mitwirkende, [ODbL 1.0](https://www.openstreetmap.org/copyright)
 - ©GeoBasis-DE / LVermGeoRP 2026, dl-de/by-2-0, www.lvermgeo.rlp.de [Daten bearbeitet]
