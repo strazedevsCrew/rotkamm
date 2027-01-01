@@ -34,6 +34,7 @@ var box_start:=true
 var skill:=1
 var lap_count:=3
 var manual_gears:=false
+var wheel_hands:=true
 var paint_choice:=0
 var fullscreen:=false
 const HEIGHTS=[720,810,900,1080,1260,1440,1620,1800,2160]
@@ -171,6 +172,7 @@ func load_options():
 	load_times()
 	weather.fog_level=clampi(int(v("nebel",1)),0,Weather.FOG.size()-1)
 	camera.movement=clampi(int(v("kopfbewegung",2)),0,ChaseCam.MOTION.size()-1)
+	wheel_hands=bool(v("haende",true))
 	weather.quality=clampi(int(v("qualitaet",1)),0,2)
 	for key in ["gi","ssr","shadows","clouds","bloom"]:
 		weather.set(key,bool(v(key,true)))
@@ -226,7 +228,7 @@ func change_course(next_track:int):
 
 func save_options():
 	if testing or !started or !net.saved.is_empty():return
-	var data={"manuell":manual_gears,"nebel":weather.fog_level,"kopfbewegung":camera.movement,"modell":model_choice,"kurvenbremse":race.brake_help,"modus":mode,"gegner":skill,"lack":paint_choice,
+	var data={"manuell":manual_gears,"nebel":weather.fog_level,"kopfbewegung":camera.movement,"haende":wheel_hands,"modell":model_choice,"kurvenbremse":race.brake_help,"modus":mode,"gegner":skill,"lack":paint_choice,
 		"strecke":track_choice,"qualitaet":weather.quality,"kamera":camera.preset,
 		"wetter":weather.weather,"lautstaerke":sfx.amount,"stumm":sfx.muted,
 		"vollbild":fullscreen,"aufloesung":resolution,"schadensfolgen":race.mechanical}
@@ -595,7 +597,7 @@ func action(key:String,inc:int=1):
 		wheel_action(key,inc)
 		sfx.cue("select",.25)
 		return
-	var adjust=key in Race.AIDS or key in ["fog","motion","model","manual","brake_help","parts","mechanical","mode","laps","skill","weather","volume","quality","paint","shadows","gi","ssr","bloom","clouds","volume_toggle","fullscreen","resolution"]
+	var adjust=key in Race.AIDS or key in ["fog","motion","hands","model","manual","brake_help","parts","mechanical","mode","laps","skill","weather","volume","quality","paint","shadows","gi","ssr","bloom","clouds","volume_toggle","fullscreen","resolution"]
 	match key:
 		"start","restart":start_grid()
 		"track":swap_track()
@@ -630,6 +632,7 @@ func action(key:String,inc:int=1):
 			weather.fog_level=posmod(weather.fog_level+inc,Weather.FOG.size())
 			weather.configure_fog()
 			if sim_active():announce("Nebel   /   "+Weather.FOG[weather.fog_level])
+		"hands":wheel_hands=!wheel_hands
 		"motion":
 			camera.movement=posmod(camera.movement+inc,ChaseCam.MOTION.size())
 			camera.head.reset()
@@ -697,7 +700,7 @@ func turn_selected(dir:int):
 		action("rotate",dir)
 	elif screen in ["wheel","bindings"] and (hud.selected.begins_with("rig_key_") or hud.selected in ["rig_lock","rig_center","rig_pedal","rig_ff","rig_direction","rig_toggle"]):
 		hud.use_selected(dir)
-	elif hud.selected in Race.AIDS or hud.selected in ["track","fog","motion","model","manual","brake_help","mode","weather","skill","laps","paint","quality","volume","gi","ssr","bloom","shadows","clouds","fullscreen","resolution","mechanical"]:
+	elif hud.selected in Race.AIDS or hud.selected in ["track","fog","motion","hands","model","manual","brake_help","mode","weather","skill","laps","paint","quality","volume","gi","ssr","bloom","shadows","clouds","fullscreen","resolution","mechanical"]:
 		hud.use_selected(dir)
 	else:hud.navigate(dir)
 

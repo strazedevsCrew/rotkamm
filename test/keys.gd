@@ -139,6 +139,7 @@ func test():
 		g.paint_choice=4
 		g.weather.fog_level=3
 		g.camera.movement=1
+		g.action("hands")
 		g.camera.preset=4
 		g.race.mechanical=false
 		g.race.set_aid("tc",false)
@@ -149,6 +150,7 @@ func test():
 		g.record=999999.
 		g.weather.fog_level=0
 		g.camera.movement=0
+		g.wheel_hands=true
 		g.paint_choice=0
 		g.camera.preset=0
 		g.race.mechanical=true
@@ -159,6 +161,7 @@ func test():
 		verify(g.race.aids==g.race.Dynamics.ABS,"only ABS remains enabled after reload")
 		verify(g.camera.preset==4 and !g.race.mechanical,"cockpit and damage settings persist")
 		verify(g.weather.fog_level==3 and g.camera.movement==1,"fog and camera spring strength persist")
+		verify(!g.wheel_hands,"hands with a real wheel stay switched off")
 	print("TESTS ",testnum," FAILURES ",failures)
 	for i in 18:await process_frame
 	g.exit_game()

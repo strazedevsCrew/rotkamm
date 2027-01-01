@@ -153,8 +153,10 @@ kannst du die Wippen benutzen. Nach 3,2 Sekunden übernimmt die Automatik
 wieder. Am Drehzahllimit und beim Anhalten übernimmt sie früher.
 
 Die Lenkung folgt dem Lenkrad direkt. Bei aktiver Lenkradsteuerung dreht
-das Cockpitlenkrad im eingestellten Bereich mit. Die virtuellen Arme sind
-dabei ausgeblendet. In den Menüs kannst du weiter die Maus verwenden.
+das Cockpitlenkrad im eingestellten Bereich mit. Die Hände im Bild folgen
+deinem Lenkrad und greifen bei großem Lenkwinkel um. Unter F2 kannst du sie
+mit „Fahrerhände mit echtem Lenkrad“ ausblenden. In den Menüs kannst du
+weiter die Maus verwenden.
 
 Force Feedback ist bei jedem Spielstart aus. Wenn dein Treiber es anbietet,
 wähle unter F3 zuerst 8 %. Die Kraft wird aus der Last an den Vorderrädern

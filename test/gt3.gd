@@ -80,7 +80,11 @@ func begin():
 		check(c.cabin.get_node("Bildschirm").global_transform==display,"fixed dashboard while turning")
 		p.direct_wheel=true
 		c.animate_car(g,.09)
+		check(c.driver.visible,"hands hold the real wheel too")
+		g.wheel_hands=false
+		c.animate_car(g,.09)
 		check(!c.driver.visible,"wheel setup keeps the controls clear")
+		g.wheel_hands=true
 		g.reset_menu()
 		await process_frame
 	if failures.is_empty():

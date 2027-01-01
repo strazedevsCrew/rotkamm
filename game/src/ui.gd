@@ -99,7 +99,7 @@ func available()->Array:
 			if can_repair():return ["resume","weather","inspect","repair","restart","home","settings","help","wheel"]
 			return ["resume","weather","inspect","restart","home","settings","help","wheel"]
 		"inspect":return ["back","parts","repair"] if can_repair() else ["back","parts"]
-		"graphics":return ["resolution","quality","gi","ssr","shadows","clouds","fog","bloom","fullscreen","volume","motion","abs","tc","esc","brake_help","mechanical","manual","back"]
+		"graphics":return ["resolution","quality","gi","ssr","shadows","clouds","fog","bloom","fullscreen","volume","motion","abs","tc","esc","brake_help","mechanical","manual","hands","back"]
 		"wheel":
 			if game.rig.step>=0:return ["rig_calibrate","back"]
 			return ["rig_calibrate","rig_bindings","rig_toggle","rig_lock","rig_center","rig_pedal","rig_ff","rig_direction","rig_scan","back"]
@@ -535,6 +535,7 @@ func options_menu():
 	setting("brake_help","Automatische Kurvenbremse","",y+160,game.race.brake_help,true,x)
 	setting("mechanical","Schäden beeinflussen Fahrverhalten","",y+200,game.race.mechanical,true,x)
 	setting("manual","Getriebe","Manuell" if game.manual_gears else "Automatik",y+240,false,false,x)
+	setting("hands","Fahrerhände mit echtem Lenkrad","",y+280,game.wheel_hands,true,x)
 	tool_link("back","Zurück","B" if pad else "ESC",83,815)
 	var which=selected if keyboard else hover
 	var drawn=game.rendered_size()
@@ -547,6 +548,7 @@ func options_menu():
 		"clouds":["Wolken","Der Himmel berechnet das Licht in","einer beweglichen Wolkenschicht."],
 		"fog":["Nebel","Licht und Schatten fallen in den Nebel.","Mit N änderst du die Dichte unterwegs."],
 		"motion":["Kopfbewegung","Die Kamera folgt den Kräften beim Bremsen,","Einlenken und Überfahren von Randsteinen."],
+		"hands":["Fahrerhände","Zeigt Arme und Hände auch, wenn du mit einem","angeschlossenen Lenkrad fährst."],
 		"bloom":["Lichtschein","Helle Lichtquellen wie Scheinwerfer","bekommen einen weichen Lichtschein."],
 		"abs":["Antiblockiersystem","Begrenzt die Bremskraft an jedem Rad.","So kannst du beim Bremsen noch lenken."],
 		"tc":["Traktionskontrolle","Reduziert die Motorleistung, wenn die","Antriebsräder beim Gasgeben durchdrehen."],

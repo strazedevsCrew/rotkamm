@@ -16,6 +16,60 @@ func settle(c,p,v:float,frames:=90):
 	p.wheel_angle=-v/p.spec.steering_ratio
 	for i in frames:c.animate_car(g,1./60.)
 
+# From lock to lock with a 1080 degree wheel: hands change over, one always holds.
+func regrip(c,d,p,model:int):
+	var rate=120.
+	var lowest=[1.,1.,1.]
+	var fastest=[0.,0.,0.]
+	var changes=0
+	var twist=0.
+	var stretch=0.
+	var error=0.
+	for step in 3:
+		var speed=[1.5,6.,12.][step]
+		p.rack_limit=9.4/p.spec.steering_ratio
+		p.steer=0.
+		for i in 60:c.animate_car(g,1./rate)
+		var theta=0.
+		var goals=[9.4,-9.4,0.]
+		var last=[d.hand_position(0),d.hand_position(1)]
+		var slots=[0,0]
+		for goal in goals:
+			while absf(theta-goal)>.0001:
+				theta=move_toward(theta,goal,speed/rate)
+				p.steer=-theta/9.4
+				c.animate_car(g,1./rate)
+				var grip=0.
+				for i in 2:
+					var a=d.sides[i]
+					grip=maxf(grip,1.-a.lift)
+					var now=d.hand_position(i)
+					fastest[step]=maxf(fastest[step],now.distance_to(last[i])*rate)
+					last[i]=now
+					twist=maxf(twist,absf(a.twist))
+					stretch=maxf(stretch,a.stretch)
+					if a.slot!=slots[i]:
+						slots[i]=a.slot
+						changes+=1
+					# A holding hand sits on a grip: the rim turned by half turns.
+					if a.held and a.time>=1. and absf(a.at)<2.89:
+						var s=-1. if i==0 else 1.
+						error=maxf(error,absf(wrapf(a.at-c.angle*s,-PI/2.,PI/2.)))
+				lowest[step]=minf(lowest[step],grip)
+		var late=0
+		while late<240 and (d.sides[0].slot!=0 or d.sides[1].slot!=0 or maxf(d.sides[0].lift,d.sides[1].lift)>.0005):
+			c.animate_car(g,1./rate)
+			late+=1
+		check(late<150,"home within 1.25 s, took %d frames"%late)
+		check(d.sides[0].slot==0 and d.sides[1].slot==0 and d.sides[0].lift<.001 and d.sides[1].lift<.001,"both hands home again")
+	print("  lock to lock: least grip ",lowest," fastest hand ",fastest," m/s, changes ",changes," twist ",snappedf(rad_to_deg(twist),1.)," shoulder ",snappedf(stretch*1000.,1.)," mm")
+	# 1.5 is calm, 6 a fast driver, 12 radians per second more than anyone turns.
+	check(lowest.min()>.9,"one hand always on the wheel %d"%model)
+	check(fastest[0]<3.5 and fastest[1]<6. and fastest[2]<10.,"no jumping hands")
+	check(changes>=24,"hands change over")
+	check(error<.002,"hands stay on their grip "+str(error))
+	check(twist<deg_to_rad(150.) and stretch<.16,"change over within reach")
+
 func run():
 	g=load("res://main.tscn").instantiate()
 	g.testing=true
@@ -113,9 +167,12 @@ func run():
 			check(d.sides[0].pull<.03 and d.sides[1].pull<.03,"finger lets go")
 		for k in 2:check(d.sides[k].paddle.mesh.get_surface_count()>0,"separate paddle %d/%d"%[model,k])
 		# A real wheel is shown directly and its own hands hold it.
+		g.wheel_hands=false
 		p.direct_wheel=true
 		c.animate_car(g,1./60.)
-		check(!d.visible,"no drawn hands with a real wheel")
+		check(!d.visible,"no drawn hands when switched off")
+		g.wheel_hands=true
+		regrip(c,d,p,model)
 		p.direct_wheel=false
 		g.reset_menu()
 	print("ARMS CHECKS ",checks," FAILURES ",failures)

@@ -316,7 +316,7 @@ func animate_car(game,dt:float):
 		shown=angle+(rough*.021*sin(driver.travel)+rough*.011*sin(driver.travel*.63)+.0016*smoothstep(5.,40.,p.speed)*sin(driver.travel*.11)) if moving else angle
 	var tilt=-PI/12. if lc else (-.093 if prototype else -.149)
 	steering.basis=Basis(Vector3.RIGHT,tilt)*Basis(Vector3.BACK,shown)
-	var hands=!p.direct_wheel and game.screen!="cabin"
+	var hands=(!p.direct_wheel or game.wheel_hands) and game.screen!="cabin"
 	driver.visible=hands
 	if hands:driver.advance(p,steering,tilt,shown,dt,moving)
 	if badge:badge.transform=steering.transform

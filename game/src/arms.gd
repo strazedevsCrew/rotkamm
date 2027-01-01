@@ -24,6 +24,12 @@ var body:=Vector3.ZERO
 var body_v:=Vector3.ZERO
 var rest_hinge:=Vector3.ZERO
 var poses:={}
+# Beyond about half a turn no arm can follow the rim. The lower hand lets go and
+# waits at its side, takes the other grip when that one arrives, and only then
+# the upper hand changes over. There is always a hand on the wheel.
+const RELEASE=1.9
+const SWAP=2.55
+var turned:=0
 
 func _init():
 	name="Arme"
@@ -66,7 +72,7 @@ func _ready():
 			for k in 3:digits.append(skeleton.find_bone(f+str(k)))
 		sides.append({"root":root,"skeleton":skeleton,"bones":bones,"rest":rest,"digits":digits,
 			"pull":0.,"pull_v":0.,"shift":0.,"curl":[.3,.3,.3,.3,.3],"swing":0.,"swing_v":0.,"paddle":null,
-			"hand":Transform3D.IDENTITY,"elbow":Vector3.ZERO,"twist":0.,"stretch":0.,"left":i==0})
+			"hand":Transform3D.IDENTITY,"elbow":Vector3.ZERO,"twist":0.,"stretch":0.,"left":i==0,"slot":0,"held":true,"at":0.,"from":0.,"lift":0.,"lift_from":0.,"time":1.,"span":.2,"wait":0.})
 
 # A true left arm: geometry, bind poses and bones reflected at the middle plane.
 # A node scaled by minus one would light the fabric from the wrong side.
@@ -112,6 +118,7 @@ static func quat(a)->Quaternion:return Quaternion(a[0],a[1],a[2],a[3]).normalize
 func seat(prototype:bool,gt3:bool):
 	lc=gt3
 	gear=0
+	turned=0
 	# Shoulders sit under the eye point of each car, relative to the wheel.
 	shoulder=Vector3(.196,.0,.452) if lc else (Vector3(.192,.122,.520) if prototype else vec(Grip.SHOULDER))
 	for a in sides:
@@ -121,6 +128,12 @@ func seat(prototype:bool,gt3:bool):
 		a.swing=0.
 		a.swing_v=0.
 		a.paddle=null
+		a.slot=0
+		a.held=true
+		a.at=0.
+		a.lift=0.
+		a.time=1.
+		a.wait=0.
 
 # The shift paddles are part of the wheel mesh. They become two parts of their
 # own, so the finger really moves them.
@@ -191,6 +204,11 @@ func advance(p,wheel:Node3D,tilt:float,angle:float,dt:float,driving:bool):
 	for j in count:
 		body_v+=((lean-body)*160.-body_v*19.)*h
 		body+=body_v*h
+	var phase=angle-turned*PI
+	var inward=absi(turned+int(signf(phase)))<absi(turned)
+	if absf(phase)>(RELEASE if inward else SWAP):
+		turned+=int(signf(phase))
+		for i in 2:sides[i].wait=.45 if (phase>0.)==(i==1) else 0.
 	for i in 2:
 		var a=sides[i]
 		var s=-1. if i==0 else 1.
@@ -199,21 +217,52 @@ func advance(p,wheel:Node3D,tilt:float,angle:float,dt:float,driving:bool):
 		var turn=angle*s
 		a.shift=maxf(0.,a.shift-dt)
 		var goal=1. if a.shift>0. else 0.
-		var want=turn*.30+load_side*s*.05+(0.06 if driving else 0.)*sin(breath*.5+i)
+		change_grip(a,sides[1-i],turn,int(s)*turned,dt)
+		var want=a.at*.30+load_side*s*.05+(0.06 if driving else 0.)*sin(breath*.5+i)
 		for j in count:
 			a.pull_v+=((goal-a.pull)*(4200. if goal>0. else 900.)-a.pull_v*(118. if goal>0. else 52.))*h
 			a.pull=clampf(a.pull+a.pull_v*h,0.,1.)
 			a.swing_v+=((want-a.swing)*230.-a.swing_v*25.)*h
 			a.swing+=a.swing_v*h
 		a.root.position=wheel.position
-		var rim=Basis(Vector3.RIGHT,tilt)*Basis(Vector3.BACK,turn)
-		pose(a,rim,Vector3(body.x*s,body.y,body.z),turn,dt)
 		if a.paddle:a.paddle.position=Vector3(0.,0.,.0038*a.pull)
+	for i in 2:
+		var a=sides[i]
+		# After half a turn each hand has the other paddle under its finger.
+		var finger=sides[posmod(i+a.slot,2)].pull*(1.-a.lift)
+		pose(a,tilt,Vector3(body.x*(-1. if i==0 else 1.),body.y,body.z),finger,dt)
 
-func pose(a,rim:Basis,shift:Vector3,turn:float,dt:float):
+func change_grip(a,other,turn:float,slot:int,dt:float):
+	a.wait=maxf(0.,a.wait-dt)
+	var safe=other.held and other.time>.85 and other.lift<.1
+	if safe and other.slot==-slot:a.wait=0.
+	var hold=a.held
+	var target=a.slot
+	if a.wait<=0. and (safe or !a.held):target=slot
+	var reach=turn-target*PI
+	# The hand going down opens first. It comes back to the same grip a bit later.
+	if a.time>=1. or target!=a.slot:hold=reach>-(RELEASE if a.held else RELEASE-.2) or a.held and target==a.slot and !safe
+	if hold!=a.held or target!=a.slot:
+		a.held=hold
+		a.slot=target
+		a.from=a.at
+		a.lift_from=a.lift
+		a.time=0.
+		a.span=.18+.055*absf((reach if hold else -.3)-a.at)
+	a.time=minf(1.,a.time+dt/a.span)
+	var k=smoothstep(0.,1.,a.time)
+	a.at=lerpf(a.from,clampf(reach,-2.9,2.9) if a.held else -.3,k)
+	a.lift=lerpf(a.lift_from,0. if a.held else 1.,k)
+	if a.held and a.time<1.:a.lift=maxf(a.lift,sin(PI*a.time)*clampf(absf(a.from-reach),0.,1.))
+
+func pose(a,tilt:float,shift:Vector3,finger:float,dt:float):
+	var turn:float=a.at
+	var rim=Basis(Vector3.RIGHT,tilt)*Basis(Vector3.BACK,turn)
 	var wheel="B" if lc else "A"
 	var hold=Grip.HAND_B if lc else Grip.HAND_A
-	var hand=Transform3D(rim*Basis(quat(hold[1])),rim*vec(hold[0]))
+	# A hand leaves the rim outwards, past the finger tips, then towards the driver.
+	var away=Vector3(.062*smoothstep(0.,.62,a.lift),0.,.058*smoothstep(.25,1.,a.lift))
+	var hand=Transform3D(rim*Basis(quat(hold[1])),rim*(vec(hold[0])+away))
 	a.hand=hand
 	var skeleton:Skeleton3D=a.skeleton
 	var wrist=hand.origin
@@ -255,17 +304,17 @@ func pose(a,rim:Basis,shift:Vector3,turn:float,dt:float):
 	place(a,a.bones.Hand,hand)
 	# Fingers close one after another. The little finger leads under load, and a
 	# hand that has to roll far opens a little.
-	var open=smoothstep(1.05,1.75,absf(turn))*.30
+	var open=smoothstep(1.05,1.75,absf(turn))*.30+a.lift
 	for f in 5:
 		var rate=8.+2.2*f
-		a.curl[f]=lerpf(a.curl[f],firm-open,1.-exp(-dt*rate))
+		a.curl[f]=lerpf(a.curl[f],maxf(0.,firm-open),1.-exp(-dt*rate))
 		for k in 3:
 			var n=f*3+k
 			var c=a.curl[f]
 			var r:Quaternion=poses["GRIP"+wheel][n]
 			if c>.3:r=r.slerp(poses["FIRM"+wheel][n],(c-.3)/.7)
-			else:r=r.slerp(poses["LOOSE"+wheel][n],(.3-c)*.42)
-			if f==1 and a.pull>0.:r=r.slerp(poses["PULL"+wheel][n],a.pull)
+			else:r=r.slerp(poses["LOOSE"+wheel][n],minf(1.,(.3-c)*.42+.75*a.lift))
+			if f==1 and finger>0.:r=r.slerp(poses["PULL"+wheel][n],finger)
 			if a.left:r=Quaternion(r.x,-r.y,-r.z,r.w)
 			skeleton.set_bone_pose_rotation(a.digits[n],r)
 

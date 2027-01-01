@@ -33,6 +33,10 @@ func run():
 			await process_frame
 		var c=g.cars[0].cockpit
 		for v in a[2].split(","):
+			# Angles beyond the keyboard range come from a real wheel.
+			p.direct_wheel=absf(float(v))>1.8
+			p.rack_limit=9.4/p.spec.steering_ratio if p.direct_wheel else .47
+			p.steer=-float(v)/9.4
 			p.wheel_angle=-float(v)/p.spec.steering_ratio
 			for i in 50:
 				if a.size()>8 and a[8]=="pull":
