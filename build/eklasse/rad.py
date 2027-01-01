@@ -48,6 +48,8 @@ def build(only=None,far=False):
         turn([(.0725,.0335),(.0775,.0335),(.0785,.0315),(.0785,.0295)],'E Chrom',36);x=Vector((sx,0,0));anbau.disc(c+x*.0778,x,.0305,'E Schwarzglanz',32);anbau.star(c+x*.078,x,.0295,'E Chrom',.12,.16)
         # brake disc turns with the wheel
         turn([(-.005,.085),(-.005,.172),(.006,.172),(.006,.085)],'Bremsscheibe',60,False);turn([(.006,.088),(.034,.084),(.040,.070),(.040,.02)],'E Felge dunkel',40)
+        for j in range(48):
+            a=2*pi*j/48;r=.100+.056*((j*5)%8)/7;beam(loc(.0055,r,a),loc(.0066,r,a),.0032,'E Dunkel',6)
         # cuts of the tread run out over the shoulder
         group('Rad'+n)
         for side in (-1,1):
