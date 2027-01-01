@@ -128,7 +128,7 @@ def build(file):
     p=thin(s.get('boden',where=lambda c:c[:,1]<1.8),.08);add('Boden','E Kunststoff',p)
     p=thin(s.get('boden',where=lambda c:c[:,1]>=1.8),.5);add('SchuerzeV','E Kunststoff',p)   # black lower edge in front
     # ------------------------------------------------ tail
-    p=thin(s.get('ruecklicht'),.5);c=p.V[p.F].mean(1);wing=lambda c:c[:,0]<np.interp(c[:,2],[.78,.83,.93],[-.53,-.549,-.580])
+    p=thin(s.get('ruecklicht'),.5);c=p.V[p.F].mean(1);wing=lambda c:c[:,0]<np.interp(c[:,2],[.78,.83,.93],[-.536,-.556,-.594])
     for node,m in (('LichtH_',wing(c)),('Heckklappe',~wing(c))):
         q=sub(p,m);deep=(.9,.75,0) if node=='LichtH_' else (0,1,0)
         # clear glass above, red glass below, behind it a deep bright housing
@@ -139,7 +139,7 @@ def build(file):
     p=thin(s.get('rohr'),1);add('Blende','E Chrom',lift(p,.006,1.2,.01));p=s.get('stab');add('Blende','E Chrom',lift(p,.002,1.2,.01))
     p=thin(s.get('reflex'),0.8);add('SchuerzeH','E Rubin',lift(p,.0012,.5));add('SchuerzeH','E Dunkel',ring(p,.0018,.0008))
     return out
-FOLD=.708
+FOLD=.692
 def lid(x,z):
     """How far the boot lid lies inside the outer skin."""
     return .030*fl.step(.875,.70,z)-.24*fl.step(.50,.22,np.abs(x))*np.maximum(FOLD-z,0)

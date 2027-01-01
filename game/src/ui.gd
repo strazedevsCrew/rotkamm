@@ -116,7 +116,7 @@ func available()->Array:
 			if can_repair():return ["resume","weather","inspect","repair","restart","home","settings","help","wheel"]
 			return ["resume","weather","inspect","restart","home","settings","help","wheel"]
 		"inspect":return ["back","parts","repair"] if can_repair() else ["back","parts"]
-		"graphics":return ["resolution","quality","gi","ssr","shadows","clouds","fog","bloom","fullscreen","volume","motion","abs","tc","esc","brake_help","mechanical","manual","hands","updates","back"]
+		"graphics":return ["resolution","quality","rays","gi","ssr","shadows","clouds","fog","bloom","fullscreen","motion","abs","tc","esc","brake_help","mechanical","manual","hands","updates","volume","back"]
 		"wheel":
 			if game.rig.step>=0:return ["rig_calibrate","back"]
 			return ["rig_calibrate","rig_bindings","rig_toggle","rig_lock","rig_center","rig_pedal","rig_ff","rig_direction","rig_scan","back"]
@@ -615,21 +615,22 @@ func options_menu():
 	var x=852.
 	panel(60,196,689,471)
 	panel(826,196,690,471)
-	for section in [[85.,"BILD UND TON"],[x,"FAHRZEUG UND SPIEL"]]:
+	for section in [[85.,"BILD"],[x,"FAHRZEUG, SPIEL UND TON"]]:
 		var left=section[0]
 		stripes(left,216,17)
 		stamp(section[1],left+36,212,18,SUB,2.1)
 		rect(left,y,638,1,RULE)
 	setting("resolution","Auflösung",game.resolution_name(),y+0,false,false)
 	setting("quality","Grafikqualität",QUALITY[w.quality],y+40,false,false)
-	setting("gi","Globale Beleuchtung (SDFGI)","",y+80,w.gi)
-	setting("ssr","Screen Space Reflections","",y+120,w.ssr)
-	setting("shadows","Dynamische Schatten","",y+160,w.shadows)
-	setting("clouds","Volumetrische Wolken","",y+200,w.clouds)
-	setting("fog","Volumetrischer Nebel",w.FOG[w.fog_level],y+240,false,false)
-	setting("bloom","Bloom","",y+280,w.bloom)
-	setting("fullscreen","Vollbild","",y+320,game.fullscreen)
-	setting("volume","Lautstärke","%d %%"%roundi((0. if game.sfx.muted else game.sfx.amount)*100.),y+360,false,false)
+	setting("rays","Raytracing",w.RAYS[w.rays] if w.rays_possible() else "Nicht möglich",y+80,false,false)
+	setting("gi","Globale Beleuchtung (SDFGI)","",y+120,w.gi)
+	setting("ssr","Screen Space Reflections","",y+160,w.ssr)
+	setting("shadows","Dynamische Schatten","",y+200,w.shadows)
+	setting("clouds","Volumetrische Wolken","",y+240,w.clouds)
+	setting("fog","Volumetrischer Nebel",w.FOG[w.fog_level],y+280,false,false)
+	setting("bloom","Bloom","",y+320,w.bloom)
+	setting("fullscreen","Vollbild","",y+360,game.fullscreen)
+	setting("volume","Lautstärke","%d %%"%roundi((0. if game.sfx.muted else game.sfx.amount)*100.),y+360,false,false,x)
 	setting("motion","Kopfbewegung im Cockpit",["Aus","Sanft","Normal","Stark"][game.camera.movement],y+0,false,false,x)
 	setting("abs","Antiblockiersystem (ABS)","",y+40,game.race.aid_enabled("abs"),true,x)
 	setting("tc","Traktionskontrolle (TC)","",y+80,game.race.aid_enabled("tc"),true,x)
@@ -645,6 +646,7 @@ func options_menu():
 	var detail={
 		"resolution":["Auflösung","Das 3D-Bild wird mit %d × %d berechnet."%[drawn.x,drawn.y],"Weniger Bildpunkte bringen mehr Bilder pro Sekunde."],
 		"quality":["Grafikqualität","Ändert Kantenglättung, Spiegelungen und","die Reichweite der Schatten."],
+		"rays":["Raytracing","Die Grafikkarte verfolgt echte Lichtstrahlen. Jede","Stufe mehr sieht echter aus und kostet Leistung."] if w.rays_possible() else ["Raytracing","Dafür braucht es eine Grafikkarte mit","Raytracing-Kernen, etwa ab RX 6000 oder RTX 20."],
 		"gi":["Indirektes Licht","Die Umgebung wirft Licht auf die Strecke","und die Karosserie zurück."],
 		"ssr":["Spiegelungen","Nasser Asphalt spiegelt die Fahrzeuge","und die Umgebung im Sichtfeld."],
 		"shadows":["Schatten","Sonne, Autos und Objekte erzeugen","dynamische Schatten auf der Fahrbahn."],

@@ -9,6 +9,7 @@ var probe_angle:=Vector3.ZERO
 var wind:=Vector3.ZERO
 var env := Environment.new()
 var sun := DirectionalLight3D.new()
+var backdrop:WorldEnvironment
 var sky_mat := ShaderMaterial.new()
 var asphalt := ShaderMaterial.new()
 var apron: ShaderMaterial
@@ -31,6 +32,10 @@ var bloom:=true
 var clouds:=true
 var shadows:=true
 const FOG=["Aus","Auto","Leicht","Dicht"]
+const Strahlen=preload("res://src/strahlen.gd")
+const RAYS=["Aus","Spiegelungen","+ Schatten","Alles"]
+var rays:=0
+var tracer:Node
 var fog_level:=1
 var banks:Array=[]
 var mist:=ShaderMaterial.new()
@@ -112,9 +117,9 @@ func init():
 	env.fog_aerial_perspective=.41
 	env.fog_sky_affect=.03
 	env.fog_sun_scatter=.062
-	var world=WorldEnvironment.new()
-	world.environment=env
-	add_child(world)
+	backdrop=WorldEnvironment.new()
+	backdrop.environment=env
+	add_child(backdrop)
 	sun.name="Sonne"
 	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	sun.directional_shadow_split_1=.065
@@ -233,6 +238,8 @@ func fog_light(wetness:float):
 	env.fog_density=lerpf(.00029,.00204,wetness)+[.0,.0,.00169,.00428][fog_level]
 
 func configure():
+	# The rays borrow the sun's own shadow settings. Hand them back before they change.
+	if tracer:tracer.restore_sun()
 	configure_fog()
 	env.ssr_enabled=ssr
 	env.sdfgi_enabled=gi
@@ -256,6 +263,27 @@ func configure():
 	viewport.texture_mipmap_bias=0.
 	viewport.msaa_3d=[Viewport.MSAA_DISABLED,Viewport.MSAA_2X,Viewport.MSAA_4X][quality]
 	scale_view()
+	trace()
+
+func rays_possible()->bool:
+	return Strahlen.supported()
+
+# Light rays on the graphics card. The module is made when it is needed for the first time.
+func trace():
+	if !tracer:
+		if rays==0 or !rays_possible() or !is_inside_tree():return
+		tracer=Strahlen.new()
+		tracer.name="Strahlen"
+		tracer.add_to_group("strahlen")
+		add_child(tracer)
+		tracer.setup(get_parent(),env,sun,backdrop)
+		var eye=get_viewport().get_camera_3d()
+		if eye:tracer.attach(eye)
+	tracer.configure(rays>0,rays>1 and shadows,rays>2,quality)
+
+# A new track or car. Everything the rays can hit is collected again.
+func retrace():
+	if tracer:tracer.rebuild()
 
 func scale_view():
 	# Menus and instruments keep the sharpness of the window. Only the 3D picture

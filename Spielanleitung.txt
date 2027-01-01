@@ -1,4 +1,4 @@
-ROTKAMM  4.7.1
+ROTKAMM  4.9.0
 Nürburgring Nordschleife  ·  Silbersee
 
 DEINE ERSTE FAHRT
@@ -313,15 +313,21 @@ Der linke Stick schaltet beim Drücken die Cockpitansicht um.
 
 GRAFIK UND DATEIEN
 
-Die Windows-Version nutzt den Forward+-Renderer von Godot 4.5.1.
+Die Windows-Version nutzt den Forward+-Renderer von Godot 4.8.
 Unter F2 stellst du in der ersten Zeile die Auflösung ein. „Automatisch“
 richtet sich nach dem Fenster und der Grafikqualität. Eine kleinere Auflösung bringt mehr
 Bilder pro Sekunde, Texte und Anzeigen bleiben scharf. Im Fenstermodus
 ändert sich auch die Fenstergröße.
 Unter F2 kannst du außerdem globale Beleuchtung, Bildschirmspiegelungen (SSR),
 Schatten, Nebel, volumetrische Wolken und Bloom einstellen. Bei niedriger
-Bildrate wähle zuerst „Leistung“. Die Spiegelungen auf nassem Asphalt
-nutzen sichtbare Bildteile. Lack und Glas nutzen Umgebungsreflexionen.
+Bildrate wähle zuerst „Leistung“. Ohne Raytracing nutzen die Spiegelungen
+auf nassem Asphalt sichtbare Bildteile, Lack und Glas die Umgebung.
+
+„Raytracing“ verfolgt echte Lichtstrahlen auf der Grafikkarte. Es gibt vier
+Stufen: Aus, nur Spiegelungen, Spiegelungen und Schatten, oder alles samt
+indirektem Licht. Jede Stufe kostet Bilder pro Sekunde. Du brauchst eine
+Karte mit Raytracing-Kernen, etwa ab Radeon RX 6000 oder GeForce RTX 20.
+Auf anderen Karten steht dort „Nicht möglich“, das Spiel läuft wie bisher.
 
 Das Spiel speichert Einstellungen und persönliche Bestzeit lokal unter
 %APPDATA%\Rotkamm\rotkamm.cfg. Rundenanzahl und Bestzeit werden für
@@ -346,7 +352,7 @@ AGPL-3.0-or-later mit zusätzlichen Bedingungen. Für ROTKAMM verändert.
 Wenn du das Spiel weitergibst, gib auch Rotkamm-Projekt.zip derselben
 Version weiter. Es enthält den Quellcode.
 
-Die E-Klasse ist ein eigenes Modell nach Fotos. Mercedes-Benz, der Stern,
+Die E-Klasse ist ein eigenes Modell nach Maßen und Fotos. Mercedes-Benz, der Stern,
 AMG und E-Klasse sind Marken der Mercedes-Benz Group AG. ROTKAMM steht in
 keiner Verbindung zu Mercedes-Benz.
 

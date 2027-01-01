@@ -1,0 +1,61 @@
+#version 460
+// Same local displacement as metal_fold.gdshaderinc, applied after blending.
+layout(local_size_x=64) in;
+layout(set=0,binding=0,std430) buffer Positions { float v[]; };
+layout(set=0,binding=1,std140) uniform Impacts {
+	vec4 dents[10];
+	vec3 impact_dirs[10];
+	int dent_count;
+	uint vertices;
+	uint normal_start;
+	int targets;
+	vec4 weights[8];
+};
+layout(set=0,binding=2,std430) readonly buffer Targets { float delta[]; };
+layout(set=0,binding=3,std430) buffer Attributes { float normal[]; };
+vec3 finish_fold(vec3 p){
+	vec3 delta=vec3(0.);
+	for(int i=0;i<dent_count;i++){
+		vec4 d=dents[i];
+		vec3 n=impact_dirs[i];
+		vec3 v=p-d.xyz;
+		vec3 tangent=vec3(n.z,0.,-n.x);
+		float u=dot(v,tangent);
+		float h=v.y+.05*sin(u*3.1+d.z*.4);
+		vec3 q=vec3(u/(.178+.27*d.w),h/(.103+.177*d.w),dot(v,n)/(.36+d.w*.415));
+		float r=dot(q,q);
+		float bowl=1.-smoothstep(.0,1.1,r);
+		float rim=1.-smoothstep(.0,.36,abs(r-.866));
+		float ridge=(1.-smoothstep(.0,.085,abs(h-.087*u)))*bowl;
+		vec3 fold=-n*d.w*(.034*bowl-.008*rim+.019*ridge);
+		fold.y-=.012*h*d.w*bowl;
+		if(dot(fold,fold)>dot(delta,delta))delta=fold;
+	}
+	return delta;
+}
+void main(){
+	uint i=3u*gl_GlobalInvocationID.x;
+	if(i>=3u*vertices)return;
+	vec3 p=vec3(v[i],v[i+1u],v[i+2u]);
+	bool has_normal=normal_start!=0xffffffffu;
+	uint k=normal_start+i;
+	vec3 n=vec3(0.);
+	if(has_normal)n=vec3(normal[k],normal[k+1u],normal[k+2u]);
+	vec3 base=p, rest=n;
+	for(int s=0;s<abs(targets);s++){
+		float w=weights[s/4][s%4];
+		uint a=i+uint(s)*vertices*(has_normal?6u:3u);
+		vec3 position=vec3(delta[a],delta[a+1u],delta[a+2u]);
+		p+=w*(targets<0?position-base:position);
+		if(has_normal){
+			a+=3u*vertices;
+			vec3 direction=vec3(delta[a],delta[a+1u],delta[a+2u]);
+			n+=w*(targets<0?direction-rest:direction);
+		}
+	}
+	if(has_normal){
+		normal[k]=n.x;normal[k+1u]=n.y;normal[k+2u]=n.z;
+	}
+	p+=finish_fold(p);
+	v[i]=p.x;v[i+1u]=p.y;v[i+2u]=p.z;
+}

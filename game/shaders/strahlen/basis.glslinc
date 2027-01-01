@@ -1,0 +1,45 @@
+#version 460
+#extension GL_EXT_ray_query : require
+layout(local_size_x=8,local_size_y=8) in;
+
+layout(set=0,binding=0,std140) uniform Frame {
+	mat4 camera;
+	mat4 previous_view;
+	vec4 lens;       // inverse focal lengths, reversed-Z numerator and offset
+	vec4 prev_lens;  // projection scale, history valid, frame
+	vec4 sun;        // world direction, wet sky
+	vec4 radiance;   // linear sunlight, shadow opacity
+	vec4 size;       // full and trace size
+	vec4 settings;   // effect bits, quality, SSR resolve, native contact
+	vec4 pane;       // projected window bounds
+	vec4 weather;    // wind, cloud steps, first sky row, reserved
+} f;
+layout(set=0,binding=1) uniform sampler2D depth_map;
+layout(set=0,binding=2) uniform sampler2D nr_map;
+const vec3 lum=vec3(.2126,.7152,.0722);
+bool enabled(int bit){return (int(f.settings.x)&bit)!=0;}
+vec3 safe(vec3 c){
+	return any(isnan(c))||any(isinf(c))?vec3(.08):clamp(c,0.,12.);
+}
+vec3 unit(vec3 n){return n*inversesqrt(max(dot(n,n),1e-14));}
+float depthAt(vec2 uv){
+	float d=textureLod(depth_map,uv,0.).x;
+	return f.lens.z/max(d+f.lens.w,1e-7);
+}
+vec3 viewRay(vec2 uv){
+	return mat3(f.camera)*vec3((uv*2.-1.)*f.lens.xy,-1.);
+}
+vec4 surface(vec2 uv){
+	vec4 a=textureLod(nr_map,uv,0.);
+	return vec4(unit(mat3(f.camera)*(a.xyz*2.-1.)),min(a.w,1.-a.w)*(255./127.));
+}
+vec3 projectOld(vec3 world){
+	vec3 v=(f.previous_view*vec4(world,1.)).xyz;
+	return vec3(.5+.5*v.xy*f.prev_lens.xy/max(-v.z,.001),-v.z);
+}
+bool inFrame(vec3 p){
+	return p.z>0. && f.prev_lens.z>.5 && all(greaterThan(p.xy,vec2(.001))) && all(lessThan(p.xy,vec2(.999)));
+}
+vec2 sampleUV(ivec2 p){
+	return (floor((vec2(p)+.5)*f.size.xy/f.size.zw)+.5)/f.size.xy;
+}

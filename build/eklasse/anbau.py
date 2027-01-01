@@ -22,7 +22,7 @@ def ring(c,n,R,w,m,seg=48,sec=8,up=(0,0,1)):
 def disc(c,n,R,m,seg=40,up=(0,0,1)):
     r,u,n=frame(n,up);return geo('Scheibe',[Vector(c)+(r*cos(a)+u*sin(a))*R for a in [2*pi*i/seg for i in range(seg)]],[tuple(range(seg))],m)
 def grille():
-    group('SchuerzeV');inn=ko.Line('F',ko.GRILLE_IN);pts=[];row=0;v=282.5
+    group('SchuerzeV');inn=ko.Line('E',ko.GRILLE_IN);pts=[];row=0;v=282.5
     while v<370:
         for k in range(-16,17):pts.append((328.5+k*10.7+(5.35 if row%2 else 0),v))
         row+=1;v+=6.2
@@ -35,7 +35,7 @@ def grille():
         for k in range(3):vs+=[q(2*pi*k/3,R),q(2*pi*k/3+pi/3,R*.26)]
         for k in range(3):fs+=[(o,o+2+2*k,o+1+2*k),(o,o+1+2*k,o+1+(2*k-1)%6)]
     geo('Sterngitter',vs,fs,'E Stern')
-    c,n=at('F',329,322.5);c.x=0;n.x=0;n.normalize();c=c-Vector((0,.006,0));ring(c,n,.0735,.0058,'E Chrom',64,10);star(c,n,.0735,'E Stern',.20,.19);disc(c-n*.004,n,.070,'E Schwarzglanz',48)
+    c,n=at('F',329,322.5);c.x=0;n.x=0;n.normalize();c=c-Vector((0,.006,0));ring(c,n,.0880,.0066,'E Chrom',64,10);star(c,n,.0880,'E Stern',.20,.19);disc(c-n*.004,n,.084,'E Schwarzglanz',48)
     for sx in (-1,1):
         rows=[]
         for t in np.linspace(0,1,15):
@@ -107,9 +107,9 @@ def mirror(sx,housing,glass,lower='E Schwarzglanz'):
     """Door mirror. sx -1 left. Names of groups for the shell and the glass."""
     group(housing);rows=[];n=28;y0,z0=.475+S,1.034
     for s in np.linspace(0,1,17):
-        k=max(.02,(1-s**3.0))**.5*(.90+.10*min(1,s/.2));x=.852+.180*s;row=[];hi=.080*max(.0,1-s**1.9)**.62+.004;lo=.044*max(0,1-s**3.2)**.5+.003
+        k=max(.02,(1-s**3.0))**.5*(.90+.10*min(1,s/.2));x=.852+.180*s;row=[];hi=.090*max(.0,1-s**1.9)**.62+.004;lo=.050*max(0,1-s**3.2)**.5+.003
         for j in range(n):
-            a=2*pi*j/n;c,t=cos(a),sin(a);f=lambda q,e:abs(q)**e*(1 if q>0 else -1);y=.082*k*f(c,.9) if c>0 else .062*min(1,k*1.25)*f(c,.45)
+            a=2*pi*j/n;c,t=cos(a),sin(a);f=lambda q,e:abs(q)**e*(1 if q>0 else -1);y=.092*k*f(c,.9) if c>0 else .066*min(1,k*1.25)*f(c,.45)
             row.append((sx*x,y0+y-.012*s*s,z0-.008*s+(hi if t>0 else lo)*f(t,.85)))
         rows.append(row)
     upper=[j for j in range(n) if 0<=j<=n//2];
@@ -121,7 +121,7 @@ def mirror(sx,housing,glass,lower='E Schwarzglanz'):
     rod((sx*.80,.50+S,.975),(sx*.905,.487+S,1.003),(.085,.020),lower,.008);box((sx*.835,.515+S,.962),(.06,.15,.022),lower,.009)
     group(glass);g=[]
     for r in rows[1:-1]:
-        x=r[0][0];zs=[p[2] for p in r];a,b=min(zs),max(zs);m=(a+b)/2;h=(b-a)/2*.90;g.append([(x,y0-.0635-.012*((abs(x)-.862)/.172)**2,m-h+2*h*q/6) for q in range(7)])
+        x=r[0][0];zs=[p[2] for p in r];a,b=min(zs),max(zs);m=(a+b)/2;h=(b-a)/2*.90;g.append([(x,y0-.0675-.012*((abs(x)-.862)/.172)**2,m-h+2*h*q/6) for q in range(7)])
     g=g if sx>0 else g[::-1];m=len(g)-1;geo('Glas',[p for r in g for p in r],[(i*7+j,(i+1)*7+j,(i+1)*7+j+1,i*7+j+1) for i in range(m) for j in range(6)],'E Spiegel',True,uv=[(i/m,j/6) for i in range(m+1) for j in range(7)])
 def outer(y,z):
     """Half width of the finished body at this place."""
@@ -185,6 +185,6 @@ def tail_lights():
             grid('Bremsband',rows,'Bremslicht',True,False,flip=sx<0)
     group('Karosserie');rows=[]
     for u in np.linspace(300,408,15):
-        c,n=at('R',u,110.5);c=c-Vector((0,-.004,.010));rows.append([c,c-Vector((0,.004,.011))])
+        c,n=at('Q',u,110.5);c=c-Vector((0,-.004,.010));rows.append([c,c-Vector((0,.004,.011))])
     grid('Dritte Bremsleuchte',rows,'Bremslicht',True,False,flip=False)
 def build():tail_lights();grille();headlamps();plates();emblems();mirror(-1,'SpiegelL','SpiegelL');mirror(1,'SpiegelR','SpiegelR');wheel_houses();sill();wipers();tank_flap()

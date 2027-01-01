@@ -1,0 +1,96 @@
+layout(set=0,binding=3) uniform accelerationStructureEXT scene;
+struct Material { vec4 albedo; vec4 emission; uvec4 offsets; };
+layout(set=0,binding=4,std430) readonly buffer Surfaces { Material mat[]; };
+layout(set=0,binding=5,std430) readonly buffer Attributes { uint raw[]; };
+layout(set=0,binding=6) uniform sampler2D previous_lit;
+
+layout(set=0,binding=7) uniform sampler2D sky_map;
+layout(set=0,binding=8) uniform sampler2D decals[12];
+// Constant sampler indices avoid a descriptor-indexing requirement.
+vec3 decal(uint slot,vec2 uv,float lod){
+	switch(slot){
+		case 1u:return textureLod(decals[0],uv,lod).rgb;
+		case 2u:return textureLod(decals[1],uv,lod).rgb;
+		case 3u:return textureLod(decals[2],uv,lod).rgb;
+		case 4u:return textureLod(decals[3],uv,lod).rgb;
+		case 5u:return textureLod(decals[4],uv,lod).rgb;
+		case 6u:return textureLod(decals[5],uv,lod).rgb;
+		case 7u:return textureLod(decals[6],uv,lod).rgb;
+		case 8u:return textureLod(decals[7],uv,lod).rgb;
+		case 9u:return textureLod(decals[8],uv,lod).rgb;
+		case 10u:return textureLod(decals[9],uv,lod).rgb;
+		case 11u:return textureLod(decals[10],uv,lod).rgb;
+		case 12u:return textureLod(decals[11],uv,lod).rgb;
+	}
+	return vec3(1.);
+}
+vec3 sky(vec3 d){
+	vec2 st=vec2(atan(d.z,d.x+1e-8)*.159154943,asin(clamp(d.y,-1.,1.))*.318309886)+.5;
+	return textureLod(sky_map,st,0.).rgb;
+}
+vec2 rnd(ivec2 p){
+	uint v=uint(p.x)+65537u*uint(p.y);
+	v^=v>>16;v*=0x7feb352du;v^=v>>15;v*=0x846ca68bu;v^=v>>16;
+	return fract(vec2(v&65535u,v>>16)/65536.+f.prev_lens.w*vec2(.75487767,.56984029));
+}
+vec3 disk(vec3 n,vec2 u,float r,float z){
+	vec3 x=unit(cross(n,abs(n.y)<.9?vec3(0,1,0):vec3(1,0,0)));
+	float a=6.2831853*u.y;
+	return n*z+(x*cos(a)+cross(n,x)*sin(a))*(r*sqrt(u.x));
+}
+float visibility(vec3 p,vec3 d,float range){
+	rayQueryEXT q;
+	rayQueryInitializeEXT(q,scene,gl_RayFlagsOpaqueEXT|gl_RayFlagsTerminateOnFirstHitEXT,2u,p,.003,d,range);
+	while(rayQueryProceedEXT(q)){}
+	return rayQueryGetIntersectionTypeEXT(q,true)==gl_RayQueryCommittedIntersectionNoneEXT?1.:0.;
+}
+struct Hit {vec3 n;float t;uint id;vec2 uv;};
+vec2 uvAt(uvec4 off,uint i){
+	uint j=(off.w>>1u)-1u+2u*((off.z&1u)!=0u?raw[off.y+i]:i);
+	return uintBitsToFloat(uvec2(raw[j],raw[j+1u]));
+}
+vec3 normalAt(uvec4 off,uint i){
+	uint j=off.x+3u*((off.z&1u)!=0u?raw[off.y+i]:i);
+	return uintBitsToFloat(uvec3(raw[j],raw[j+1u],raw[j+2u]));
+}
+Hit trace(vec3 o,vec3 d,float limit,uint mask){
+	rayQueryEXT q;
+	rayQueryInitializeEXT(q,scene,gl_RayFlagsOpaqueEXT,mask,o,.004,d,limit);
+	while(rayQueryProceedEXT(q)){}
+	if(rayQueryGetIntersectionTypeEXT(q,true)==gl_RayQueryCommittedIntersectionNoneEXT)return Hit(-d,0.,0u,vec2(0.));
+	uint k=uint(rayQueryGetIntersectionInstanceCustomIndexEXT(q,true)+rayQueryGetIntersectionGeometryIndexEXT(q,true));
+	uvec4 off=mat[k].offsets;
+	vec3 n=-d;
+	uint i=3u*uint(rayQueryGetIntersectionPrimitiveIndexEXT(q,true));
+	vec2 b=rayQueryGetIntersectionBarycentricsEXT(q,true);
+	vec2 uv=vec2(0.);
+	if(off.z>1u && off.w>1u)uv=uvAt(off,i)*(1.-b.x-b.y)+uvAt(off,i+1u)*b.x+uvAt(off,i+2u)*b.y;
+	if((off.w&1u)!=0u){
+		n=normalAt(off,i)*(1.-b.x-b.y)+normalAt(off,i+1u)*b.x+normalAt(off,i+2u)*b.y;
+		n=unit(n*mat3(rayQueryGetIntersectionWorldToObjectEXT(q,true)));
+		if(dot(n,d)>0.)n=-n;
+	}
+	return Hit(n,rayQueryGetIntersectionTEXT(q,true),k,uv);
+}
+vec3 shade(Hit h,vec3 p,vec3 d,bool bounce){
+	if(h.t<=0.)return sky(d);
+	vec3 pos=p+d*h.t;
+	vec3 old=projectOld(pos);
+	if(inFrame(old)){
+		vec4 lit=textureLod(previous_lit,old.xy,0.);
+		if(abs(lit.w-old.z)<max(.026,old.z*.003))return safe(lit.rgb);
+	}
+	Material m=mat[h.id];
+	if(m.offsets.z>1u && m.offsets.w>1u){
+		float lod=clamp(log2(max(1.,h.t*.18))+(bounce?2.:0.),0.,6.);
+		vec3 tex=decal((m.offsets.z>>1u)&15u,h.uv,lod);
+		m.albedo.rgb*=tex;
+		if((m.offsets.z&32u)!=0u)m.emission.rgb*=tex;
+	}
+	float ndl=max(0.,dot(h.n,f.sun.xyz));
+	if(ndl>.01)ndl*=mix(1.-f.radiance.w,1.,visibility(pos+h.n*.009,f.sun.xyz,86.));
+	vec3 ambient=mix(vec3(.079,.086,.093),vec3(.237,.309,.39),h.n.y*.5+.5);
+	vec3 c=m.albedo.rgb*(ambient+f.radiance.rgb*ndl)*(1.-.72*m.emission.a)+m.emission.rgb;
+	if(!bounce && m.emission.a>.1)c+=sky(reflect(d,h.n))*m.albedo.rgb*m.emission.a*(1.-m.albedo.w);
+	return safe(mix(c,vec3(.38,.49,.59),1.-exp(-h.t*mix(.001,.004,f.sun.w))));
+}

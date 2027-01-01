@@ -98,6 +98,7 @@ func dress(m,frame:Node3D):
 	frame.add_child(body)
 	var skeleton:Skeleton3D=body.find_children("*","Skeleton3D",true,false)[0]
 	for mesh in skeleton.find_children("*","MeshInstance3D",true,false):
+		mesh.skeleton=mesh.get_path_to(skeleton) # no longer the default since Godot 4.6
 		mesh.layers=2
 		mesh.gi_mode=GeometryInstance3D.GI_MODE_DISABLED
 	m.skeleton=skeleton

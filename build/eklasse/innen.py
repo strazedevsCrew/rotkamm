@@ -111,8 +111,8 @@ def console():
     # split arm rest with double red seam
     for s in (-1,1):
         rows=[]
-        for t in np.linspace(0,1,15):
-            y=-.062-.43*t;e=min(1,(t/.07)**.5) if t<.07 else 1;rows.append([(s*(.0018+.099*q),y,.700-.006+.010*e*(1-abs(2*q-1)**7)-.03*(1-e)-(.028 if q in (0,1) else 0)) for q in (0,.015,.05,.15,.35,.6,.85,.95,.985,1)])
+        for t in np.r_[0,.004,.011,.022,np.linspace(.05,1,13)]:
+            y=-.062-.43*t;e=min(1,(t/.022)**.5) if t<.022 else 1;rows.append([(s*(.0018+.099*q),y,.700-.006+.010*e*(1-abs(2*q-1)**7)-.03*(1-e)-(.028 if q in (0,1) else 0)) for q in (0,.015,.05,.15,.35,.6,.85,.95,.985,1)])
         grid('Armlehne',rows,'E Leder',True,False,flip=s>0)
         for o in (0,.006):stitch([(s*.010,-.076-o,.7042)]+[(s*(.060-o),-.076-o,.7042),(s*(.078-o),-.083-o,.7040),(s*(.088-o),-.100,.7036),(s*(.0905-o),-.125,.7034),(s*(.0905-o),-.48,.7034)])
 def wheel(node='Lenkrad'):
@@ -303,7 +303,7 @@ def seat(cx,y0,z0,front=True,tip=.02):
     fit=lambda t:min(1,w(t)*.84/ip(WING,t));backrest(lambda x,t,o=0.:face(x*fit(t),t,o),.945)
     for s in (-1,1):stitch([face(s*w(t)*.885,t,.0012) for t in np.linspace(.05,.90,120)])
     # cushion: the middle runs over the front edge, the bolsters stand beside it
-    L=.50;W=lambda t:ip([(0,.222),(.5,.246),(.86,.244),(1,.225)],t)
+    L=.60;W=lambda t:ip([(0,.222),(.5,.246),(.86,.244),(1,.225)],t)
     def base(x,t,o=0.):
         f=min(1,abs(x)/W(t));e=max(0,(t-.90)/.10);z=.052*fl.step(.62,.88,f)*ip([(0,.5),(.35,1),(.85,.75),(1,.3)],t)-.050*max(0,(f-.90)/.10)**2;return Vector((cx+x,y0-.12+t*(L+.06)+o*.2*e,z0+.004+(.018+tip)*t**2.2-.055*e**2.2+z+o))
     gs=np.r_[np.linspace(-1,-.88,6),np.linspace(-.84,.84,21),np.linspace(.88,1,6)]
@@ -313,14 +313,14 @@ def seat(cx,y0,z0,front=True,tip=.02):
     k=lambda t:W(t)*.655;sheet(base,list(np.linspace(.10,.985,26)),lambda t:-k(t),k,'E Mikrofaser',.005,15,True)
     for t in (.30,.50,.70,.88):slot(base,0,t,.125,.014)
     for s in (-1,1):pipe([base(s*(k(t)+.002),t,.001) for t in np.linspace(.10,.985,30)],.0020,'E Naht schwarz',6);stitch([base(s*W(t)*.90,t,.0015) for t in np.linspace(.10,.95,110)])
-    headrest(cx,y0-.055-H*lean-.020,z0+H+.080,lean,.122,.092)
+    headrest(cx,y0-.055-H*lean+.020,z0+H+.048,lean,.122,.092)
     box((cx,y0+.14,z0-.165),(.40,.44,.09),'E Innenkunststoff',.02)
     for s in (-1,1):box((cx+s*.235,y0+.12,z0-.105),(.022,.40,.075),'E Innenkunststoff',.008);rod((cx+s*.2475,y0+.20,z0-.095),(cx+s*.2475,y0+.08,z0-.095),(.005,.014),'E Silber',.002)
-def headrest(cx,y,z,lean=.3,w=.135,h=.098,posts=True):
+def headrest(cx,y,z,lean=.3,w=.135,h=.098,posts=True,taper=.10,soft=4.2):
     """Soft block that is wider at the bottom, with a seam around its front."""
     n=36;rows=[]
     for t in np.linspace(-1,1,17):
-        k=max(.02,1-abs(t)**4.2)**.5;wide=w*(1-.10*(t+1)/2);rows.append([Vector((cx+wide*(.80+.20*k)*sq(cos(a),.5),y-lean*.35*t*h+.052*k*sq(sin(a),.62)+(.010*(1-cos(a)**2)*k if sin(a)>0 else 0),z+h*t)) for a in [2*pi*i/n for i in range(n)]])
+        k=max(.02,1-abs(t)**(soft if t>0 else 4.2))**.5;wide=w*(1-taper*(t+1)/2);a_=.80 if posts or t<0 or soft>4 else .60;rows.append([Vector((cx+wide*(a_+(1-a_)*k)*sq(cos(a),.5),y-lean*.35*t*h+.052*k*sq(sin(a),.62)+(.010*(1-cos(a)**2)*k if sin(a)>0 else 0),z+h*t)) for a in [2*pi*i/n for i in range(n)]])
     grid('Kopfstuetze',rows,'E Leder glatt',True,True,flip=True)
     for r,f in ((rows[0],True),(rows[-1],False)):geo('Kappe',r,[tuple(range(n))],'E Leder glatt',True,flip=f)
     pipe([rows[i][j] for i,j in [(i,3) for i in range(1,16)]+[(15,j) for j in range(4,16)]+[(i,15) for i in range(15,0,-1)]+[(1,j) for j in range(14,2,-1)]],.0013,'E Naht schwarz',5)
@@ -337,22 +337,22 @@ def rear():
     grid('Lehne',[[bk(x,t) for x in xs] for t in np.r_[np.linspace(-.12,.92,30),np.linspace(.94,1,5)]],'E Leder',True,False,flip=False)
     zt=z0+.02+H-.012;grid('Ablage',[[(x,y,z) for x in np.linspace(-.66,.66,9)] for y,z in ((y0-.372,zt),(y0-.40,zt+.002),(y0-.46,1.118),(y0-.62,1.095),(y0-.86,1.075))],'E Himmel',True,False,flip=False)
     def st(x,t,o=0.):
-        a=abs(x);z=.046*(1-t**7)-.012*np.exp(-((a-.150)/.012)**2)+.016*np.exp(-((a-C-.01)/.17)**4)*0+.020*fl.step(.55,.66,a);return Vector((x,y0-.13+.51*t,z0-.045+z+.035*t-.12*max(0,(t-.9)/.1)**2+o))
-    grid('Sitzbank',[[st(x,t) for x in xs] for t in np.r_[np.linspace(0,.9,16),np.linspace(.92,1,6)]],'E Leder',True,False,flip=True);box((0,y0+.17,.43),(1.34,.42,.25),'E Teppich',.02)
+        a=abs(x);z=.046*(1-t**7)-.012*np.exp(-((a-.150)/.012)**2)+.016*np.exp(-((a-C-.01)/.17)**4)*0+.020*fl.step(.55,.66,a);return Vector((x,y0-.13+.665*t,z0-.085+z+.078*t-.12*max(0,(t-.9)/.1)**2+o))
+    grid('Sitzbank',[[st(x,t) for x in xs] for t in np.r_[np.linspace(0,.9,16),np.linspace(.92,1,6)]],'E Leder',True,False,flip=True);box((0,y0+.225,.42),(1.34,.52,.24),'E Teppich',.02)
     for s in (-1,1):
         c=s*C;backrest(lambda x,t,o=0.:bk(c+x,t,o))
         k=lambda t:.172-.018*t;sheet(lambda x,t,o=0.:st(c+x,t,o),list(np.linspace(.17,.93,20)),lambda t:-k(t),k,'E Mikrofaser',.005,13,True)
         for t in (.30,.50,.70):slot(lambda x,t,o=0.:st(c+x,t,o),0,t,.118,.013)
         # covers of the child seat anchors
         for d in (-.128,.128):p=Vector((c+d,y0-.072,z0+.030));box(p,(.040,.018,.052),'E Innenkunststoff',.004,(.41,0,0));box(p+Vector((0,.0105,.004)),(.013,.0015,.013),'E Symbol',.002,(.41,0,0));box(p+Vector((0,.0116,.005)),(.0095,.0015,.0095),'E Innenkunststoff',.001,(.41,0,0))
-        headrest(c,y0-.345,z0+.02+H+.066,.25,.112,.078,False)
+        headrest(c,y0-.345,z0+.02+H+.066,.25,.116,.082,False,.20,2.4)
         box((s*.585,y0-.335,zt+.008),(.090,.060,.022),'E Innenkunststoff',.008)
     headrest(0,y0-.318,z0+.02+H+.018,.25,.104,.056,False)
     stitch([(x,y0-.318+.0515+.25*.35*.056*.72,z0+.02+H+.018-.0405) for x in np.linspace(-.080,.080,30)])
     # armrest in the middle: flat panels with joints
     for t in (.115,.565,.600,.815):pipe([bk(x,t,.0012) for x in np.linspace(-.142,.142,9)],.0019,'E Naht schwarz',5)
     for s in (-1,1):pipe([bk(s*.146,t,.0010) for t in np.linspace(.0,.97,24)],.0024,'E Naht schwarz',6);stitch([bk(s*.5615,t,.010) for t in np.linspace(.05,.55,60)])
-    for x0,x1 in ((-.560,-.600),(.178,.120),(.560,.600)):
+    for x0,x1 in ((-.560,-.568),(-.178,-.120),(.560,.568)):
         side=abs(x0)>.3;f=lambda t,d:bk(x0+(x1-x0)*(1-t)+d,t)+Vector((0,.016+.010*(not side),.006));rows=[[f(t,d) for d in (-.0245,-.012,0,.012,.0245)] for t in np.linspace(.0,1,18)];grid('Gurt',rows,'E Gurt',True,False,flip=False)
         q=f(.30,0);dn=(f(.20,0)-f(.40,0)).normalized();nr=Vector((1,0,0)).cross(dn).normalized();nr=nr if nr.y>0 else -nr;L=math.atan2(-(-dn).y,(-dn).z);at=lambda a,b,h:q+Vector((a,0,0))+dn*b+nr*h
         box(at(0,0,.006),(.080,.014,.020),'E Innenkunststoff',.006,(L,0,0));box(at(0,.014,.006),(.034,.012,.018),'E Innenkunststoff',.004,(L,0,0))
@@ -369,7 +369,7 @@ def cell():
             for j in range(nz):
                 q=M@Vector(((i-(nx-1)/2)*w/(nx+.3)+(0.25*w/nx if j%2 else 0)*.6,-.0052,(j-(nz-1)/2)*h/(nz+.4)));n=(M.to_3x3()@Vector((0,-1,0)));beam(q-n*.001,q+n*.0011,.0038,'E Gummi',10)
         beam(M@Vector((0,.01,h*.3)),M@Vector((0,.16,h*.3+.20)),.011,'E Innenkunststoff',8)
-    pedal((-.335,.665,.475),.105,.062,math.radians(-34),7,4);pedal((-.222,.655,.435),.052,.165,math.radians(-36),3,9);box((-.565,.70,.43),(.09,.015,.24),'E Innenkunststoff',.004,(math.radians(-38),0,0))
+    pedal((-.347,.760,.541),.105,.062,math.radians(-34),7,4);pedal((-.232,.750,.501),.052,.165,math.radians(-36),3,9);box((-.565,.70,.43),(.09,.015,.24),'E Innenkunststoff',.004,(math.radians(-38),0,0))
     for s in (-1,1):
         box((s*.125,-.22,.55),(.018,.03,.10),'E Innenkunststoff',.005,(.25,0,0));box((s*.125,-.205,.605),(.020,.028,.030),'E Gurt',.005,(.25,0,0))
         rows=[[(s*(.690+.012*min(1,t*2.4)),-.345-.012*t+d,1.215-.62*t) for d in (-.024,0,.024)] for t in np.linspace(0,1,8)];grid('Gurt vorn',rows,'E Gurt',True,False,flip=s>0);box((s*.698,-.345,1.220),(.025,.070,.045),'E Innenkunststoff',.008,(0,-s*.5,0));box((s*.700,-.350,.98),(.014,.062,.018),'E Innenkunststoff',.004);box((s*.698,-.350,.95),(.005,.022,.035),'E Chrom',.002)
@@ -442,5 +442,5 @@ def build(skins,lite=False):
     global LITE
     LITE=lite;mats();material('E Leder gelocht','121315',0,.5,norm='leder',ns=.8)
     dash();displays();column();console();wheel('Cockpit' if lite else 'Lenkrad');doors();cell();mirror_inside()
-    seat(-.381,-.225,.495,tip=.012);seat(.381,-.36,.505,tip=.055)
+    seat(-.381,-.225,.495,tip=.012);seat(.381,-.245,.500,tip=.030)
     rear();keep_inside();lining(skins)

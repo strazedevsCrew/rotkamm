@@ -490,6 +490,7 @@ func sync_damage(state):
 		for k in pair[1].size():
 			var index=pair[1][k]
 			if index>=0:item.set_blend_shape_value(k,v[index])
+		if is_inside_tree():get_tree().call_group("strahlen","refresh",item)
 	if low_skin:
 		for i in low_skin.get_blend_shape_count():
 			low_skin.set_blend_shape_value(i,v[i])

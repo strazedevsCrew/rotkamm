@@ -1,10 +1,10 @@
 ROTKAMM   /   E-KLASSE
-Stand: 01.01.2027
+Stand: 02.01.2027
 
 Das Modell der Limousine (Karosserie, Räder, Innenraum, Anzeigen und
-Motorklang) wurde für ROTKAMM selbst gebaut. Fotos dienten nur als
-Anschauung für Form und Ausstattung. Sie sind weder im Spiel noch im
-Projektarchiv enthalten. Es wurden keine fremden 3D-Modelle verwendet.
+Motorklang) wurde für ROTKAMM selbst gebaut. Maßangaben des Herstellers
+und Fotos dienten nur als Anschauung für Form und Ausstattung. Zeichnungen
+und Fotos sind weder im Spiel noch im Projektarchiv enthalten. Es wurden keine fremden 3D-Modelle verwendet.
 Die Bauskripte liegen im Projektarchiv unter build/eklasse.
 
 Mercedes-Benz, der Stern, AMG, E-Klasse, MBUX und 4MATIC sind Marken der

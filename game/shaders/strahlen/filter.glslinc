@@ -1,0 +1,99 @@
+layout(set=0,binding=3) uniform sampler2D raw_ref;
+layout(set=0,binding=4) uniform sampler2D raw_shadow;
+layout(set=0,binding=5) uniform sampler2D raw_bounce;
+layout(set=0,binding=6) uniform sampler2D prev_ref;
+layout(set=0,binding=7) uniform sampler2D prev_shadow;
+layout(set=0,binding=8) uniform sampler2D prev_bounce;
+layout(set=0,binding=9) uniform sampler2D prev_nz;
+layout(set=0,binding=10,rgba16f) uniform writeonly image2D new_ref;
+layout(set=0,binding=11,r16f) uniform writeonly image2D new_shadow;
+layout(set=0,binding=12,rgba16f) uniform writeonly image2D new_bounce;
+layout(set=0,binding=13,rgba16f) uniform writeonly image2D new_nz;
+layout(set=0,binding=14,rgba16f) uniform writeonly image2D coat;
+
+void main(){
+	ivec2 p=ivec2(gl_GlobalInvocationID.xy);
+	if(any(greaterThanEqual(p,ivec2(f.size.zw))))return;
+	vec2 uv=sampleUV(p);
+	vec4 nr=surface(uv);
+	float z=depthAt(uv);
+	vec4 ref=vec4(0.),b=vec4(0.);
+	float s=1.;
+	if(z<180.){
+		bool spec=enabled(1)&&nr.w<.7&&z<96.;
+		bool ao=enabled(4)&&z<55.;
+		bool sh=enabled(2);
+		if(spec)ref=texelFetch(raw_ref,p,0);
+		if(sh)s=texelFetch(raw_shadow,p,0).x;
+		float contact=sh?texelFetch(raw_shadow,p,0).y:0.;
+		if(ao)b=texelFetch(raw_bounce,p,0);
+		vec4 center=ref;
+		vec3 direct_bounce=b.rgb;
+		vec3 lo=ref.rgb,hi=lo;
+		float smin=s,smax=s;
+		float wr=1.,ws=1.,wb=1.;
+		float blur=mix(.12,1.,smoothstep(.10,.22,nr.w));
+		for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
+			if((x|y)==0)continue;
+			ivec2 q=clamp(p+ivec2(x,y),ivec2(0),ivec2(f.size.zw)-1);
+			vec2 quv=sampleUV(q);
+			float dz=abs(depthAt(quv)-z);
+			if(dz>max(.04,z*.036))continue;
+			vec4 qn=surface(quv);
+			float d=dot(qn.xyz,nr.xyz);
+			float k=smoothstep(.72,.99,d)*(1.-smoothstep(.0,.036,dz/max(z,1.)));
+			if(sh){
+				float v=texelFetch(raw_shadow,q,0).x;
+				smin=min(smin,v);smax=max(smax,v);
+				float penumbra=k*mix(.52,.025,max(contact,texelFetch(raw_shadow,q,0).y));
+				s+=penumbra*v;ws+=penumbra;
+			}
+			if(ao){b+=texelFetch(raw_bounce,q,0)*k;wb+=k;}
+			if(spec && abs(qn.a-nr.a)<.12 && d>.93){
+				vec4 r=texelFetch(raw_ref,q,0);
+				if(r.a>0.){
+					lo=min(lo,r.rgb);hi=max(hi,r.rgb);
+					float w=k*blur*smoothstep(.93,.999,d);
+					// Limit isolated hot texels while retaining continuous light strips.
+					w/=1.+.42*dot(r.rgb,lum);
+					ref+=r*w;wr+=w;
+				}
+			}
+		}
+		if(spec && wr>1.3){
+			vec3 neighbors=(ref.rgb-center.rgb)/(wr-1.);
+			vec3 cap=neighbors*1.85+vec3(.17);
+			ref.rgb-=max(center.rgb-cap,vec3(0.))*.81;
+		}
+		ref/=wr;s/=ws;
+		if(ao && wb>3.){
+			vec3 neighbors=(b.rgb-direct_bounce)/(wb-1.);
+			b.rgb-=max(direct_bounce-2.5*neighbors-.026,vec3(0.))*.85;
+		}
+		b/=wb;
+		vec3 old=projectOld(f.camera[3].xyz+viewRay(uv)*z);
+		if(inFrame(old)){
+			vec4 last=textureLod(prev_nz,old.xy,0.);
+			float valid=smoothstep(.91,.995,dot(last.xyz,nr.xyz))*(1.-smoothstep(.002,.012,abs(old.z-last.w)/max(z,1.)));
+			float motion=length(uv-old.xy);
+			if(ao){
+				vec4 history=textureLod(prev_bounce,old.xy,0.);
+				b=mix(b,clamp(history,b-.16,b+.16),valid*mix(.93,.39,smoothstep(.003,.052,motion)));
+			}
+			if(sh)s=mix(s,clamp(textureLod(prev_shadow,old.xy,0.).x,smin,smax),valid*mix(.68,.08,contact)*(1.-smoothstep(.004,.045,motion)));
+			if(spec && center.a>0. && nr.w>.12){
+				vec4 history=textureLod(prev_ref,old.xy,0.);
+				float disagree=abs(dot(history.rgb-ref.rgb,lum));
+				float gain=valid*blur*.71*(1.-smoothstep(.01,.08,motion))*(1.-smoothstep(.08,.27,disagree));
+				ref.rgb=mix(ref.rgb,clamp(history.rgb,lo,hi),gain);
+			}
+		}
+	}
+	ref.rgb=safe(ref.rgb);
+	b.rgb=safe(b.rgb);
+	imageStore(new_nz,p,vec4(nr.xyz,z));
+	imageStore(new_bounce,p,b);
+	imageStore(new_ref,p,ref);
+	imageStore(new_shadow,p,vec4(s));
+	if(enabled(1))imageStore(coat,p,ref);
+}

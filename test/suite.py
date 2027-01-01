@@ -1,11 +1,14 @@
 """Run the headless acceptance tests side by side against an exported build.
 Usage: suite.py TAG EXE TESTDIR [quick|long|all|name ...]
+Games exported with Godot 4.8 ignore --script. The engine in tools/pruefer loads the
+package inside EXE instead and needs a copy of the wheel library beside it.
 Every test gets its own profile folder. Ordered steps share one profile."""
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 import os,re,subprocess,sys,time
 tag,exe,tests=sys.argv[1],Path(sys.argv[2]).resolve(),Path(sys.argv[3]).resolve()
 out=Path(__file__).resolve().parent
+engine=out.parent/'tools'/'pruefer'/'Pruefer.exe'
 QUICK=[[(n,)] for n in "trail_braking bot_grid latency friends multiplayer_grid traffic relay native_room pit_network brake_controls aids traction grip physical motion wheel paddles crash pit_rules pit_sound box_scene nord playtest keys pilot gt3 arms resolution update handling crew_motion".split()]
 QUICK+=[[('rooms','motion')],[('first_run',),('first_run','resume')],[('preferences',),('preferences','resume')],['duel']]
 LONG=[[('league',)],[('pit_endurance','1','3','party')]]
@@ -19,7 +22,7 @@ def label(c):
     n='-'.join(c)
     return n+'-fresh' if c in [('first_run',),('preferences',)] else n
 def start(c,name,env):
-    args=[str(exe),'--headless','--log-file',str(out/f'{tag}-{name}.log'),'--script',str(tests/(c[0]+'.gd'))]
+    args=[str(engine),'--main-pack',str(exe),'--headless','--log-file',str(out/f'{tag}-{name}.log'),'--script',str(tests/(c[0]+'.gd'))]
     if len(c)>1:args+=['--',*c[1:]]
     return subprocess.Popen(args,env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,creationflags=subprocess.BELOW_NORMAL_PRIORITY_CLASS|subprocess.CREATE_NO_WINDOW)
 def verdict(name,code,t):

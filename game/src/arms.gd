@@ -51,6 +51,7 @@ func _ready():
 		root.add_child(model)
 		var skeleton=model.find_children("*","Skeleton3D",true,false)[0]
 		for o in skeleton.find_children("*","MeshInstance3D",true,false):
+			o.skeleton=o.get_path_to(skeleton)
 			o.layers=4
 			o.lod_bias=8.
 			o.gi_mode=GeometryInstance3D.GI_MODE_DISABLED

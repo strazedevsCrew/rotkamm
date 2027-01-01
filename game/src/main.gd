@@ -136,6 +136,7 @@ func _ready():
 	reset_menu()
 	if !testing:set_fullscreen(fullscreen)
 	get_window().size_changed.connect(weather.scale_view)
+	weather.retrace()
 	started=true
 	if !testing and !OS.has_feature("editor"):
 		updater.automatic=auto_update
@@ -181,6 +182,8 @@ func load_options():
 	weather.quality=clampi(int(v("qualitaet",1)),0,2)
 	for key in ["gi","ssr","shadows","clouds","bloom"]:
 		weather.set(key,bool(v(key,true)))
+	# Cards that can trace rays start with them, slower settings with fewer.
+	weather.rays=clampi(int(v("strahlen",0 if testing or !weather.rays_possible() else [0,2,3][weather.quality])),0,3)
 	resolution=maxi(0,int(v("aufloesung",0)))
 	if !resolution in resolutions():resolution=0
 	weather.render_height=resolution
@@ -228,6 +231,7 @@ func change_course(next_track:int):
 	world=Eifel.new() if course.ring else AlpineValley.new()
 	add_child(world)
 	world.init(course,weather)
+	weather.retrace()
 	hud.map_prepare()
 	hud.hover=""
 
@@ -245,6 +249,7 @@ func save_options():
 	for k in Race.AIDS:options.set_value("spiel",k,race.aid_enabled(k))
 	for key in ["gi","ssr","shadows","clouds","bloom"]:
 		options.set_value("spiel",key,weather.get(key))
+	options.set_value("spiel","strahlen",weather.rays)
 	rig.persist()
 	var result=options.save(CONFIG)
 	if result!=OK:push_warning("Die Einstellungen konnten nicht gespeichert werden.")
@@ -607,7 +612,7 @@ func action(key:String,inc:int=1):
 		wheel_action(key,inc)
 		sfx.cue("select",.25)
 		return
-	var adjust=key in Race.AIDS or key in ["fog","motion","hands","updates","model","manual","brake_help","parts","mechanical","mode","laps","skill","weather","volume","quality","paint","shadows","gi","ssr","bloom","clouds","volume_toggle","fullscreen","resolution"]
+	var adjust=key in Race.AIDS or key in ["fog","motion","hands","updates","model","manual","brake_help","parts","mechanical","mode","laps","skill","weather","volume","quality","rays","paint","shadows","gi","ssr","bloom","clouds","volume_toggle","fullscreen","resolution"]
 	match key:
 		"start","restart":start_grid()
 		"track":swap_track()
@@ -660,6 +665,10 @@ func action(key:String,inc:int=1):
 		"quality":
 			weather.quality=posmod(weather.quality+inc,3)
 			weather.configure()
+		"rays":
+			if weather.rays_possible():
+				weather.rays=posmod(weather.rays+inc,weather.RAYS.size())
+				weather.configure()
 		"gi","ssr","shadows","clouds","bloom":
 			weather.set(key,!weather.get(key))
 			weather.configure()
@@ -713,7 +722,7 @@ func turn_selected(dir:int):
 		action("rotate",dir)
 	elif screen in ["wheel","bindings"] and (hud.selected.begins_with("rig_key_") or hud.selected in ["rig_lock","rig_center","rig_pedal","rig_ff","rig_direction","rig_toggle"]):
 		hud.use_selected(dir)
-	elif hud.selected in Race.AIDS or hud.selected in ["track","fog","motion","hands","updates","model","manual","brake_help","mode","weather","skill","laps","paint","quality","volume","gi","ssr","bloom","shadows","clouds","fullscreen","resolution","mechanical"]:
+	elif hud.selected in Race.AIDS or hud.selected in ["track","fog","motion","hands","updates","model","manual","brake_help","mode","weather","skill","laps","paint","quality","rays","volume","gi","ssr","bloom","shadows","clouds","fullscreen","resolution","mechanical"]:
 		hud.use_selected(dir)
 	else:hud.navigate(dir)
 

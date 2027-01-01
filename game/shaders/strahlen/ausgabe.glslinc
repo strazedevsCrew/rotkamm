@@ -1,0 +1,86 @@
+layout(set=0,binding=3) uniform sampler2D refl;
+layout(set=0,binding=4) uniform sampler2D shadow_map;
+layout(set=0,binding=5) uniform sampler2D bounce;
+layout(set=0,binding=6) uniform sampler2D nz;
+layout(set=0,binding=7,rgba16f) uniform writeonly image2D ssr;
+layout(set=0,binding=8,r8) uniform writeonly image2D mip;
+layout(set=0,binding=9,r8) uniform writeonly image2D ao;
+layout(set=0,binding=10,rgba16f) uniform writeonly image2D indirect;
+layout(set=0,binding=11,r8) uniform writeonly image2DArray contact;
+
+layout(set=0,binding=12) uniform sampler2D gloss_map;
+
+void main(){
+	ivec2 p=ivec2(gl_GlobalInvocationID.xy);
+	if(any(greaterThanEqual(p,ivec2(f.size.xy))))return;
+	vec2 uv=(vec2(p)+.5)/f.size.xy;
+	vec4 nr=surface(uv);
+	float z=depthAt(uv);
+	vec4 r=vec4(0.),b=vec4(0.);
+	float s=1.;
+	bool sh=enabled(2),light=enabled(4),spec=enabled(1);
+	bool alt=sh && f.settings.w<.5;
+	if(z<180.){
+		// Prefer smooth hardware interpolation, reject cross-surface taps at edges.
+		vec2 at=uv*f.size.zw-.5;
+		vec2 t=fract(at);
+		float w=0.,sum=0.;
+		for(int i=0;i<4;i++){
+			ivec2 delta=ivec2(i&1,i>>1);
+			ivec2 q=clamp(ivec2(floor(at))+delta,ivec2(0),ivec2(f.size.zw)-1);
+			vec4 a=texelFetch(nz,q,0);
+			vec2 k=mix(1.-t,t,vec2(delta));
+			float weight=(k.x*k.y+.0001)*smoothstep(.6,.95,dot(nr.xyz,a.xyz))*(1.-smoothstep(.009,.049,abs(z-a.w)/max(1.,z)));
+			w+=weight;
+			if(spec && nr.w<.7)r+=texelFetch(refl,q,0)*weight;
+			if(light)b+=texelFetch(bounce,q,0)*weight;
+			if(sh)sum+=weight*texelFetch(shadow_map,q,0).x;
+		}
+		if(w>.001){
+			r/=w;b/=w;
+			if(sh)s=sum/w;
+		}else{r=vec4(0.);b=vec4(0.);}
+	}
+	if(spec){
+		if(f.settings.y>1.5 && nr.w<.164 && z<38.){
+			vec4 h=texelFetch(gloss_map,p,0);
+			if(h.a>.5){
+				vec3 sum=vec3(0.);
+				float n=0.;
+				for(int j=0;j<4;j++){
+					ivec2 at=clamp(p+ivec2(j<2?2*j-1:0,j>=2?2*j-5:0),ivec2(0),ivec2(f.size.xy)-1);
+					vec4 near=texelFetch(gloss_map,at,0);
+					sum+=near.rgb;
+					n+=near.a;
+				}
+				// Bound single-pixel glints without clipping connected light strips.
+				vec3 clean=n>2. ? min(h.rgb,sum*(3.6/n)+.12) : h.rgb;
+				clean=mix(clean,sum/max(n,1.),.24*step(3.,n));
+				float sharp=(1.-smoothstep(.115,.21,nr.w))*(1.-smoothstep(27.,38.,z));
+				r=mix(r,vec4(clean,mix(.78,.54,smoothstep(.07,.16,nr.w))),sharp);
+			}
+		}
+		r.rgb=safe(r.rgb)*r.a;
+		if(f.settings.z>.5){
+			r.rgb/=1.+dot(r.rgb,lum);
+			imageStore(mip,p,vec4(0.));
+		}
+		imageStore(ssr,p,r);
+	}
+	if(sh && !alt)imageStore(contact,ivec3(p,0),vec4(s));
+	if(light||alt){
+		float occ=clamp(b.w*.76,0.,.82);
+		float vis=1.-occ;
+		b.w=.0;
+		if(alt){
+			// SSCS is a startup option. Split direct visibility and ambient loss
+			// between AO and SSIL, returning sky fill where the sun was masked.
+			float dark=(1.-s)*f.radiance.w*.96*smoothstep(-.018,.092,dot(nr.xyz,f.sun.xyz));
+			vis=1.-dark;
+			b.rgb+=dark*mix(vec3(.085,.094,.1),vec3(.192,.236,.306),.5+.5*nr.y)*(1.-occ);
+			b.w=occ;
+		}
+		imageStore(ao,p,vec4(vis));
+		imageStore(indirect,p,b);
+	}
+}

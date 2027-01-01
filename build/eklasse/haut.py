@@ -14,7 +14,7 @@ def build(h=.021,log=print):
     def area(view,*names,extra=None):
         def a(k):
             c,n=k.mid(),nm()
-            r=dict(S=lambda:(c[:,0]<-.45)&(n[:,0]<-.12),F=lambda:(c[:,1]>1.2)&(n[:,1]>.06),R=lambda:(c[:,1]<-1.95)&(n[:,1]<-.04),
+            r=dict(S=lambda:(c[:,0]<-.45)&(n[:,0]<-.12),E=lambda:(c[:,1]>1.2)&(n[:,1]>.06),H=lambda:(c[:,1]<-1.95)&(n[:,1]<-.04),F=lambda:(c[:,1]>1.2)&(n[:,1]>.06),G=lambda:(c[:,1]<1.1)&(c[:,1]>-.3)&(n[:,1]>.06),R=lambda:(c[:,1]<-1.95)&(n[:,1]<-.04),
                    T=lambda:n[:,2]>.15,D=lambda:(c[:,1]<-1.95)&(-n[:,0]-n[:,1]>.1)&(n[:,2]<.8),X=lambda:np.ones(len(c),bool))[view]()
             if names:r&=np.isin(k.tag,[I[q] for q in names])
             return r&extra(c,n) if extra else r
@@ -50,16 +50,16 @@ def build(h=.021,log=print):
     body=('karosse','tuer_v')
     # The windscreen: its sides are one even curve in plan, so they look straight from every angle.
     # It ends where the glass meets the cowl and never runs on over the bonnet.
-    h=ko.hit('F',[(471,93.5),(478,108),(483.5,119.5),(490,133.6),(496,148.8),(502,165)],fl.body);sides=np.polyfit(h[:,1],np.abs(h[:,0]),2);log('windscreen sides',sides.round(4),np.polyval(sides,[.2,.4,.6,.78]).round(3))
-    top_=Line('F',[(300,84),(400,85),(440,87),(464,89.5),(480,92),(560,98),(560,230),(300,230)],tuple(range(8)))
+    h=ko.hit('G',[(471,93.5),(478,108),(483.5,119.5),(490,133.6),(496,148.8),(502,165)],fl.body);sides=np.polyfit(h[:,1],np.abs(h[:,0]),2);log('windscreen sides',sides.round(4),np.polyval(sides,[.2,.4,.6,.78]).round(3))
+    top_=Line('G',[(300,84),(400,85),(440,87),(464,89.5),(480,92),(560,98),(560,230),(300,230)],tuple(range(8)))
     beside=lambda q:np.abs(q[:,0])-np.polyval(sides,q[:,1]);foot=lambda q:.780-.045*q[:,0]**2-q[:,1]
     m=s.cut(lambda q:fl.smax(top_(q),beside(q),.02),area('X',*body,extra=fw),.016);s.tag[m]=I['scheibenrand']
     m=s.cut(foot,area('X','scheibenrand'),.016);s.tag[m]=I['karosse']
     g=lambda q:fl.smax(fl.smax(top_(q)+.030,beside(q)+.024,.07),.024-foot(q),.07)
     m=s.cut(g,area('X','scheibenrand'),.016);s.tag[m]=I['scheibe']
-    region('scheibenrand','F',[(295,70),(362,70),(362,98),(353,108),(304,108),(295,98)],frm=('scheibe',),hard=(0,1),size=.012)   # cover of cameras and sensors
+    m=s.cut(lambda q:fl.smax(np.abs(q[:,0])-.112,1.318-q[:,2],.045),area('G','scheibe'),.012);s.tag[m]=I['scheibenrand']   # cover of cameras and sensors, just below the mirror
     bk=lambda c,n:(c[:,1]<-1.2)&(c[:,2]>1.02)&(n[:,2]>.2)
-    b=view_cut('heckrand','R',ko.BACK,('karosse',),bk,hard=(0,6,9));m=s.cut(lambda q:b(q)+.024,area('X','heckrand'),.016);s.tag[m]=I['heckscheibe']
+    b=view_cut('heckrand','Q',ko.BACK,('karosse',),bk,hard=(0,6,9));m=s.cut(lambda q:b(q)+.024,area('X','heckrand'),.016);s.tag[m]=I['heckscheibe']
     # bonnet, cowl
     line=ko.hood(fl.body);region('haube','T',line,frm=('karosse',),hard=(0,len(line)-1),extra=lambda c,n:(c[:,1]>.7)&(c[:,2]>.7),gap=True)
     cow=lambda c,n:(c[:,1]>.6)&(c[:,1]<1.02)&(n[:,2]>.5)&(c[:,2]>.93)
@@ -69,16 +69,16 @@ def build(h=.021,log=print):
     for fold in (fl.FOLD_I,fl.FOLD_O):
         for d in (0,.007,-.007,.017,-.017):s.cut(lambda q,d=d:q[:,0]+fold(q[:,1])+d,area('X','haube',extra=lambda c,n:c[:,1]<2.14),.016)
     # lamps
-    region('lampe','F',ko.LAMP,frm=('karosse',),hard=(0,3),size=.013,gap=True,extra=lambda c,n:c[:,1]>1.72)
+    region('lampe','E',ko.LAMP,frm=('karosse',),hard=(0,3),size=.013,gap=True,extra=lambda c,n:c[:,1]>1.72)
     region('ruecklicht','D',ko.TAIL_D,frm=('karosse',),hard=(0,len(ko.TAIL_D)-1),size=.013,gap=True)
     low_r=lambda c,n:c[:,1]<-2.15
-    region('leiste','R',ko.BAR,frm=('karosse','ruecklicht'),hard=(0,1,2,3,4),size=.009,clip=lambda q:q[:,1]+2.33)
+    region('leiste','H',ko.BAR,frm=('karosse','ruecklicht'),hard=(0,1,2,3,4),size=.009,clip=lambda q:q[:,1]+2.33)
     tip=lambda q:-(q[:,0]+.235+1.3*(q[:,2]-.89));s.cut(tip,area('X','ruecklicht'),.008);m=s.inside(tip,area('X','ruecklicht'));s.tag[m]=I['blende_h']
     region('deckel','R',ko.TRUNK,frm=('karosse',),hard=(0,3,17),extra=lambda c,n:c[:,2]>.55,gap=True,through=('ruecklicht','leiste'))
     # front end
-    region('panel','F',ko.PANEL,frm=('karosse',),hard=(0,1,2,10),size=.013)
-    region('rahmen','F',ko.GRILLE_OUT,frm=('panel',),hard=(0,17),size=.010)
-    region('grill','F',ko.GRILLE_IN,frm=('rahmen',),hard=(0,15),size=.010)
+    region('panel','E',ko.PANEL,frm=('karosse',),hard=(0,1,2,len(ko.PANEL)-1),size=.013)
+    region('rahmen','E',ko.GRILLE_OUT,frm=('panel',),hard=(0,len(ko.GRILLE_OUT)-1),size=.010)
+    region('grill','E',ko.GRILLE_IN,frm=('rahmen',),hard=(0,len(ko.GRILLE_IN)-1),size=.010)
     region('einlass','F',ko.INTAKE,frm=('karosse',),hard=(0,5,10),size=.013)
     region('lippe','F',ko.LIP,frm=('karosse','einlass'),hard=(0,5,9),size=.009)
     region('boden','F',ko.UNDER,frm=('karosse',),hard=(0,6,7,8),size=.010,extra=lambda c,n:c[:,2]<.34)
@@ -100,11 +100,13 @@ def build(h=.021,log=print):
     region('schweller','S',ko.STRIP,frm=('karosse',),hard=(0,6),size=.013)
     # the mesh follows the edge of the rear bumper and the fold in the doors, so both stay crisp
     for d in (0,.006,-.006,.014,-.014):
-        s.cut(lambda q,d=d:q[:,2]-fl.crest(q[:,0])+d,area('X','stoss_h',extra=lambda c,n:c[:,1]<-1.84),.016)
+        s.cut(lambda q,d=d:q[:,2]-fl.CREST(q[:,1])+d,area('X','stoss_h',extra=lambda c,n:c[:,1]<-1.84),.016)
     # the joint between roof panel and side frame, from corner to corner of the two screens
-    a=ko.hit('F',[(467,91)],fl.body)[0];b=ko.hit('R',[(209,120)],fl.body)[0];ja,jb=a[1]-.01,b[1]+.01
+    a=ko.hit('G',[(467,91)],fl.body)[0];b=ko.hit('Q',[(209,120)],fl.body)[0];ja,jb=a[1]-.01,b[1]+.01
     seam=fl.Curve([(a[1],-abs(a[0])),(a[1]-.25,-abs(a[0])-.012),((a[1]+b[1])/2,-(abs(a[0])+abs(b[0]))/2-.022),(b[1]+.3,-abs(b[0])-.014),(b[1],-abs(b[0]))],1e-5)
     log('joint',a.round(3),b.round(3));lines.append((lambda q:q[:,0]-seam(q[:,1]),'X',lambda c,n:(c[:,1]<ja)&(c[:,1]>jb)&(c[:,2]>1.2)&(np.abs(c[:,0]-seam(c[:,1]))<.05),('karosse','tuer_v','tuer_h'),.0026))
+    for d in (0,.005,-.005,.012,-.012):
+        s.cut(lambda q,d=d:q[:,2]-fl.UPPER(q[:,1])+d,area('X','karosse','tuer_v','tuer_h',extra=lambda c,n:(c[:,0]<-.7)&(c[:,1]<1.9)&(c[:,1]>-2.1)),.016)
     # shut lines, cut last so that they run through everything
     for g,view,ex,names,gap in lines:
         ar=area(view,*names,extra=ex)
