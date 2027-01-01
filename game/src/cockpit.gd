@@ -38,9 +38,8 @@ var tach
 var tft
 var tft_face
 var wipe_states:Array=[]
-var suit
-var arms=[]
-var gloves=[]
+var driver
+var angle_v:=0.
 
 func setup(car):
 	name="Fahrersitz"
@@ -48,16 +47,8 @@ func setup(car):
 	drawable=DisplayServer.get_name()!="headless"
 	create_window()
 	displays()
-	suit=preload("res://assets/models/suit.glb").instantiate()
-	add_child(suit)
-	for suffix in ["L","R"]:
-		arms.append(suit.get_node("Arm"+suffix))
-		gloves.append(suit.get_node("Hand"+suffix))
-	for o in suit.get_children():
-		o.layers=4
-		o.lod_bias=8.
-		o.gi_mode=GeometryInstance3D.GI_MODE_DISABLED
-		o.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	driver=preload("res://src/arms.gd").new()
+	add_child(driver)
 	load_car(car)
 
 func displays():
@@ -143,6 +134,7 @@ func load_car(car):
 	dash_tach=null
 	badge=null
 	angle=.0
+	angle_v=.0
 	sweep=.0
 	hood=null
 	leds=null
@@ -153,6 +145,8 @@ func load_car(car):
 	if lc:cabin=preload("res://assets/models/lcgt3_cockpit.glb").instantiate()
 	elif prototype:cabin=preload("res://assets/models/vanta_cockpit.glb").instantiate()
 	else:cabin=preload("res://assets/models/cockpit.glb").instantiate()
+	driver.seat(prototype,lc)
+	driver.split_paddles(cabin.get_node("Lenkrad"))
 	for o in cabin.get_children():
 		o.layers=4
 		o.lod_bias=8.
@@ -172,6 +166,10 @@ func load_car(car):
 				elif m.resource_name=="Lack":o.set_surface_override_material(i,car.paint)
 				elif m.resource_name=="LED":o.set_surface_override_material(i,car.lamps)
 				elif m.resource_name=="Zelle":o.set_surface_override_material(i,car.paint)
+	for o in steering.get_children():
+		for i in o.mesh.get_surface_count():
+			var m=o.mesh.surface_get_material(i)
+			if m.resource_name.begins_with("Twill"):o.set_surface_override_material(i,composite(m,false))
 	add_child(cabin)
 	select_emblem()
 	leds=cabin.get_node("Schaltleuchten")
@@ -277,24 +275,16 @@ func hide_display():
 		mirror.render_target_update_mode=SubViewport.UPDATE_DISABLED
 		tft.render_target_update_mode=SubViewport.UPDATE_DISABLED
 
-func position_driver():
-	# Each glove rests on its own sculpted grip. The sleeve follows the wrist
-	# while the elbow pulls in towards the seat on the outside of a corner.
-	for i in 2:
-		var s=-1. if i==0 else 1.
-		var pinch=Vector3(s*.128,-.003,.009) if lc else Vector3(s*.155,-.002,.007)
-		var glove=steering.transform*Transform3D(Basis.IDENTITY,pinch)
-		gloves[i].transform=glove
-		var wrist=glove*Vector3(.034*s,-.022,.109)
-		var elbow=steering.position+Vector3(s*.231,-.184,.338)
-		elbow.x+=(wrist.x-steering.position.x-.18*s)*.281
-		elbow.y+=.62*(wrist.y-steering.position.y)
-		elbow.z-=.051*maxf(.0,-angle*s)
-		var forearm=wrist-elbow
-		var axes=Basis.looking_at(forearm.normalized(),Vector3.UP)
-		axes=axes*Basis(Vector3.FORWARD,angle*.454)
-		axes.z*=(forearm.length()+.017)/.275
-		arms[i].transform=Transform3D(axes,elbow)
+# Arms have mass. The wheel gathers speed, settles without overshoot and never
+# turns faster than a driver can. Kerbs shake it in the hands.
+func turn_wheel(p,target:float,dt:float):
+	var time=clampf(dt,0.,.1)
+	var count=maxi(1,ceili(time*240.))
+	var h=time/float(count)
+	for i in count:
+		angle_v+=((target-angle)*1500.-angle_v*74.)*h
+		angle_v=clampf(angle_v,-13.,13.)
+		angle+=angle_v*h
 
 func animate_car(game,dt:float):
 	if !active:
@@ -313,13 +303,22 @@ func animate_car(game,dt:float):
 		wheel_target=-p.steer*p.rack_limit*p.spec.steering_ratio
 	elif absf(wheel_target)>.961:
 		wheel_target=signf(wheel_target)*(.961+.865*tanh((absf(wheel_target)-.961)/.865))
-	angle=lerpf(angle,wheel_target,1.-exp(-dt*36.))
-	steering.basis=Basis(Vector3.RIGHT,-PI/12. if lc else (-.093 if prototype else -.149))*Basis(Vector3.BACK,angle)
+	var moving=game.screen not in ["cabin","countdown"]
+	var shown=angle
+	if p.direct_wheel:
+		# A real wheel in the player's hands is shown without any delay.
+		angle=lerpf(angle,wheel_target,1.-exp(-dt*36.))
+		angle_v=0.
+		shown=angle
+	else:
+		turn_wheel(p,wheel_target,dt)
+		var rough=clampf(absf(p.wobble),0.,1.)*smoothstep(2.,14.,p.speed)
+		shown=angle+(rough*.021*sin(driver.travel)+rough*.011*sin(driver.travel*.63)+.0016*smoothstep(5.,40.,p.speed)*sin(driver.travel*.11)) if moving else angle
+	var tilt=-PI/12. if lc else (-.093 if prototype else -.149)
+	steering.basis=Basis(Vector3.RIGHT,tilt)*Basis(Vector3.BACK,shown)
 	var hands=!p.direct_wheel and game.screen!="cabin"
-	for i in 2:
-		gloves[i].visible=hands
-		arms[i].visible=hands
-	if hands:position_driver()
+	driver.visible=hands
+	if hands:driver.advance(p,steering,tilt,shown,dt,moving)
 	if badge:badge.transform=steering.transform
 	leds.transform=steering.transform
 	var engine=p.launch if game.screen=="countdown" else p.rpm

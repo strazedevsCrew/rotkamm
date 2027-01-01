@@ -1,6 +1,6 @@
-# ROTKAMM 4.3.0 · Nürburgring Nordschleife und Silbersee
+# ROTKAMM 4.4.0 · Nürburgring Nordschleife und Silbersee
 
-Dieses Projekt enthält das Rennspiel für Godot 4.5.1, zwölf Blender-Arbeitsdateien und die Skripte für den Modellbau. Die getestete Blender-Version ist 4.5.9 LTS. Zum Spielen entpackst du das separate Paket `Rotkamm-Windows.zip` und startest `Rotkamm.exe`. Lass `RotkammLenkrad.dll` und den Unterordner `Online` neben dem Spiel.
+Dieses Projekt enthält das Rennspiel für Godot 4.5.1, dreizehn Blender-Arbeitsdateien und die Skripte für den Modellbau. Die getestete Blender-Version ist 4.5.9 LTS. Zum Spielen entpackst du das separate Paket `Rotkamm-Windows.zip` und startest `Rotkamm.exe`. Lass `RotkammLenkrad.dll` und den Unterordner `Online` neben dem Spiel.
 
 ## Projekt in Godot öffnen
 
@@ -58,7 +58,7 @@ Die fertige x64-Bibliothek und die GDExtension-Konfiguration liegen in `game/bin
 
 Vela, Orsa, Kiro und Vanta haben ein GT-Cockpit mit Carbonoberflächen, Tastenlenkrad, vier Drehreglern, zwei Bildschirmen und einem Schaltpult mit zwölf Leuchtringen. Die gemeinsamen Teile entstehen in `build/gt_station.py`, das Carbongewebe zeichnet `twill.gdshader`. Die drei Sportwagen teilen sich den Innenraum mit eigener Motorhaube und eigenem Schriftzug. Der Vanta nutzt die angepasste Fahrgastzelle aus dem bereitgestellten Modell. Seine Kamera liegt 125 mm links der Fahrzeugmitte. Der LC-GT3 behält sein Originalcockpit. Im Rennen zeigen dessen Bildschirme laufende Werte. Die Bildschirme und die Schaltleuchten verwenden aktuelle Messwerte. Die Tasten und Regler im Modell sind Ausstattung ohne Funktion. Die Seitenflächen und der Rückfahrmonitor nutzen Ausschnitte derselben Heckkamera. In der gewölbten Frontscheibe läuft der Einarmwischer über acht Zwischenformen und seine mittlere Basisform.
 
-Die Kopfbewegung reagiert auf Längs- und Querbeschleunigung, Gierrate, Federbewegung und Stöße. Die Stärke lässt sich ausschalten oder in drei Stufen wählen. Der Fahrer wird in der Außenansicht als vereinfachtes Modell dargestellt. Im Cockpit werden die Hände über die Lenkradnabe und die Arme über die Handgelenke geführt. Mit aktiver Lenkradsteuerung folgt das virtuelle Lenkrad dem kalibrierten Drehbereich. Die virtuellen Arme sind dann ausgeblendet.
+Die Kopfbewegung reagiert auf Längs- und Querbeschleunigung, Gierrate, Federbewegung und Stöße. Die Stärke lässt sich ausschalten oder in drei Stufen wählen. Der Fahrer wird in der Außenansicht als vereinfachtes Modell dargestellt. Im Cockpit halten zwei anatomische Hände den Kranz. `build/handgriff.py` berechnet den Griff jedes Fingers am echten Lenkradmodell, `build/lenkhand.py` schneidert Handschuh und Ärmel. `src/arms.gd` führt Schulter, Ellbogen, Unterarm und Finger passend zum Lenkwinkel. Der rechte Zeigefinger zieht beim Hochschalten die Wippe, der linke beim Herunterschalten. Das sichtbare Lenkrad folgt der Eingabe mit Trägheit und rüttelt auf den Randsteinen. Die Fahrphysik bleibt davon unberührt. Mit aktiver Lenkradsteuerung folgt das virtuelle Lenkrad dem kalibrierten Drehbereich. Die virtuellen Arme sind dann ausgeblendet.
 
 ## Fahrverhalten und Schäden
 
@@ -78,6 +78,7 @@ Die vier Räder haben eigene Drehzahlen und Schlupfwerte. Längs- und Querkräft
 - `LC_GT3.blend` und `LC_GT3_Cockpit.blend` enthalten die Spielfassung des LC-GT3 mit Schadensregler und das Originalcockpit mit beweglichem Lenkrad und Wischer. Beachte die Lizenz in `game/licenses/LC-GT3.txt`.
 - `Vanta_Cockpit.blend` enthält den Innenraum des Prototyps. Die Bildschirme zeigen Beispielbilder aus dem Spiel. Du kannst sie im Material der Anzeige austauschen. Die Formschlüssel des Wischers reichen von `Bogen_-4` bis `Bogen_4`. Drehe das Lenkrad um seine lokale Y-Achse.
 - `Vela_Cockpit.blend` enthält das gemeinsame Sportwagen-Cockpit, den Wischer, die Außenspiegel und beide Bildschirme mit Beispielbildern. Die Schriftzüge für Orsa und Kiro sind ausgeblendet enthalten. Im fahrenden Spiel kommt jeweils die echte Haube des gewählten Autos zum Einsatz.
+- `Fahrerarm.blend` enthält den rechten Arm des Fahrers mit Handschuh, Ärmel und allen Gelenken am Lenkrad. Den linken Arm spiegelt das Spiel beim Laden.
 - `Boxenteam.blend` enthält den kompletten Radwechsel am Vanta in Box 06. Mit der Leertaste spielst du die Bilder 1 bis 258 ab. Die sieben Markierungen zeigen die Arbeitsschritte. Die erste Kamera folgt den Einstellungen aus dem Spiel. Zwei weitere Kameras zeigen die Gesamtansicht und die Radnabe. Jede Fahrzeugseite hat eine eigene Sammlung mit beiden Rädern und dem Mechaniker, dessen Gelenke den aufgezeichneten Bewegungen folgen.
 - `Silbersee_Module.blend` enthält die Modelle für Bäume, Zuschauer, Streckenobjekte und Gebäude. Godot verteilt die Instanzen per MultiMesh.
 - `Nordschleife.blend` enthält die 20,832 km lange Strecke mit Start und Ziel an T13. Sieben Kameras, zwei verformbare Autos, die bearbeiteten Gelände- und Gebäudedaten sowie Instanzen für die Vegetation und Pfosten sind enthalten. Die Vorlagen der Geometry Nodes stehen in Sammlung 80.
@@ -105,7 +106,8 @@ Die vier Räder haben eigene Drehzahlen und Schlupfwerte. Längs- und Querkräft
 | src/wheel.gd, bin/lenkrad.gdextension | DirectInput, Kalibrierung, Tasten und Lenkmomente |
 | src/vehicle.gd, src/damage.gd, src/debris.gd | Modelle, Verformung, Lichtausfälle, lose Teile und Glassplitter |
 | src/chase.gd, src/head.gd | Kameras, Kopfbewegungen und Rückblick |
-| src/cockpit.gd, src/dash.gd, src/wheel_tft.gd | Fahrerpose, Instrumente, Wischer und Heckkamera |
+| src/arms.gd, src/griffe.gd | Arme, Hände, Griffe und Schaltwippen |
+| src/cockpit.gd, src/dash.gd, src/wheel_tft.gd | Lenkbewegung, Instrumente, Wischer und Heckkamera |
 | src/air.gd, src/weather.gd | Fahrtwind, Luftwiderstand, Windschatten, Gischt, Nebel, Regen, SDFGI und Reflexionssonde |
 | src/audio.gd, src/skids.gd | Motorsound, Umgebungsgeräusche und Reifenspuren |
 | shaders/sky.gdshader, shaders/lake_mist.gdshader | Dichtefeld für Wolken und bodennahe Nebelbänke |
@@ -131,7 +133,8 @@ blender --background --factory-startup --python build/vela.py -- vela
 blender --background --factory-startup --python build/vela.py -- orsa
 blender --background --factory-startup --python build/vela.py -- kiro
 blender --background --factory-startup --python build/cockpit.py
-blender --background --factory-startup --python build/suit.py
+blender --background --factory-startup --python build/handgriff.py
+blender --background --factory-startup --python build/lenkhand.py
 blender --background --factory-startup --python build/vanta.py -- body
 blender --background --factory-startup --python build/vanta.py -- cockpit
 node build/lcgt3/unpack.cjs
@@ -262,7 +265,7 @@ godot --path game --script ../test/keys.gd
 godot --path game --script ../test/benchmark.gd
 ```
 
-Mit `gt3.gd` prüfst du die Cockpits aller fünf Autos. `suite.py` startet die Tests parallel gegen eine exportierte EXE. Mit `brake_controls.gd` prüfst du das Bremsen beim Lenken mit Tastatur und simulierten R3-Achsen. `trail_braking.gd` misst die Drehung beim Einlenken, das Gegenlenken und den Schlupf der Vorderräder auf trockener und nasser Fahrbahn. `bot_grid.gd` prüft freie und belegte Boxen mit mehreren Teilnehmern. `traffic.gd` und `relay.gd` prüfen Kollisionen zwischen Gastgeber, Gästen und Bots. `latency.gd` variiert die Zustellzeiten und das Bildintervall. `league.gd` fährt einen vollständigen Lauf über drei Runden am Silbersee mit zwei Spielinstanzen und vier Bots in Echtzeit. Mit `pit_endurance.gd -- 1 3 party` fährst du auf der Nordschleife ein Rennen mit fünf Bots. Diese Prüfungen nutzen lokale Verbindungen.
+Mit `gt3.gd` prüfst du die Cockpits aller fünf Autos. `arms.gd` misst die Arme und die Lenkbewegung: Griff am Kranz, Gelenkgrenzen, Reaktionszeit, Schaltwippen und gleiche Bewegung bei 30, 60 und 180 Bildern pro Sekunde. `hand_show.gd` nimmt Bilder der Hände auf. `suite.py` startet die Tests parallel gegen eine exportierte EXE. Mit `brake_controls.gd` prüfst du das Bremsen beim Lenken mit Tastatur und simulierten R3-Achsen. `trail_braking.gd` misst die Drehung beim Einlenken, das Gegenlenken und den Schlupf der Vorderräder auf trockener und nasser Fahrbahn. `bot_grid.gd` prüft freie und belegte Boxen mit mehreren Teilnehmern. `traffic.gd` und `relay.gd` prüfen Kollisionen zwischen Gastgeber, Gästen und Bots. `latency.gd` variiert die Zustellzeiten und das Bildintervall. `league.gd` fährt einen vollständigen Lauf über drei Runden am Silbersee mit zwei Spielinstanzen und vier Bots in Echtzeit. Mit `pit_endurance.gd -- 1 3 party` fährst du auf der Nordschleife ein Rennen mit fünf Bots. Diese Prüfungen nutzen lokale Verbindungen.
 
 Mit `motion.gd` prüfst du die zurückgelegte Strecke von Karosserie und Kamera bei 60, 72, 90, 120, 144, 165, 240 Hz und unregelmäßigen Bildzeiten. `native/discovery_test.cpp` misst den Zeitbedarf der Gerätesuche im aufrufenden Thread, einschließlich Abbruch und Neustart.
 

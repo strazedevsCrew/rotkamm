@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dro33mgvbc70h"
-path="res://.godot/imported/suit.glb-d16fb6fe9a4f0fb2ce7d46e96a1d738a.scn"
+uid="uid://2cs8hiapps8b"
+path="res://.godot/imported/fahrerarm.glb-7e1a303333be3cfa8550d8c87a466e9e.scn"
 
 [deps]
 
-source_file="res://assets/models/suit.glb"
-dest_files=["res://.godot/imported/suit.glb-d16fb6fe9a4f0fb2ce7d46e96a1d738a.scn"]
+source_file="res://assets/models/fahrerarm.glb"
+dest_files=["res://.godot/imported/fahrerarm.glb-7e1a303333be3cfa8550d8c87a466e9e.scn"]
 
 [params]
 

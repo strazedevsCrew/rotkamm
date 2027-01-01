@@ -112,8 +112,8 @@ func run():
 		check(cab.tft_face.gear==p.gear and cab.lcd_face.speed>90,"both instrument screens carry live data")
 		check(cab.mirror_cam.current and cab.mirror_cam.global_position.distance_to(car.global_position)>2.35,"live digital rear mirror")
 	check(cab.wheel_panel.transform==cab.steering.transform and cab.leds.transform==cab.steering.transform,"telemetry and shift lights follow steering")
-	var old=cab.gloves[0].position
-	check(old.distance_to(cab.gloves[1].position)>.29,"hands on opposing grips")
+	var old=cab.driver.hand_position(0)
+	check(old.distance_to(cab.driver.hand_position(1))>.29,"hands on opposing grips")
 	await snap("dry")
 	g.action("fog")
 	g.weather.set_instant(2)
@@ -124,7 +124,7 @@ func run():
 	g.race.dynamics.place(p)
 	await steps(20,[.76,.0,.93,false,false])
 	check(cab.curved_glass.visible and !cab.glass.visible and cab.sweep>.015,"rain reaches the curved window and sweeps")
-	check(cab.gloves[0].position.distance_to(old)>.069 and absf(cab.angle)<1.9,"gloves follow wheel without winding up")
+	check(cab.driver.hand_position(0).distance_to(old)>.069 and absf(cab.angle)<1.9,"gloves follow wheel without winding up")
 	check(g.camera.head.eye.length()>.002 and g.camera.head.eye.length()<.09,"live cornering displacement above 2 mm within bounds")
 	await snap("rain")
 	g.camera.movement=0
@@ -150,10 +150,10 @@ func run():
 		g.start_grid()
 		g.countdown=.0
 		await steps(6)
-		check(cab.active and cab.prototype==(k==3) and is_instance_valid(cab.steering) and cab.gloves[1].visible,"interior switch "+str(k))
+		check(cab.active and cab.prototype==(k==3) and is_instance_valid(cab.steering) and cab.driver.is_visible_in_tree(),"interior switch "+str(k))
 		g.race.player.wheel_angle=.493
 		for j in 17:cab.animate_car(g,1./60.)
-		check(cab.angle>=-1.855 and cab.angle<-1.22 and cab.arms[0].basis.determinant()>.361,"extreme lock and valid forearm pose "+str(k))
+		check(cab.angle>=-1.855 and cab.angle<-1.22 and absf(cab.driver.sides[0].twist)<2.2 and cab.driver.sides[0].stretch<.1,"extreme lock and valid forearm pose "+str(k))
 		if k==3 or k==0:await snap("lock"+str(k))
 		g.reset_menu()
 	print("TESTS ",checks," FAILURES ",failures)

@@ -20,5 +20,9 @@ Ein Grundkörper dient als Maß für Anzug, Handschuhe und Stiefel der
 Mechaniker. Anzug, Helm, Ausrüstung, Bemalung, Gelenke und Bewegungen
 wurden für ROTKAMM erstellt.
 
+Die Hände des Fahrers im Cockpit beruhen auf der Hand „Hand - Realistic“
+aus demselben Paket. Handschuh, Ärmel, Gelenke, Griffe, Bemalung und
+Bewegungen wurden für ROTKAMM erstellt.
+
 Die Ausgangsdaten liegen im Projektarchiv unter build/source/mensch und
 build/source/werkstatt.

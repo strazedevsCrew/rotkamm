@@ -37,7 +37,7 @@ func begin():
 		tick(2)
 		check(g.screen=="cabin" and c.active,"driver equipment preview")
 		if !ok or g.screen!="cabin":break
-		check(!c.gloves[0].visible and !c.gloves[1].visible and g.camera.preset==2,"hands clear and camera preset retained")
+		check(!c.driver.visible and g.camera.preset==2,"hands clear and camera preset retained")
 		var rim=c.steering
 		check(rim.get_aabb().size.x>.319 and rim.get_aabb().size.x<.39,"GT rim width")
 		for nm in ["Lenkrad","Schaltpult","Instrumente"]:
@@ -70,7 +70,7 @@ func begin():
 		p.direct_wheel=false
 		p.wheel_angle=.0
 		c.animate_car(g,.09)
-		check(c.gloves[0].visible and c.gloves[1].visible,"hands visible in normal race")
+		check(c.driver.is_visible_in_tree() and c.driver.sides.size()==2,"hands visible in normal race")
 		check(c.cabin.get_node("Spiegelglas").get_aabb().size.y>.09,"full height rear monitor")
 		check(c.cabin.get_node("Bildschirm").get_aabb().size.y>.09,"instrument height")
 		var display=c.cabin.get_node("Bildschirm").global_transform
@@ -80,7 +80,7 @@ func begin():
 		check(c.cabin.get_node("Bildschirm").global_transform==display,"fixed dashboard while turning")
 		p.direct_wheel=true
 		c.animate_car(g,.09)
-		check(!c.gloves[0].visible and !c.arms[1].visible,"wheel setup keeps the controls clear")
+		check(!c.driver.visible,"wheel setup keeps the controls clear")
 		g.reset_menu()
 		await process_frame
 	if failures.is_empty():
