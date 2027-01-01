@@ -57,6 +57,23 @@ func rubber()->StandardMaterial3D:
 	m.render_priority=1
 	return m
 
+# Right edge of the lane. Behind the boxes it swings in until it meets the edge
+# of the track, in front of them it opens the same way.
+func edge(c,s:float)->float:
+	var hw=c.half_width(s)+.05
+	return lerpf(14.5,hw,maxf(smoothstep(-40.,-1.,s),1.-smoothstep(-182.,-146.,s)))
+
+# Tarmac without a gap: it starts on the racing surface and crosses the verge.
+func apron(c,s:float)->Array:
+	var hw=c.half_width(s)
+	var out=edge(c,s)
+	var near=[[hw-.05,.003],[hw+.3,.012]] if c.ring else [[hw-.08,.003],[hw+.17,.03],[hw+.79,.057],[hw+1.2,.012]]
+	var last=near[-1][0]
+	var list=near.duplicate()
+	for k in 4:list.append([maxf(last,lerpf(last,out,(k+1)/4.)),.011])
+	for p in list:p[0]=minf(p[0],maxf(out,hw-.05))
+	return list
+
 func setup(world):
 	name="Boxengasse"
 	for bank in [BANK,WHEELS]:
@@ -75,10 +92,17 @@ func setup(world):
 	green=world.mat("a1ff47",.27,.0,2.7)
 	white=world.mat("d6ecff",.17,.0,2.31)
 	# The raised apron matches the actual camber and grade on both tracks.
-	trim(world.ribbon("Einfahrt",-179.,-9.,[[4.67 if c.ring else 6.55,-.024],[6.02 if c.ring else 7.63,.011],[9.,.009],[13.31,.009],[14.5,.008]],world.weather.apron,.62,true,false))
+	trim(world.ribbon("Einfahrt",-181.,-1.5,func(s):return apron(c,s),world.weather.apron,.62,true,false))
 	trim(world.ribbon("Garage",-128.,-46.,[[14.46,.016],[18.,.015],[23.69,.015]],coating(),.69,true,false))
 	trim(world.ribbon("Kante",-128.,-46.,[[14.40,.004],[14.41,.019],[14.47,.019],[14.48,.012]],world.mat("aeb6ba",.34,.8),.69,false,false))
-	trim(world.ribbon("Rand",-178.,-9.,[[14.39,.005],[14.59,.005],[14.59,-1.8]],ink,.95,false,false))
+	# The old pit lane of the lake circuit already continues beside the exit.
+	var end=-1.5 if c.ring else -146.
+	trim(world.ribbon("Rand",-181.,end,func(s):return [[edge(c,s)-.08,.014],[edge(c,s)+.1,.005],[edge(c,s)+.1,-1.8]],ink,.95,false,false))
+	# Solid white line on the outside, short dashes where the lane joins the track.
+	for span in [[-177.,-136.],[-39.,-4.]]:
+		trim(world.ribbon("Randlinie",span[0],span[1],func(s):return [[edge(c,s)-.34,.022],[edge(c,s)-.22,.022]],line,.8,false,false))
+	for s in range(-45,-3,3):
+		trim(world.box("Einfaedeln",c.frame(s,c.half_width(s)-.154,.01),Vector3(.13,.007,1.4),line,false,false))
 	trim(world.ribbon("Hallendach",-117.,-51.,[[13.1,4.196],[13.1,4.439],[22.87,4.439],[22.87,4.196],[13.1,4.196]],canopy,.621))
 	trim(world.ribbon("Blendstreifen",-117.,-51.,[[13.05,3.682],[13.05,4.521]],wall,.68))
 	trim(world.ribbon("Lichtband",-117.,-51.,[[13.02,3.691],[13.02,3.767]],gold,.84,false,false))

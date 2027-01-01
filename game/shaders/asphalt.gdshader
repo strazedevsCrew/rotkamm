@@ -13,7 +13,7 @@ uniform float rain=0.;
 uniform bool is_pit=false;
 uniform bool ring=false;
 uniform sampler2D stencils : filter_linear_mipmap_anisotropic, repeat_disable;
-uniform sampler2D verge : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+#include "res://shaders/wiese.gdshaderinc"
 varying vec3 wp;
 void vertex(){
 	wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
@@ -109,10 +109,11 @@ void fragment(){
 	vec3 striped=mix(vec3(.71,.727,.687),vec3(.679,.042,.016),sc);
 	color=mix(color,striped*(.757+.39*grain.g),curb);
 	if(ring){
-		vec3 soil=texture(verge,wp.xz*.243).rgb;
-		float dirt=1.-smoothstep(.0,.44,a-hw+grain.g*.14-.08);
-		soil=mix(soil*vec3(.813,.874,.684),vec3(.21,.158,.095)*(.32+m.r),dirt*.79);
-		color=mix(color,soil*(.67+.55*m.r),green);
+		float mix_a=.67*texture(grime,wp.xz*.013).r+.33*texture(grime,wp.xz*.00135).r;
+		vec3 soil=meadow_color(wp.xz,mix_a,texture(grime,wp.xz*.00135).r,length(VERTEX))*1.05;
+		float dirt=1.-smoothstep(.0,.3,a-hw+grain.g*.14-.08);
+		soil=mix(soil,vec3(.19,.15,.10)*(.32+m.r),dirt*.7);
+		color=mix(color,soil,green);
 		rough=mix(rough,.946,green);
 		w*=1.-.79*green;
 	}else{

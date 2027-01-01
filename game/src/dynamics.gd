@@ -10,6 +10,11 @@ const ESC=4
 const ALL_AIDS=ABS|TC|ESC
 const FRONT_INERTIA=1.48
 const REAR_INERTIA=1.89
+# The rear axle holds on longer than the front one and lets go gradually, and a
+# fast car resists sudden yaw. A slide announces itself and can be caught.
+const REAR_GRIP=1.115
+const REAR_SHAPE=1.27
+const YAW_DAMPING=.95
 const CORNERS=[Vector2(-1,1),Vector2(1,1),Vector2(-1,-1),Vector2(1,-1)]
 var course
 
@@ -270,7 +275,7 @@ func tick(p,dt:float,acc:float,brake:float,axis:float,hand:bool,wet:float,aids:i
 		normal=clampf(normal,25.,mass*6.13)
 		p.loads[i]=normal
 		var tire_mu=surface*(1.-.075*(normal/(mass*G*.25)-1.))
-		if !front:tire_mu*=1.042
+		if !front:tire_mu*=REAR_GRIP
 		if grass:tire_mu*=.51-.16*ground
 		elif curb:tire_mu*=.90-.122*ground
 		var max_force=normal*tire_mu*effective*p.pit.grip(i)
@@ -288,7 +293,7 @@ func tick(p,dt:float,acc:float,brake:float,axis:float,hand:bool,wet:float,aids:i
 		var vx=longitudinal*cs+lateral*sn
 		var vy=lateral*cs-longitudinal*sn
 		var alpha=atan2(vy,maxf(3.96,absf(vx)))
-		var lateral_law=-sin((1.477 if front else 1.382)*atan(alpha*(c.front_stiffness if front else c.rear_stiffness)))
+		var lateral_law=-sin((1.477 if front else REAR_SHAPE)*atan(alpha*(c.front_stiffness if front else c.rear_stiffness)))
 		var traction=drive*(torque_share if front else (1.-torque_share))*.5
 		# Predict the tyre's remaining longitudinal capacity rather than
 		# waiting for a full frame of wheelspin at corner exit.
@@ -368,6 +373,7 @@ func tick(p,dt:float,acc:float,brake:float,axis:float,hand:bool,wet:float,aids:i
 	if mechanical:drag*=1.+dmg.drag
 	fx-=drag*vel*fwd
 	fy-=1.171*vel*side
+	if !hand:torque-=c.inertia*yaw*YAW_DAMPING*smoothstep(12.,45.,speed_long)
 	# Stability control compares vehicle slip and steering input only. No path target.
 	p.esc_active=.0
 	p.feedback=clampf(aligning/(mass*G*c.front_fraction*surface),-1.,1.)

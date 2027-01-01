@@ -15,6 +15,7 @@
 !/native/
 !/test/
 /game/.godot/
+/game/override.cfg
 /build/*
 !/build/*.py
 !/build/neutral.cjs

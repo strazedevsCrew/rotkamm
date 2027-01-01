@@ -1,6 +1,7 @@
 extends Node3D
 var course
 var paddock
+var grass
 var weather
 var meshes:Dictionary={}
 var batches:Dictionary={}
@@ -250,6 +251,9 @@ func init(info,weather_controller):
 	add_child(paddock)
 	paddock.setup(self)
 	flush_batch()
+	grass=preload("res://src/gras.gd").new()
+	add_child(grass)
+	grass.setup(course,weather)
 	environment_probe()
 	print(course.title,"  ",course.length_m," m | ",get_child_count()," render groups")
 
@@ -341,7 +345,8 @@ func build_terrain():
 	obj("Silbersee",water,Transform3D(Basis.IDENTITY,Vector3(-486,0.,-37)),weather.lake,false,false)
 
 # A swept profile uses the road's exact bank, centre and elevation at every sample.
-func ribbon(n:String,s0:float,s1:float,profile:Array,material,stepsize:float=1.5,road:=false,shadows:=true):
+# The profile may also be a function of s, for lanes that change their width.
+func ribbon(n:String,s0:float,s1:float,shape,material,stepsize:float=1.5,road:=false,shadows:=true):
 	var steps=ceili((s1-s0)/stepsize)
 	var verts=PackedVector3Array()
 	var normals=PackedVector3Array()
@@ -349,9 +354,11 @@ func ribbon(n:String,s0:float,s1:float,profile:Array,material,stepsize:float=1.5
 	var coord=PackedVector2Array()
 	var coord2=PackedVector2Array()
 	var tri=PackedInt32Array()
+	var profile:Array=shape.call(s0) if shape is Callable else shape
 	var width=profile.size()
 	for i in range(steps+1):
 		var s=lerpf(s0,s1,float(i)/steps)
+		if shape is Callable:profile=shape.call(s)
 		var b=course.frame(s)
 		var f=-b.basis.z
 		var u=b.basis.y

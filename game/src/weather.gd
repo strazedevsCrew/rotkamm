@@ -25,6 +25,7 @@ var quality:=1
 var sun_dir := Vector3(.456,.568,-.778).normalized()
 var cloud_mats=[]
 var lens:ColorRect
+var crisp:ColorRect
 var ssr:=true
 var gi:=true
 var bloom:=true
@@ -54,10 +55,12 @@ func init():
 	lake.set_shader_parameter("wave",tex("wave_n"))
 	for pair in [["diffuse_map","asphalt_c"],["rough_map","asphalt_r"],["normal_map","asphalt_n"],["grime","weather"],["wave","wave_n"]]:
 		asphalt.set_shader_parameter(pair[0],tex(pair[1]))
-	for pair in [["rock","granite_c"],["rock_n","granite_n"],["meadow","meadow_c"],["meadow_n","meadow_n"],["pattern","weather"]]:
+	for pair in [["rock","granite_c"],["rock_n","granite_n"],["pattern","weather"]]:
 		landscape.set_shader_parameter(pair[0],tex(pair[1]))
 	asphalt.set_shader_parameter("stencils",tex("ring_kreide"))
-	asphalt.set_shader_parameter("verge",tex("meadow_c"))
+	for m in [asphalt,landscape]:
+		m.set_shader_parameter("meadow",load("res://assets/surface/wiese_c.jpg"))
+		m.set_shader_parameter("meadow_n",load("res://assets/surface/wiese_n.jpg"))
 	apron=asphalt.duplicate()
 	apron.set_shader_parameter("is_pit",true)
 	cloud_mats=[sky_mat,asphalt,landscape,apron]
@@ -246,9 +249,12 @@ func configure():
 	env.sdfgi_min_cell_size=[.68,.49,.39][quality]
 	env.sdfgi_cascades=[4,4,4][quality]
 	var viewport=get_viewport()
-	viewport.screen_space_aa=Viewport.SCREEN_SPACE_AA_FXAA
+	# FXAA softens every texture. With multisampling the edges are smooth already,
+	# SMAA only touches what is left, and distant textures stay crisp.
+	viewport.screen_space_aa=Viewport.SCREEN_SPACE_AA_FXAA if quality==0 else Viewport.SCREEN_SPACE_AA_SMAA
+	if crisp:crisp.visible=quality>0
 	viewport.use_taa=false
-	viewport.texture_mipmap_bias=-.46
+	viewport.texture_mipmap_bias=-.6
 	viewport.msaa_3d=[Viewport.MSAA_DISABLED,Viewport.MSAA_2X,Viewport.MSAA_4X][quality]
 	scale_view()
 
@@ -263,6 +269,14 @@ func scale_view():
 	viewport.scaling_3d_scale=ratio
 
 func attach_lens(holder:CanvasLayer):
+	crisp=ColorRect.new()
+	crisp.name="Schaerfe"
+	crisp.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	crisp.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	crisp.material=ShaderMaterial.new()
+	crisp.material.shader=load("res://shaders/schaerfe.gdshader")
+	crisp.visible=quality>0
+	holder.add_child(crisp)
 	lens=ColorRect.new()
 	lens.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	lens.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
