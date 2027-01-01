@@ -1,0 +1,330 @@
+ROTKAMM  4.3.0
+Nürburgring Nordschleife  ·  Silbersee
+
+DEINE ERSTE FAHRT
+
+Öffne Rotkamm.exe auf deinem Windows-PC. Falls du die Windows-ZIP nutzt,
+entpacke sie vorher vollständig. RotkammLenkrad.dll und der Unterordner
+„Online“ gehören neben die EXE. Ersetze bei einem Update den vollständigen
+Spielordner. Einzelspieler funktioniert offline. Beim ersten Start kann
+der Aufbau der Grafikeffekte einige Sekunden dauern.
+
+Die Nordschleife ist beim ersten Start vorausgewählt. K oder ein Klick
+auf den Streckennamen wechselt zwischen Nürburgring und Silbersee.
+
+Mit Tab wählst du dein Auto. Beim MIXAR Vanta 63 zeigt das erste
+Farbfeld „Werksteam“ den Wagen mit Startnummer 63 in Graphit, Orange und
+Türkis. Mit C oder den acht Farbfeldern wechselst du die Lackierung. Ziehe mit der linken
+Maustaste über den Wagen, um ihn von anderen Seiten zu sehen.
+
+Stelle für deine erste Runde „Zeitfahren“ und „Sonne“ ein. Mit V wählst
+du das Cockpit schon im Menü. Mit I siehst du dir den Innenraum aus der
+Nähe an: ziehen zum Umsehen, Mausrad zum Zoomen, 0 zum Zentrieren. Drücke Enter und gib beim Start Gas.
+Nach der Ampel schaltet das Getriebe automatisch. Die Rundenzeit läuft
+ab der Startlinie, die Gesamtzeit ab dem Startsignal.
+
+MIT FREUNDEN ONLINE FAHREN
+
+Benutzt alle dieselbe Version. F4 fragt bei GitHub nach, ob es eine neuere
+gibt. Dann erscheint rechts oben „Jetzt laden“. Nach dem Download prüft
+das Spiel das Paket und ersetzt mit „Neu starten“ die alten Dateien.
+Einstellungen und Bestzeiten bleiben erhalten. Ohne deine Zustimmung wird
+nichts geladen. Der Spielordner muss dafür beschreibbar sein.
+Wählt eure Autos und Lackierungen vor dem Betreten des Raums.
+
+1. Wähle als Gastgeber im Hauptmenü Strecke, Wetter und 1, 3 oder 5 Runden.
+   Stelle im Modus „Rennen“ unter „Gegner“ die Stärke der Bots ein.
+   Öffne F4, gib einen Fahrernamen ein und wähle „Raum erstellen“.
+   Das Spiel prüft, ob die neue Adresse über das Internet funktioniert.
+   Bei Cloudflare kann das einige Minuten dauern. Lass den Raum während
+   der Prüfung geöffnet. Mit Esc kannst du den Versuch abbrechen.
+
+2. Klicke im Rennraum auf „Code kopieren“. Teile den ganzen Code privat
+   mit deinen Freunden. Jeder mit dem Code kann bis zum Start beitreten,
+   solange weniger als sechs Menschen im Raum sind.
+
+3. Deine Freunde öffnen F4, fügen den Code mit Strg + V ins Codefeld ein
+   und wählen „Beitreten“ und „Ich bin bereit“. Jeder neue Spieler ersetzt
+   einen Bot. Verlässt jemand den Raum vor dem Start, rückt ein Bot nach.
+
+4. Als Gastgeber startest du, sobald alle Mitspieler bereit sind. Ihr
+   fahrt immer zu sechst. Bei zwei Spielern treten vier Bots an. Du
+   kannst auch allein mit fünf Bots starten. Alle Wagen starten nach
+   einem gemeinsamen Countdown aus eigenen Boxen. Wetter und Rundenzahl
+   bleiben im Rennen gleich.
+
+5. Auf der Strecke könnt ihr euch gegenseitig berühren, abdrängen und
+   beschädigen. Das gilt auch für die Bots. Ein seitlicher Pfeil mit
+   Namen warnt vor einem Wagen neben dir. Bei sehr engem Abstand wird
+   der Pfeil rot. Die Boxengasse, Reparaturen und die kurze Schutzzeit
+   nach dem Aufrichten oder der Boxenausfahrt sind von Kontakten mit
+   anderen Wagen ausgenommen. „NETZ“ zeigt eine veraltete Position an.
+   Bis wieder aktuelle Daten vorliegen, gibt es mit diesem Fahrzeug
+   keine Kollisionen und keinen Windschatten.
+
+6. Esc öffnet online das Menü und bremst deinen Wagen. Das Rennen läuft
+   weiter. Onlinezeiten verändern deine lokale Bestzeit nicht. Im Ziel
+   kannst du die übrigen Fahrer in der Rangliste verfolgen. Sobald alle
+   Menschen im Ziel sind, kann der Gastgeber „Zurück in den Raum“ wählen.
+   Ihr müsst nicht auf die Bots warten. Alle Gäste bestätigen erneut.
+
+7. Wer den Lauf vorzeitig beenden will, muss den Abbruch bestätigen.
+   Schließt der Gastgeber den Raum oder das Spiel, endet die Sitzung.
+   Wer während des Rennens die Verbindung verliert, scheidet aus und kann
+   in der nächsten Lobby wieder einsteigen. Der Code bleibt für weitere
+   Rennen im selben Raum gültig.
+
+Beim Erstellen startet das Spiel die mitgelieferte Cloudflare-Anwendung
+cloudflared auf dem Gastgeber-PC. Ein temporärer Quick Tunnel verbindet
+nur den Spielserver mit dem Internet. Du musst keinen Routerport öffnen.
+Cloudflare vermittelt die Verbindung. Dein Fahrername, dein Fahrzeug,
+die Rennregeln, Positionen, Schäden, Reifenstände und Zeiten werden für
+das gemeinsame Rennen übertragen. Nimm einen Spitznamen und halte den
+Code privat. Das Spiel speichert den Code nicht in deiner Konfiguration.
+Nach dem Kopieren kann er in der Windows-Zwischenablage stehen.
+
+Quick Tunnels sind ein Testdienst ohne Verfügbarkeitsgarantie. Bei einem
+Verbindungsfehler prüft ihr zuerst, ob der Gastgeber noch in der Lobby
+ist, ob das Spiel vollständig entpackt wurde und ob der Code vollständig
+ist. In ein laufendes Rennen kann niemand neu einsteigen.
+
+BOXENAUSFAHRT UND REIFEN
+
+Beim Start in der Box gibst du nach der Ampel Gas. Die Lenkung führt
+dich mit höchstens 60 km/h aus der Gasse. Sobald „Ausfahrt“ verschwindet,
+lenkst du selbst. Im Hauptmenü kannst du für Einzelspieler mit B zwischen
+Boxenstart und Startaufstellung wechseln.
+
+Die vier Prozentwerte rechts zeigen die verbleibende Reifenreserve.
+VL und VR sind vorne links und rechts, HL und HR hinten links und rechts.
+Die Reifen nutzen sich pro Rad ab. Strecke, Kurvenlast, Durchdrehen und
+Rutschen zählen. Die Lebensdauer ist für kurze Rennen verkürzt. Frisch
+sind es 100 %. Mit sinkender Reserve lässt die Haftung nach.
+
+Mit B meldest du vor der Boxeneinfahrt einen Wechsel an. Ein weiterer
+Druck nimmt die Anmeldung zurück, solange der Stopp freiwillig ist.
+Ab 82 % Verschleiß an einem Rad ruft dich die Box zur nächsten möglichen
+Einfahrt. Reicht die Reserve nicht mehr für eine weitere volle Runde,
+ruft dich die Box schon vorher herein. Bei 3 und 5 Runden ist mindestens
+ein Wechsel Pflicht. Ein früherer kompletter Wechsel zählt. Sonst
+übernimmt die Box spätestens am Ende der vorletzten Runde. Rechts siehst
+du die Entfernung bis zur Übernahme. Bei hohem Tempo bremst der Assistent
+früher vor der Einfahrt.
+
+Der Assistent bremst ab und lenkt zum Stellplatz. Das Team hebt den
+Wagen an und wechselt alle vier Räder leicht zeitversetzt. Der Stopp
+dauert 8,6 Sekunden. Die Rennzeit läuft weiter. Bei der Freigabe kehrt
+die gewählte Kamera zurück. Gib wieder Gas. F repariert Unfallschäden,
+R richtet dein Auto aus. Beides erhält den bisherigen Reifenverschleiß.
+
+MOZA R3 BUNDLE
+
+1. Schließe Gas und Bremse der SR-P Lite an die Basis an. Prüfe in
+   MOZA Pit House, ob Lenkrad und beide Pedale einzeln reagieren.
+   Eine Xbox-kompatible Basis muss für den PC im PC-Modus laufen.
+   Verwende in Pit House und im Spiel denselben Drehbereich. Das Spiel
+   beginnt mit 540°. Es ändert keine Einstellungen deiner Basis.
+
+2. Öffne F3 und wähle „Kalibrieren“. Halte das Lenkrad gerade und lass
+   beide Pedale los. Bestätige mit Enter. Halte den linken Anschlag und
+   dann den rechten Anschlag. Bestätige jede Position einzeln.
+
+3. Lenke wieder gerade. Drücke erst nur das Gas ganz durch und bestätige.
+   Lass es los, drücke nur die Bremse ganz durch und bestätige. Lass beide
+   Pedale los und speichere mit mittig stehendem Lenkrad. Oben rechts
+   sollte „Fahrbereit“ stehen. Prüfe die drei Balken. In Ruhe müssen beide
+   Pedale 0 % anzeigen. Geringe Restwerte korrigierst du über die Totzonen.
+
+4. Unter „Tasten belegen“ wählst du eine Funktion und drückst die Taste am
+   Lenkrad. Entf löscht die Zuordnung, Esc bricht ab. Ein Knopf kann nur
+   eine Funktion auslösen. Es stehen 13 Funktionen zur Wahl.
+   Für den Boxenstopp kannst du eine freie Taste am R3 zuweisen.
+   Belege „Hochschalten“ mit der rechten und „Herunterschalten“ mit der
+   linken Schaltwippe.
+
+5. Mit G oder deiner zugeordneten Rückwärtstaste wechselst du im Stand
+   zwischen Vorwärts- und Rückwärtsgang. Lass dazu das Gas los. In beiden
+   Richtungen fährt das Auto mit dem Gaspedal. Die Bremse hält es an.
+
+Unter F2 stellst du „Getriebe“ auf „Manuell“, wenn du alle sechs Gänge
+selbst schalten möchtest. Die Kupplung arbeitet automatisch. Zu frühes
+Herunterschalten blockiert der Drehzahlschutz. Auch in der Automatik
+kannst du die Wippen benutzen. Nach 3,2 Sekunden übernimmt die Automatik
+wieder. Am Drehzahllimit und beim Anhalten übernimmt sie früher.
+
+Die Lenkung folgt dem Lenkrad direkt. Bei aktiver Lenkradsteuerung dreht
+das Cockpitlenkrad im eingestellten Bereich mit. Die virtuellen Arme sind
+dabei ausgeblendet. In den Menüs kannst du weiter die Maus verwenden.
+
+Force Feedback ist bei jedem Spielstart aus. Wenn dein Treiber es anbietet,
+wähle unter F3 zuerst 8 %. Die Kraft wird aus der Last an den Vorderrädern
+und der Lenkbewegung berechnet. Das Maximum im Spiel beträgt 32 %. Zieht
+die Lenkung von der Mitte weg, pausiere und prüfe „Kraftrichtung umkehren“.
+Bei einer Pause, einem Fokusverlust oder bei Stillstand gibt das Spiel
+keine Lenkkraft aus. Ein einzelner Effekt endet nach 85 Millisekunden.
+Die Kalibrierung, Tasten und Totzonen werden pro Gerätemodell gespeichert.
+
+Die Lenkradsuche läuft im Hintergrund. Bei fehlender Erkennung prüfe
+den PC-Modus und den Anschluss der Pedale an der Basis. Schließe
+andere Rennspiele und wähle in F3 „Suchen“.
+Nach dem Verbinden einmal mittig lenken und die Pedale ganz loslassen.
+Wird ein benutztes Lenkrad getrennt, pausiert die Fahrt. Über die Option
+„Lenkradeingabe“ kannst du ganz zu Tastatur und Gamepad zurückkehren.
+Separat per USB verbundene Pedale sind in dieser Version nicht vorgesehen.
+
+FÜNF AUTOS
+
+MIXAR Vanta 63   Tiefer Rennprototyp mit Heckantrieb und viel Abtrieb.
+Vela GT          Mittelmotor, Heckantrieb und schnelle Richtungswechsel.
+Orsa 8           Frontmotor, Heckantrieb und ein längerer Radstand.
+Kiro RS          Kompakter Allradwagen mit Turbo und guter Traktion.
+LC-GT3           V8-Frontmotor, Heckantrieb und Originalcockpit von LibreCorsa.
+
+ZWEI STRECKEN
+
+Nordschleife    20,832 km, 293 m Höhenunterschied im Modell, Start an T13.
+                Zum Einstieg empfiehlt sich eine Runde im Zeitfahren.
+Silbersee       3,23 km, 45 m Höhenunterschied, fiktiver Alpenrundkurs.
+
+Du fährst 1, 3 oder 5 Runden gegen fünf Computergegner, mit Freunden oder
+allein auf Zeit. Die kleine Karte nennt den aktuellen Streckenabschnitt. Die
+Nordschleife ist eine freie Nachbildung aus offenen Kartendaten und
+Landesvermessungsdaten mit eigenem Ausbau für das Spiel.
+
+KURVEN UND GRIP
+
+Mit eingeschaltetem ABS kannst du bremsen und dabei einlenken. Drücke
+zum Beispiel S und A gleichzeitig oder bremse mit dem Pedal, während du
+das Lenkrad drehst. Das ABS regelt den Bremsdruck an jedem Rad einzeln.
+Beim Einlenken teilen sich Bremsen und Kurvenfahrt den Reifengrip. Löse
+die Bremse in der Kurve nach und nach, um enger zu fahren. Ohne ABS
+können die Vorderräder bei einer Vollbremsung blockieren.
+
+Wenn der Wagen nach außen schiebt, nimm etwas Gas und Lenkeinschlag
+zurück. Bricht das Heck aus, lenke kurz gegen und fange die Drehung ab.
+Kurze Tastendrücke helfen bei hohem Tempo. Mit einem Controller kannst
+du Lenkwinkel und Gas stufenlos dosieren.
+
+Die Kurvenbremse ist anfangs aus. Unter F2 kannst du sie unabhängig
+von ABS, Traktionskontrolle und Stabilisierung einschalten. Alle drei
+Hilfen lassen sich einzeln wählen. Den Lenkwinkel bestimmst du selbst.
+Im Windschatten eines anderen Autos sinkt der Luftwiderstand.
+Bei Nässe steigt der Bremsweg.
+
+COCKPIT
+
+V wechselt während der Fahrt in den Fahrersitz und wieder zurück.
+C schaltet durch fünf Ansichten. Der Hauptbildschirm zeigt unter anderem
+Gang, Geschwindigkeit, Drehzahl und Rundenzeit. Die Lichtleiste am
+Lenkrad gibt den Schaltzeitpunkt an. Vanta und LC-GT3 haben zusätzlich
+einen Bildschirm im Lenkrad. Die Tasten und Drehregler im Cockpit sind
+Ausstattung und lassen sich nicht bedienen.
+Der rechte Monitor und die Spiegel nutzen die gemeinsame Heckkamera.
+
+Unter F2 wählst du bei „Kopfbewegung im Cockpit“ zwischen Aus, Sanft,
+Normal und Stark. Beim Bremsen nickt der Kopf nach vorn, in Kurven
+folgt er den Querkräften. Auf Randsteinen spürst du die Federbewegung.
+Mit „Aus“ bleibt die Kamera fest am Sitz.
+
+WETTER UND NEBEL
+
+T wechselt zwischen Sonne, Regen und Starkregen. Im Hauptmenü und in
+der Pause kannst du die Pfeile neben „Wetter“ anklicken. Die Strecke
+wird allmählich nass und trocknet bei Sonne wieder ab. Der Wischer
+startet automatisch. Im Regen ziehen die Räder Gischt hinter sich her.
+
+N schaltet den volumetrischen Nebel um. Die vier Stufen sind Aus, Auto,
+Leicht und Dicht. „Auto“ passt die Dichte dem Wetter an. Mit F2 kannst
+du den Nebel auch unabhängig vom Regen einstellen. Die Fernsicht im
+Gebirge behält bei ausgeschaltetem Volumen einen leichten Dunst.
+
+SCHÄDEN UND REPARATUR
+
+Öffne mit Esc die Pause und wähle „Fahrzeugzustand“. Drehe den Wagen
+mit A und D oder mit der Maus. Tab blättert durch acht Ansichten mit
+insgesamt 32 Schadensbereichen. Ein Kontakt kann den Lack abschürfen,
+Bleche falten, Glas beschädigen, Leuchten zerstören, Räder verstellen
+und Teile lösen. Die Übersicht zeigt auch Verluste an Leistung und Grip.
+
+F startet bei beschädigtem Auto eine Reparatur. Der Wagen hält 2,5 s.
+Die Rennzeit läuft weiter und deine Gegner können dich überholen.
+R richtet den Wagen wieder aus und erhält die Schäden. Beim Neustart
+sind alle Autos repariert. Unter F2 kannst du die mechanischen Folgen
+abschalten. Die sichtbaren Schäden bleiben dann erhalten.
+
+TASTATUR
+
+K                       Strecke im Hauptmenü wechseln
+Tab / Umschalt + Tab    Auto wechseln, in der Inspektion Bauteile wechseln
+Enter                   Rennen starten oder Auswahl bestätigen
+W / Pfeil hoch          Gas
+S / Pfeil runter        Bremsen, zum Rückwärtsfahren weiter gedrückt halten
+A und D / Pfeile        Lenken
+Leertaste               Handbremse
+E / X                   Hoch- und herunterschalten
+C                       Kamera wechseln, im Hauptmenü die Lackfarbe
+V                       Cockpit ein oder aus
+I                       Innenraum im Hauptmenü ansehen
+Q gedrückt halten       Nach hinten sehen
+R                       Wagen wieder auf der Strecke ausrichten
+F                       Reparieren, dauert 2,5 Sekunden
+T                       Wetter wechseln
+N                       Nebeldichte wechseln
+Esc oder P              Pause und Wettermenü
+F1                      Steuerung
+F2                      Einstellungen
+F3                      Lenkrad, Kalibrierung und Tasten
+F4                      Multiplayer im Hauptmenü
+B                       Startart im Hauptmenü, im Rennen Stopp anmelden
+G                       Mit Lenkrad im Stand die Fahrtrichtung wechseln
+F11                     Vollbild oder Fenster
+M                       Ton an oder aus
+
+CONTROLLER
+
+Mit einem erkannten Gamepad lenkst du mit dem linken Stick. RT gibt Gas,
+LT bremst. A zieht die Handbremse, Y wechselt die Kamera, LB zeigt den
+Rückblick, X richtet den Wagen aus und RB wechselt offline das Wetter.
+Back meldet beim Fahren einen Stopp an. Start öffnet das Pausenmenü. Mit dem Steuerkreuz nach oben wählst du beim Fahren das
+Cockpit und nach unten die Reparatur. Rechts schaltet hoch, links herunter.
+In den Menüs nutzt du Steuerkreuz, A und B. Im Hauptmenü wechselt
+ein Druck auf den rechten Stick das Auto.
+Der linke Stick schaltet beim Drücken die Cockpitansicht um.
+
+GRAFIK UND DATEIEN
+
+Die Windows-Version nutzt den Forward+-Renderer von Godot 4.5.1.
+Unter F2 stellst du in der ersten Zeile die Auflösung ein. „Automatisch“
+richtet sich nach dem Fenster und der Grafikqualität. Eine kleinere Auflösung bringt mehr
+Bilder pro Sekunde, Texte und Anzeigen bleiben scharf. Im Fenstermodus
+ändert sich auch die Fenstergröße.
+Unter F2 kannst du außerdem globale Beleuchtung, Bildschirmspiegelungen (SSR),
+Schatten, Nebel, volumetrische Wolken und Bloom einstellen. Bei niedriger
+Bildrate wähle zuerst „Leistung“. Die Spiegelungen auf nassem Asphalt
+nutzen sichtbare Bildteile. Lack und Glas nutzen Umgebungsreflexionen.
+
+Das Spiel speichert Einstellungen und persönliche Bestzeit lokal unter
+%APPDATA%\Rotkamm\rotkamm.cfg. Rundenanzahl und Bestzeit werden für
+jede Strecke getrennt gespeichert. Die Bestzeit gilt für alle Autos,
+Wetterlagen und Einzelspielermodi auf dieser Strecke.
+
+Die separaten Blender-Dateien enthalten fünf Fahrzeuge, drei Cockpits,
+Streckenmodule, das Boxenteam und beide Rundkurse. Öffne eine Datei und drücke F12 für
+ein Kamerabild. Wähle im Fahrzeug das Objekt „Schadensregler“ und
+ändere die benutzerdefinierten Eigenschaften zwischen 0 und 1.
+
+Das Projektarchiv enthält Quellcode, Laufzeitdaten, Modellskripte und
+Blender-Szenen. Die Vorschau zeigt eine automatisch gesteuerte Fahrt
+im Spiel. Boxenstopp.mp4 zeigt den animierten Reifenwechsel.
+Multiplayer.mp4 zeigt Ausschnitte aus einem lokalen Raum mit zwei
+automatisch gesteuerten Testfahrern und vier Bots.
+Vorschau.mp4 und Multiplayer.mp4 stammen aus früheren Versionen und
+zeigen noch die alten Cockpits.
+
+LC-GT3 by LibreCorsa, https://librecorsa.org. © 2026 Alp Yalay,
+AGPL-3.0-or-later mit zusätzlichen Bedingungen. Für ROTKAMM verändert.
+Wenn du das Spiel weitergibst, gib auch Rotkamm-Projekt.zip derselben
+Version weiter. Es enthält den Quellcode.
+
+Hinweise zu Geodaten, Engine, Schriften, Cloudflare, Box, Vanta und LC-GT3 liegen im
+Ordner „Lizenzen“ und im Projektarchiv.

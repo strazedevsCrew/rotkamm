@@ -1,0 +1,25 @@
+# ROTKAMM
+
+Ein Rennspiel für Windows mit der Nürburgring Nordschleife, dem Silbersee, fünf Autos, Boxenstopps und Rennen mit Freunden. Gebaut mit Godot 4.5.1 und Blender.
+
+## Spielen
+
+1. Lade unter **Releases** die Datei `Rotkamm-Windows.zip` der neuesten Version.
+2. Entpacke sie vollständig in einen Ordner, in den du schreiben darfst.
+3. Starte `Rotkamm.exe`.
+
+Im Menü **Multiplayer** (F4) fragt das Spiel nach neuen Versionen und kann sich nach deiner Zustimmung selbst aktualisieren. Alle Tasten stehen in `Spielanleitung.txt`.
+
+## Entwickeln
+
+[PROJEKT.md](PROJEKT.md) beschreibt Aufbau, Modelle, Tests und das Veröffentlichen. Die Blender-Szenen liegen in `Rotkamm-Projekt.zip` beim jeweiligen Release.
+
+## Quellen und Rechte
+
+- **[LC-GT3 by LibreCorsa](https://librecorsa.org)**, © 2026 Alp Yalay, AGPL-3.0-or-later mit zusätzlichen Bedingungen. Für ROTKAMM verändert.
+- MIXAR Vanta 63 nach [satyam-fp/race-car-from-code](https://github.com/satyam-fp/race-car-from-code). Das Original nennt keine Lizenz.
+- © OpenStreetMap-Mitwirkende, [ODbL 1.0](https://www.openstreetmap.org/copyright)
+- ©GeoBasis-DE / LVermGeoRP 2026, dl-de/by-2-0, www.lvermgeo.rlp.de [Daten bearbeitet]
+- Requisiten der Box: [Poly Haven](https://polyhaven.com) und Blender Studio, CC0
+
+Alle Hinweise liegen in [`game/licenses`](game/licenses) und [`build/lcgt3`](build/lcgt3).

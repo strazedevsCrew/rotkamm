@@ -1,0 +1,49 @@
+LC-GT3 by LibreCorsa
+https://librecorsa.org
+
+Das fünfte Fahrzeug in ROTKAMM ist der LC-GT3 von LibreCorsa.
+© 2026 Alp Yalay. Lizenz: GNU Affero General Public License, Version 3
+oder neuer (AGPL-3.0-or-later), mit zusätzlichen Bedingungen nach
+Abschnitt 7.
+
+DIESE FASSUNG WURDE VERÄNDERT
+
+Für ROTKAMM wurden im Januar 2027 folgende Teile angepasst:
+
+- Fahrzeugachsen und Aufteilung der Bauteile für das Spiel
+- Drehpunkte der Räder und des Lenkrads
+- Verformungen für 32 Schadensbereiche
+- ein vereinfachtes Modell für weiter entfernte Fahrzeuge
+- laufende Anzeigen auf den vorhandenen Bildschirmflächen
+- Bildkoordinaten für die drei Spiegelflächen
+- Kennzeichnung der Farbprofile in den eingebetteten Texturen
+- getrennte Räder und Bremsscheiben für den Boxenstopp
+
+Form, Oberflächen und Anordnung des Originalcockpits wurden beibehalten.
+Die Fahrdaten sind Spielabstimmungen. LibreCorsa und Alp Yalay haben
+diese Fassung weder erstellt noch geprüft oder empfohlen.
+
+LIZENZTEXTE UND QUELLDATEIEN
+
+Im Windows-Paket liegen im Ordner Lizenzen/LC-GT3 und im Projektarchiv
+unter build/lcgt3:
+
+LICENSE                 vollständiger Text der AGPL-3.0
+ADDITIONAL-TERMS.md     zusätzliche Bedingungen von LibreCorsa
+lc-gt3-web.glb          unverändertes Ausgangsmodell
+unpack.cjs, source.py   Einlesen des Ausgangsmodells
+adapt.py                Anpassung für ROTKAMM
+meshopt_decoder.cjs     Meshoptimizer, Lizenz in meshopt-LICENSE.md
+
+Die Skripte arbeiten im vollständigen Projektarchiv Rotkamm-Projekt.zip.
+Es enthält den Quellcode des Spiels und alle weiteren Modellskripte.
+
+WEITERGABE
+
+Wer das Spiel weitergibt, behält diesen Hinweis und die Lizenztexte bei
+und stellt zusätzlich Rotkamm-Projekt.zip derselben Version bereit. Der
+Hinweis „LC-GT3 by LibreCorsa“ steht im Spiel unter F1. Bei Bildern und
+Videos mit dem Wagen gehört er in die Beschreibung.
+
+Der Name und die Logos von LibreCorsa sowie der Name und das Logo von
+Alp Yalay werden durch die Lizenz nicht als Marken freigegeben.

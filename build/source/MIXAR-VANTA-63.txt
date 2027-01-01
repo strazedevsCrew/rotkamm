@@ -1,0 +1,21 @@
+MIXAR VANTA 63
+
+Grundlage des vierten Fahrzeugs ist das lokal bereitgestellte Projekt
+„MIXAR VANTA 63 – a race car from one Python script“ aus dem Ordner
+race-car-from-code-main. Das Original nennt satyam-fp/race-car-from-code
+als Projektadresse. Das vollständige Generatorskript, seine Anleitung
+und die beiden mitgelieferten Referenzbilder liegen im Projektarchiv
+unter build/source.
+
+Die Spielversion übernimmt Fahrzeugform, Gestaltung, Startnummer und
+Teile der Fahrgastzelle. Für ROTKAMM wurden die Geometrie in mehreren
+Detailstufen aufbereitet, die Karosserie in Schadensbereiche aufgeteilt,
+die Materialien angepasst und die Fahreransicht mit animierten Händen,
+Wischer, Bildschirmen und Heckkamera für die Echtzeitdarstellung ergänzt.
+Die Fahrdaten sind Spielabstimmungen.
+
+Im bereitgestellten Originalordner lag keine eigene Lizenzdatei. Vor
+einer Veröffentlichung oder Weitergabe des Modells oder der darauf
+beruhenden Spielversion bitte die Rechte am Ausgangsmaterial klären.
+Die Lizenztexte von Godot und den Barlow-Schriften gelten jeweils für
+diese Bestandteile.

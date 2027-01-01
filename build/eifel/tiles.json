@@ -1,0 +1,672 @@
+{
+  "dgm1/351_5577.tif": {
+    "bytes": 1717581,
+    "sha256": "4ad03557e78bd50d0ce766bac1e51086d017f5b1ce8200488e7ef54ecc6c9758",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_351_5577_1_rp_2025.tif"
+  },
+  "dgm1/351_5578.tif": {
+    "bytes": 1682671,
+    "sha256": "61e8c7dcd5f98228512ab19952b8dbd521f0d4b9ebeaceaebefb7573e071f87f",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_351_5578_1_rp_2025.tif"
+  },
+  "dgm1/351_5579.tif": {
+    "bytes": 1465323,
+    "sha256": "9c36fc6be8152c1a3892f9a9ff350a97a874cfe3803d050506be9710fe63df9d",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_351_5579_1_rp_2025.tif"
+  },
+  "dgm1/351_5580.tif": {
+    "bytes": 1682091,
+    "sha256": "98ebd0d464d229980f4f14449fbfbd9056331d914ce446fb935c6e9257375ecc",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_351_5580_1_rp_2025.tif"
+  },
+  "dgm1/351_5581.tif": {
+    "bytes": 1725063,
+    "sha256": "c348ce996af0e91e8d41bf9f8118c6f202c3a26a8352291748da27d0cf9ea050",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_351_5581_1_rp_2025.tif"
+  },
+  "dgm1/351_5582.tif": {
+    "bytes": 1673172,
+    "sha256": "b025d73037bf3a2e2ecc900e057327dfdbb7a2154ddc330dd42113978b6c5e9a",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_351_5582_1_rp_2025.tif"
+  },
+  "dgm1/351_5583.tif": {
+    "bytes": 1691833,
+    "sha256": "2663a95e2739ff036fb2fccadfbc5e31ae233602f027cd58d7921c9d1aaca251",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_351_5583_1_rp_2025.tif"
+  },
+  "dgm1/352_5577.tif": {
+    "bytes": 1548845,
+    "sha256": "4400f01e371b54d35b7697b1327a615e0bd5365cc638480afef68c14d3614a77",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_352_5577_1_rp_2025.tif"
+  },
+  "dgm1/352_5578.tif": {
+    "bytes": 1565872,
+    "sha256": "f4b3788ce1f2942dd5e806b8dd52738f53820ab27072c61fdc8358f13898053a",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_352_5578_1_rp_2025.tif"
+  },
+  "dgm1/352_5579.tif": {
+    "bytes": 1732534,
+    "sha256": "6b8b84be2317a7c3777e747661baa528e0b9102e0e7e5041d3a72ad5a73ce812",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_352_5579_1_rp_2025.tif"
+  },
+  "dgm1/352_5580.tif": {
+    "bytes": 1731646,
+    "sha256": "96506d7ecbcb03f96e559c49428c6aec364541857c781d803b31a73ede312a5e",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_352_5580_1_rp_2025.tif"
+  },
+  "dgm1/352_5581.tif": {
+    "bytes": 1815760,
+    "sha256": "6d81fa7f613860d4e6110e32683cac3896eac2a4dfe680b4c227cd249877949c",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_352_5581_1_rp_2025.tif"
+  },
+  "dgm1/352_5582.tif": {
+    "bytes": 1763308,
+    "sha256": "e878c8ee6fbe437cacf30233747357402028b946f6b1e9fe25e89208d66b0193",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_352_5582_1_rp_2025.tif"
+  },
+  "dgm1/352_5583.tif": {
+    "bytes": 1796603,
+    "sha256": "6cae57880a5b2b022430d393937a68e70670e0313e5cbbb8f48a85628f341270",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_352_5583_1_rp_2025.tif"
+  },
+  "dgm1/353_5577.tif": {
+    "bytes": 1488944,
+    "sha256": "efafe4ecb262f346da940495226b7a887300c59364161cc49ddff0c5bb796027",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_353_5577_1_rp_2025.tif"
+  },
+  "dgm1/353_5578.tif": {
+    "bytes": 1674235,
+    "sha256": "d33941e2e56cbe0c6ed6be2149dd3f5707f50fe60a95421cd177467ba4c8a9fe",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_353_5578_1_rp_2025.tif"
+  },
+  "dgm1/353_5579.tif": {
+    "bytes": 1744715,
+    "sha256": "4702ecae60a2ca8585be5c3e6877f2faf71f4b2a016fa658c8b39141b89e1d95",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_353_5579_1_rp_2025.tif"
+  },
+  "dgm1/353_5580.tif": {
+    "bytes": 1868475,
+    "sha256": "5b52fd569467dc6d23024c111ab542cb4e16d66b454022c43d46613e92e9d2d9",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_353_5580_1_rp_2025.tif"
+  },
+  "dgm1/353_5581.tif": {
+    "bytes": 1739996,
+    "sha256": "d8eedf37e2b0ad729c66b013de014d50cc4eee5c626e038f0b7a7729065b339c",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_353_5581_1_rp_2025.tif"
+  },
+  "dgm1/353_5582.tif": {
+    "bytes": 1738265,
+    "sha256": "4ab10f9a9e38f116f2af939e3a732a2b72489ccc9c655f012c0804289c17e71b",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_353_5582_1_rp_2025.tif"
+  },
+  "dgm1/353_5583.tif": {
+    "bytes": 1825545,
+    "sha256": "373c323478d40f3099f253e42de376667dbb1d055b1becce7a055ed5b14d8ac3",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_353_5583_1_rp_2025.tif"
+  },
+  "dgm1/354_5577.tif": {
+    "bytes": 1477997,
+    "sha256": "8c204e07d0d90ca25f788ecb262362ae5b8b8c27ee70538d960cc24794646265",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_354_5577_1_rp_2025.tif"
+  },
+  "dgm1/354_5578.tif": {
+    "bytes": 1608076,
+    "sha256": "416adc7458b46776cce8a1c3b1f591c7adf5acc8b707821e65bde0274ab2562a",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_354_5578_1_rp_2025.tif"
+  },
+  "dgm1/354_5579.tif": {
+    "bytes": 1654791,
+    "sha256": "4169b2df23d319a6fbf5b4ea44ce2fdb2dc245527cfaedd74bbe082ee9e32a23",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_354_5579_1_rp_2025.tif"
+  },
+  "dgm1/354_5580.tif": {
+    "bytes": 1585083,
+    "sha256": "c85d1b35359cb87e5d75ad35ae9d40fab2df79f74a812446b40c5a33c854d7a4",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_354_5580_1_rp_2025.tif"
+  },
+  "dgm1/354_5581.tif": {
+    "bytes": 1762310,
+    "sha256": "c022a28d85802278651ac11d61d6152c5f3278098429b182a6ef856f51f55f80",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_354_5581_1_rp_2025.tif"
+  },
+  "dgm1/354_5582.tif": {
+    "bytes": 1813239,
+    "sha256": "8af0973f152bc6ccc0b1536682092f989ac7c0096e44da8382d576d77a396394",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_354_5582_1_rp_2025.tif"
+  },
+  "dgm1/354_5583.tif": {
+    "bytes": 1820577,
+    "sha256": "700065a5d184c1abd69b94ef47b81fb011f8c3cfe22c44ba92ab9cf06170b2bd",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_354_5583_1_rp_2025.tif"
+  },
+  "dgm1/355_5577.tif": {
+    "bytes": 1509333,
+    "sha256": "0a46c50eaf2c935d3d1f41b6847529a67f189c9e71ddaf599b1fd7cba5c6de12",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_355_5577_1_rp_2025.tif"
+  },
+  "dgm1/355_5578.tif": {
+    "bytes": 1388755,
+    "sha256": "9bfecf552999fdad58602bd143fde6d2a85dd07cea0e5fb8e1479c2aecd3f013",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_355_5578_1_rp_2025.tif"
+  },
+  "dgm1/355_5579.tif": {
+    "bytes": 1566211,
+    "sha256": "410f4e60fb38764a1092bc49411529e717ca11ea612fd243d322c8c4511b8c8f",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_355_5579_1_rp_2025.tif"
+  },
+  "dgm1/355_5580.tif": {
+    "bytes": 1770201,
+    "sha256": "5d3394c57103fa937931c6c9143cc028abfa0d7082a0e9eef046a2e75efda4bd",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_355_5580_1_rp_2025.tif"
+  },
+  "dgm1/355_5581.tif": {
+    "bytes": 1695690,
+    "sha256": "cb58c8fac934c18269680b9e3810c83dcfd3c90e802e4e3da7309cb3c0e24c55",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_355_5581_1_rp_2025.tif"
+  },
+  "dgm1/355_5582.tif": {
+    "bytes": 1765182,
+    "sha256": "a702b5cedee7670c07dfd99edde809a280e886d6bd033cfe02adbabda096ae2b",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_355_5582_1_rp_2025.tif"
+  },
+  "dgm1/355_5583.tif": {
+    "bytes": 1802356,
+    "sha256": "ceed405d797fb35e24821d2bf7420e802abc53c61b90c38026a2c226117694dd",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_355_5583_1_rp_2025.tif"
+  },
+  "dgm1/356_5577.tif": {
+    "bytes": 1505578,
+    "sha256": "c4e79514a4cd1d5816fb4bbe050622b6c99bf848496f5ed760ca3c251bc0c2cf",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_356_5577_1_rp_2025.tif"
+  },
+  "dgm1/356_5578.tif": {
+    "bytes": 1492452,
+    "sha256": "348ce1715c8dd60e9cfb570bdef961c463379aabbe789b1b6b330e9b7e09e7f6",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_356_5578_1_rp_2025.tif"
+  },
+  "dgm1/356_5579.tif": {
+    "bytes": 1466387,
+    "sha256": "dd0fa58111790a853285cddccefc3c78237ea243b02bf41a6476b327dba248df",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_356_5579_1_rp_2025.tif"
+  },
+  "dgm1/356_5580.tif": {
+    "bytes": 1740423,
+    "sha256": "e82bd77d2ccadcc96b467425e345161fb259f7d85047da98042a6c17264d3769",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_356_5580_1_rp_2025.tif"
+  },
+  "dgm1/356_5581.tif": {
+    "bytes": 1812851,
+    "sha256": "d757bc7adfed07683d414647b0229559614a4c0d36eb15f295b4a58bd1a2a763",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_356_5581_1_rp_2025.tif"
+  },
+  "dgm1/356_5582.tif": {
+    "bytes": 1693107,
+    "sha256": "d8ab24d471f35e1a722d9134b8274d305db237e916dccbbda35eeba676460068",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_356_5582_1_rp_2025.tif"
+  },
+  "dgm1/356_5583.tif": {
+    "bytes": 1831128,
+    "sha256": "f1aa2bbb621b9dc70b7b3ca87ea71974d00bbdda03c10911d52ad64693b21177",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_356_5583_1_rp_2025.tif"
+  },
+  "dgm1/357_5577.tif": {
+    "bytes": 1480528,
+    "sha256": "55214f08ce31e47cd29b77605b36edfc18f5e790a7308e59f8f6178c32dbf0da",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_357_5577_1_rp_2025.tif"
+  },
+  "dgm1/357_5578.tif": {
+    "bytes": 1514952,
+    "sha256": "2be426ad8c84088629a061fabaf7b7ab7f1c7f69410c0d3980821c40d311b869",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_357_5578_1_rp_2025.tif"
+  },
+  "dgm1/357_5579.tif": {
+    "bytes": 1344196,
+    "sha256": "eb117ff1bc839ecbc7a486a1752da52902d7ebacf8122c9ddf95c6baacf8009e",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_357_5579_1_rp_2025.tif"
+  },
+  "dgm1/357_5580.tif": {
+    "bytes": 1640870,
+    "sha256": "dfa4614b3e0b85ebd4252da756917b038f47cdae3ea0ecc92424d9ba94e1d0f1",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_357_5580_1_rp_2025.tif"
+  },
+  "dgm1/357_5581.tif": {
+    "bytes": 1902066,
+    "sha256": "479c307199db5997d4851fa80ade308e3ebc5731be4fda39e66543650ecf0f8a",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_357_5581_1_rp_2025.tif"
+  },
+  "dgm1/357_5582.tif": {
+    "bytes": 1695095,
+    "sha256": "b89dba0202626e28998a7d677d2519111b5f1417cd89e520c0172480a4ce4c4f",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_357_5582_1_rp_2025.tif"
+  },
+  "dgm1/357_5583.tif": {
+    "bytes": 1695134,
+    "sha256": "15e0a33db7fceb7d5a9ff082bfef7846cf6dabb4282deb4e42ef5c41e9d97971",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_357_5583_1_rp_2025.tif"
+  },
+  "dgm1/358_5577.tif": {
+    "bytes": 1509964,
+    "sha256": "15b64bbf4f095ea96abf5afeb64b3ef529f593976b79f50a748538e6ac3f1254",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_358_5577_1_rp_2025.tif"
+  },
+  "dgm1/358_5578.tif": {
+    "bytes": 1491790,
+    "sha256": "03c5b3022c2919baf23b0e044162dc5ea5468db5fb6db84428982d149b37fabf",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_358_5578_1_rp_2025.tif"
+  },
+  "dgm1/358_5579.tif": {
+    "bytes": 1384350,
+    "sha256": "e540e0d646f19131b84e64c0b58e00619d172d3a79a0b951a68b29eed2b3d078",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_358_5579_1_rp_2025.tif"
+  },
+  "dgm1/358_5580.tif": {
+    "bytes": 1448533,
+    "sha256": "e0c114d6e66939ceef0cccf0d16ff63a47dfcdd72f8167f0bfc8b225f5d4a6d3",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_358_5580_1_rp_2025.tif"
+  },
+  "dgm1/358_5581.tif": {
+    "bytes": 1546399,
+    "sha256": "e84102b6214e337c341b6efdde19a2d85e93a033a6da57b7e5a52b9e44b48875",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_358_5581_1_rp_2025.tif"
+  },
+  "dgm1/358_5582.tif": {
+    "bytes": 1615745,
+    "sha256": "2f1e1838f1c7b780d67be4bb883db2ac9020a5a0b4f4a4e474b614609c0693c0",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_358_5582_1_rp_2025.tif"
+  },
+  "dgm1/358_5583.tif": {
+    "bytes": 1609293,
+    "sha256": "03339a94e373c2f1e61cc55ef08aed27258701509c890d07324b78faae7182c0",
+    "url": "https://geobasis-rlp.de/data/dgm1/current/tif/dgm1_32_358_5583_1_rp_2025.tif"
+  },
+  "dom1/351_5577.tif": {
+    "bytes": 2464753,
+    "sha256": "c16da1530efc7111e50b2ddd25ae8aba0579e449161372de8a04c62eda7a5b94",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_351_5577_1_rp_2025.tif"
+  },
+  "dom1/351_5578.tif": {
+    "bytes": 2536533,
+    "sha256": "befae0728a59cc8057c94e3415f6dcfb602a9e695d32fed23ac6b08e63939265",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_351_5578_1_rp_2025.tif"
+  },
+  "dom1/351_5579.tif": {
+    "bytes": 1747160,
+    "sha256": "4d98b238a5636641f75ce195fa05bdc41f67247ae3ac46850760342b92225508",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_351_5579_1_rp_2025.tif"
+  },
+  "dom1/351_5580.tif": {
+    "bytes": 2050594,
+    "sha256": "e4d72fc3fadf7211d679bcb66a960ee2f9a4e24578bb91f9dae38bfb8425e3b5",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_351_5580_1_rp_2025.tif"
+  },
+  "dom1/351_5581.tif": {
+    "bytes": 2163279,
+    "sha256": "b5fe9c446c02b35186994d77c826f43cd18915d8a91de13b67155e7184a63c38",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_351_5581_1_rp_2025.tif"
+  },
+  "dom1/351_5582.tif": {
+    "bytes": 2215434,
+    "sha256": "f91d0fd7cd7055b65ed30ecd17a24a614ffcabdba76bc1dbd121b4159d31cb1b",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_351_5582_1_rp_2025.tif"
+  },
+  "dom1/351_5583.tif": {
+    "bytes": 2289310,
+    "sha256": "49b4937c2c94a6efc1554a609124c916f35862fea40d2498fe2def3ee86f4320",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_351_5583_1_rp_2025.tif"
+  },
+  "dom1/352_5577.tif": {
+    "bytes": 2341738,
+    "sha256": "d03ce0d5e36a9cc539cca0a755ff5fa1ea3250dc346cc377a7a40a787448bee2",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_352_5577_1_rp_2025.tif"
+  },
+  "dom1/352_5578.tif": {
+    "bytes": 2312167,
+    "sha256": "2a7991a0d7d158386a0e9a151d7b857c5369f419a95c7c166b9dbcfaac0895b3",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_352_5578_1_rp_2025.tif"
+  },
+  "dom1/352_5579.tif": {
+    "bytes": 2213308,
+    "sha256": "3cba233ddf04cb031abd15a02dc7f49c78c5f0ac38022ba9d4dfc01820eb78f6",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_352_5579_1_rp_2025.tif"
+  },
+  "dom1/352_5580.tif": {
+    "bytes": 2321580,
+    "sha256": "8bd5f2e9cee0f8ac00b381b007635ce26a7161dc5818706110d5bb5157df68ec",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_352_5580_1_rp_2025.tif"
+  },
+  "dom1/352_5581.tif": {
+    "bytes": 2370652,
+    "sha256": "b6ff3523ec6524b20bdfbb8c2564015f2485268044df4dbf7e6d3a2e2bb2ce2a",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_352_5581_1_rp_2025.tif"
+  },
+  "dom1/352_5582.tif": {
+    "bytes": 2153598,
+    "sha256": "e01da36ffdde05bd432218bb6094d7c0a65611905eea2b9d321538ed60a8ae25",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_352_5582_1_rp_2025.tif"
+  },
+  "dom1/352_5583.tif": {
+    "bytes": 2303818,
+    "sha256": "a3e2f55d9a736e9abea7a0caf188193849a14559b7324713d574df0daac0502f",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_352_5583_1_rp_2025.tif"
+  },
+  "dom1/353_5577.tif": {
+    "bytes": 1882848,
+    "sha256": "e711e2a4b3bf521f5f4a4f21150a6bdb45a6405eece3f2b0a4b46cedc7bb34ec",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_353_5577_1_rp_2025.tif"
+  },
+  "dom1/353_5578.tif": {
+    "bytes": 2371661,
+    "sha256": "a0f37f1fb394b783a2edabfa0a621b5b561925241960fb1b5668dfaa20174a5c",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_353_5578_1_rp_2025.tif"
+  },
+  "dom1/353_5579.tif": {
+    "bytes": 2252980,
+    "sha256": "1f1c853c0d06d87f6b7d157edf7f95add140651508a1f3a337c19c327ea881b5",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_353_5579_1_rp_2025.tif"
+  },
+  "dom1/353_5580.tif": {
+    "bytes": 2406188,
+    "sha256": "d8db55d0abc5111d6d80481bbc7d5a83d81ff0391819a0faab1f30b6774236dc",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_353_5580_1_rp_2025.tif"
+  },
+  "dom1/353_5581.tif": {
+    "bytes": 2297247,
+    "sha256": "5382ea0e4476df7b3da04c3201cc0371e9f409b3925babaae48b6a0cc0274a21",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_353_5581_1_rp_2025.tif"
+  },
+  "dom1/353_5582.tif": {
+    "bytes": 2258006,
+    "sha256": "8320c0899b65371a96041d1ed7b72e2845f518fd3f87f7a61bf4042dfafc9b17",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_353_5582_1_rp_2025.tif"
+  },
+  "dom1/353_5583.tif": {
+    "bytes": 2385775,
+    "sha256": "643223947b017c9173133ae2860de805b565cef04d01ec9e8fd26808be4670ee",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_353_5583_1_rp_2025.tif"
+  },
+  "dom1/354_5577.tif": {
+    "bytes": 2112282,
+    "sha256": "f955eae24467baca6536562f5668c0ff1a4ade2e65626c339940109efa5cd208",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_354_5577_1_rp_2025.tif"
+  },
+  "dom1/354_5578.tif": {
+    "bytes": 2067298,
+    "sha256": "305c363024404b79720136aeeaf9259554d4194f6a987e82154d2b9102173632",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_354_5578_1_rp_2025.tif"
+  },
+  "dom1/354_5579.tif": {
+    "bytes": 2191483,
+    "sha256": "6c3d4f6c066c02d56558553d3ebfe0bc8dbddeb8adf06a9162a595ed2a300d02",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_354_5579_1_rp_2025.tif"
+  },
+  "dom1/354_5580.tif": {
+    "bytes": 1801849,
+    "sha256": "c03655b96cb774aaa573d61bb3b70f354e13b63fca3dee8e9cdca20ee7b373a6",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_354_5580_1_rp_2025.tif"
+  },
+  "dom1/354_5581.tif": {
+    "bytes": 2191281,
+    "sha256": "af4a8717e5936c1a5fd620f32636286d4f8594d69a2946413a0754303a8c08ae",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_354_5581_1_rp_2025.tif"
+  },
+  "dom1/354_5582.tif": {
+    "bytes": 2314934,
+    "sha256": "00bdef7f7ffb529459c23de805b67f782c722cb4b37e50a909661787957a61a8",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_354_5582_1_rp_2025.tif"
+  },
+  "dom1/354_5583.tif": {
+    "bytes": 2458669,
+    "sha256": "3c34c1deb1a9ad6a909687d7525fd454d6903c5e3f397d3e9d90d3c68f5573a3",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_354_5583_1_rp_2025.tif"
+  },
+  "dom1/355_5577.tif": {
+    "bytes": 2427073,
+    "sha256": "d434fe6ef61096da6b88859a878de5520e8ce5a6a6d5753bb81b55ebcdb79cdf",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_355_5577_1_rp_2025.tif"
+  },
+  "dom1/355_5578.tif": {
+    "bytes": 1784990,
+    "sha256": "73129fa13d9a75ee8865d84016c85274d31d61cd400c7c68ecaed4b650978143",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_355_5578_1_rp_2025.tif"
+  },
+  "dom1/355_5579.tif": {
+    "bytes": 2079665,
+    "sha256": "45f4125c157e485a6aa90f3b6314368eed11e1746bca00b78e8957dc01911d10",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_355_5579_1_rp_2025.tif"
+  },
+  "dom1/355_5580.tif": {
+    "bytes": 2172577,
+    "sha256": "0ebeaf323826d7660a0ac603227aa9c1be288299595a60acc58e50e497bf2302",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_355_5580_1_rp_2025.tif"
+  },
+  "dom1/355_5581.tif": {
+    "bytes": 2233141,
+    "sha256": "d66fb270b5145bd30c4821b957cde052cba8b7cb15a63e74e984ff4220c26d49",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_355_5581_1_rp_2025.tif"
+  },
+  "dom1/355_5582.tif": {
+    "bytes": 2536720,
+    "sha256": "53eea829a9bc79d74aa42fab7245266ad649fd2470c78d827547351f0554819c",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_355_5582_1_rp_2025.tif"
+  },
+  "dom1/355_5583.tif": {
+    "bytes": 2516366,
+    "sha256": "c5deec9f5235b3549f621055dd84988fa775fc882d6c5863e58f07e2dcd58ee4",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_355_5583_1_rp_2025.tif"
+  },
+  "dom1/356_5577.tif": {
+    "bytes": 2160400,
+    "sha256": "163a4104136b4266dd6be0ec583fab73b0df1b364d61944386fec8aa6e1a4c96",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_356_5577_1_rp_2025.tif"
+  },
+  "dom1/356_5578.tif": {
+    "bytes": 2019023,
+    "sha256": "19bf9331f7f5a756e04583350dc639f5ff774607c04b77b39019184403d1552f",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_356_5578_1_rp_2025.tif"
+  },
+  "dom1/356_5579.tif": {
+    "bytes": 1906895,
+    "sha256": "ec427c39b647cfd6385fb83752ff5eb3f6062c67d93cbc55f17141a7930ff845",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_356_5579_1_rp_2025.tif"
+  },
+  "dom1/356_5580.tif": {
+    "bytes": 2335424,
+    "sha256": "eefa55f56d45abf26489e9b2555bf9ef7b28eefe6c47b160aa115b047d540208",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_356_5580_1_rp_2025.tif"
+  },
+  "dom1/356_5581.tif": {
+    "bytes": 2398554,
+    "sha256": "1d1150cc0f08c2e51e44e3138a6ea51e68b265e4b73afbbb39269f35739f42bc",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_356_5581_1_rp_2025.tif"
+  },
+  "dom1/356_5582.tif": {
+    "bytes": 2546967,
+    "sha256": "61bb72244a3abb6c14b4a82375f76de2c9de45554b768b83617aa580154ffb8b",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_356_5582_1_rp_2025.tif"
+  },
+  "dom1/356_5583.tif": {
+    "bytes": 2571332,
+    "sha256": "cbebf7e358c4c26c5b5c502cc26a25ee81e053168705411523601f44c900c0b0",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_356_5583_1_rp_2025.tif"
+  },
+  "dom1/357_5577.tif": {
+    "bytes": 2132672,
+    "sha256": "85ea8b115a5573ee4947b9baf49a13dc2a0e168f0e082555da63f863b996356c",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_357_5577_1_rp_2025.tif"
+  },
+  "dom1/357_5578.tif": {
+    "bytes": 1812261,
+    "sha256": "8ef0c7c6f4b6f9ef3876d18ade841023147e350f720fbc7971eab3573d59e917",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_357_5578_1_rp_2025.tif"
+  },
+  "dom1/357_5579.tif": {
+    "bytes": 1640681,
+    "sha256": "df2c9ee163d9c7a1497f4dc4b75e9f526d63db2086b3b2e673ba3a20e92166f9",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_357_5579_1_rp_2025.tif"
+  },
+  "dom1/357_5580.tif": {
+    "bytes": 2209448,
+    "sha256": "11870b226ca0766aef550ff89ba498b34bcdaa53dcffb1ec9977602da05b3b5a",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_357_5580_1_rp_2025.tif"
+  },
+  "dom1/357_5581.tif": {
+    "bytes": 2518475,
+    "sha256": "b3fcdb319793316bd63c2ed6d746ec83c1fba74af9301b691651149f6cbd993d",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_357_5581_1_rp_2025.tif"
+  },
+  "dom1/357_5582.tif": {
+    "bytes": 2538163,
+    "sha256": "e3f1f9fd103804312b041b3122049850e96ea60b2255dbf359abfe9f5ec6e97c",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_357_5582_1_rp_2025.tif"
+  },
+  "dom1/357_5583.tif": {
+    "bytes": 2577306,
+    "sha256": "3389cf5c90ca789432fb4c58399f3429007ed6e075629b2c84edecde49b14a00",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_357_5583_1_rp_2025.tif"
+  },
+  "dom1/358_5577.tif": {
+    "bytes": 1946310,
+    "sha256": "59f950d8ddb179e6fff3214b003018794a157e50674b6727aead9286a78151e6",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_358_5577_1_rp_2025.tif"
+  },
+  "dom1/358_5578.tif": {
+    "bytes": 1651830,
+    "sha256": "98bf4a22694853c256447661c16295f30510efa1b06add96090b16810e6214a9",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_358_5578_1_rp_2025.tif"
+  },
+  "dom1/358_5579.tif": {
+    "bytes": 1462520,
+    "sha256": "5c12623c15e6fb92aa636c5cd9a996853eaea4c19790b75a79dfa01f219cf948",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_358_5579_1_rp_2025.tif"
+  },
+  "dom1/358_5580.tif": {
+    "bytes": 1588917,
+    "sha256": "016b763330927c2e6f2b972f236fbbb361630da49c64593ce22fc69ba521ab28",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_358_5580_1_rp_2025.tif"
+  },
+  "dom1/358_5581.tif": {
+    "bytes": 2052405,
+    "sha256": "fa3215f8f81e45f68b24e099cc285b4bd9977d2f4c35c0eeb807cfe0ffea2948",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_358_5581_1_rp_2025.tif"
+  },
+  "dom1/358_5582.tif": {
+    "bytes": 2548139,
+    "sha256": "9ffaff1156280e15d9430b6effaca38441549e68340b415d1335a12031f52ccc",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_358_5582_1_rp_2025.tif"
+  },
+  "dom1/358_5583.tif": {
+    "bytes": 2593777,
+    "sha256": "a113db31fd94b47d348b74322a66c85e778e4e3ddd3d60a35593f5c9cfb2e5f5",
+    "url": "https://geobasis-rlp.de/data/dom1/current/tif/dom1_32_358_5583_1_rp_2025.tif"
+  },
+  "dop20/352_5578.jp2": {
+    "bytes": 140182102,
+    "sha256": "d1596cec2757c0768e7ac5ac9b77c93f68ae8f056acd211bef542307349313b3",
+    "url": "https://geobasis-rlp.de/data/dop20rgb/current/jp2/dop20rgb_32_352_5578_2_rp_2023.jp2"
+  },
+  "dop20/352_5580.jp2": {
+    "bytes": 141128084,
+    "sha256": "8cae50de4cc345544f82291c0871cfac4aa4ebef68644146e2036c2bd4f68aff",
+    "url": "https://geobasis-rlp.de/data/dop20rgb/current/jp2/dop20rgb_32_352_5580_2_rp_2023.jp2"
+  },
+  "dop20/352_5582.jp2": {
+    "bytes": 136689613,
+    "sha256": "4ff8c5e4f6018a4c150f6c024094ed6a8dbe7f5cc142bf1ff42ab4f33174b751",
+    "url": "https://geobasis-rlp.de/data/dop20rgb/current/jp2/dop20rgb_32_352_5582_2_rp_2023.jp2"
+  },
+  "dop20/354_5578.jp2": {
+    "bytes": 134452350,
+    "sha256": "608e154c09bec21cf6e970223d75e147333fd79a7cc1fb5375338840faab6d83",
+    "url": "https://geobasis-rlp.de/data/dop20rgb/current/jp2/dop20rgb_32_354_5578_2_rp_2023.jp2"
+  },
+  "dop20/354_5580.jp2": {
+    "bytes": 133293628,
+    "sha256": "01a0854c36f033d3f0f6f2b4c95eaab9b786da28ac495f08dee8a492679e7d9a",
+    "url": "https://geobasis-rlp.de/data/dop20rgb/current/jp2/dop20rgb_32_354_5580_2_rp_2023.jp2"
+  },
+  "dop20/354_5582.jp2": {
+    "bytes": 143355448,
+    "sha256": "9e32550babb7208e7d5b11f020e33e449dd35c13f51f4d5cda7112ace9281725",
+    "url": "https://geobasis-rlp.de/data/dop20rgb/current/jp2/dop20rgb_32_354_5582_2_rp_2023.jp2"
+  },
+  "dop20/356_5578.jp2": {
+    "bytes": 127928474,
+    "sha256": "de949856a5f7976da3ea7be3c0396203a15452cf918f2b0c5de0a0f4122d31b4",
+    "url": "https://geobasis-rlp.de/data/dop20rgb/current/jp2/dop20rgb_32_356_5578_2_rp_2023.jp2"
+  },
+  "dop20/356_5580.jp2": {
+    "bytes": 141223683,
+    "sha256": "27c7e838b1c126c2c6e97dbf1a820acac7867b8e5bc3065c1ea4c86bd01c92b2",
+    "url": "https://geobasis-rlp.de/data/dop20rgb/current/jp2/dop20rgb_32_356_5580_2_rp_2023.jp2"
+  },
+  "dop20/356_5582.jp2": {
+    "bytes": 148177834,
+    "sha256": "16d937aafdd869951dd27424eb404b4201aa7e9ed4297aeeef9cc1b9d407e15c",
+    "url": "https://geobasis-rlp.de/data/dop20rgb/current/jp2/dop20rgb_32_356_5582_2_rp_2023.jp2"
+  },
+  "dop20/358_5580.jp2": {
+    "bytes": 132353098,
+    "sha256": "7cf50531a6d75f74025dde797873a2da77fda6de3aa11beb0751837d8d311da9",
+    "url": "https://geobasis-rlp.de/data/dop20rgb/current/jp2/dop20rgb_32_358_5580_2_rp_2023.jp2"
+  },
+  "dop20/358_5582.jp2": {
+    "bytes": 143089336,
+    "sha256": "42da7115736141a1e4291964c494cd0993238c80655262b12185c937399572ef",
+    "url": "https://geobasis-rlp.de/data/dop20rgb/current/jp2/dop20rgb_32_358_5582_2_rp_2023.jp2"
+  },
+  "lod2/352_5578.gml": {
+    "bytes": 6849560,
+    "sha256": "05a02420ec1096ffb384dd3ecd467ed0a94e66f31492cee9249707b243d519f9",
+    "url": "https://geobasis-rlp.de/data/geb3dlo/current/gml/LoD2_32_352_5578_2_RP.gml"
+  },
+  "lod2/352_5580.gml": {
+    "bytes": 456354,
+    "sha256": "a1873c525abcd091580662ff5b52b457ae8cd74a969e2cb4f2b9d9de3fbafa2e",
+    "url": "https://geobasis-rlp.de/data/geb3dlo/current/gml/LoD2_32_352_5580_2_RP.gml"
+  },
+  "lod2/352_5582.gml": {
+    "bytes": 44558648,
+    "sha256": "3b48bd71ce4419b4f13139f41f297936ed4d7f1cb0a13089ccba409533fee3b2",
+    "url": "https://geobasis-rlp.de/data/geb3dlo/current/gml/LoD2_32_352_5582_2_RP.gml"
+  },
+  "lod2/354_5578.gml": {
+    "bytes": 10485418,
+    "sha256": "8744bb10aa5445c740f89ac72173780af820a8531e7bf98b22460ed97d32130e",
+    "url": "https://geobasis-rlp.de/data/geb3dlo/current/gml/LoD2_32_354_5578_2_RP.gml"
+  },
+  "lod2/354_5580.gml": {
+    "bytes": 8150126,
+    "sha256": "059c1676dafe1bf8832efbb2adf8f95a2bb84177304b39b9998f9e7d39682574",
+    "url": "https://geobasis-rlp.de/data/geb3dlo/current/gml/LoD2_32_354_5580_2_RP.gml"
+  },
+  "lod2/354_5582.gml": {
+    "bytes": 6694747,
+    "sha256": "a51bc282494fe3b4d13854a4bf6d646185532ecbeca4d4f69604ca2d99bfc11a",
+    "url": "https://geobasis-rlp.de/data/geb3dlo/current/gml/LoD2_32_354_5582_2_RP.gml"
+  },
+  "lod2/356_5578.gml": {
+    "bytes": 10953152,
+    "sha256": "89faa833672c4b1ae94e027171bf39660239f4fc4cecff3ecd42787a9c6c14ca",
+    "url": "https://geobasis-rlp.de/data/geb3dlo/current/gml/LoD2_32_356_5578_2_RP.gml"
+  },
+  "lod2/356_5580.gml": {
+    "bytes": 2902569,
+    "sha256": "8954ca8597ef34e34918516ec96ca5e729aeff2c48d5085391eddf47196c3a13",
+    "url": "https://geobasis-rlp.de/data/geb3dlo/current/gml/LoD2_32_356_5580_2_RP.gml"
+  },
+  "lod2/356_5582.gml": {
+    "bytes": 1551,
+    "sha256": "b3a549972e3c8382974293b0badd5ef375d8b36ac81c35ddfc27b5fb33998b21",
+    "url": "https://geobasis-rlp.de/data/geb3dlo/current/gml/LoD2_32_356_5582_2_RP.gml"
+  },
+  "lod2/358_5580.gml": {
+    "bytes": 10704612,
+    "sha256": "c86d1fa0b8a383fc8ad61f7a009206cdf14c731365254415d899f9a1d279f581",
+    "url": "https://geobasis-rlp.de/data/geb3dlo/current/gml/LoD2_32_358_5580_2_RP.gml"
+  },
+  "lod2/358_5582.gml": {
+    "bytes": 3646742,
+    "sha256": "8ab2581642d2b4903b570507af507e7fc2b038a8312754bc77a73ad25a30c21d",
+    "url": "https://geobasis-rlp.de/data/geb3dlo/current/gml/LoD2_32_358_5582_2_RP.gml"
+  }
+}

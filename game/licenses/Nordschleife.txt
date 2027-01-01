@@ -1,0 +1,45 @@
+ROTKAMM   /   NORDSCHLEIFE
+Datenstand des Downloads vom 30.12.2026
+
+Verlauf, Abschnittsnamen und Straßenbreiten
+
+© OpenStreetMap-Mitwirkende, ODbL 1.0
+https://www.openstreetmap.org/copyright
+https://www.openstreetmap.org/relation/38566
+https://opendatacommons.org/licenses/odbl/1-0/
+
+Der verwendete Streckenauszug beruht auf der Relation 38566. Er wurde über
+die Overpass API abgerufen, aufbereitet, geglättet und in ein örtliches
+Koordinatensystem überführt. Die bearbeiteten OpenStreetMap-Daten stehen
+weiterhin unter der Open Database License 1.0. Der Auszug liegt als
+build/eifel/route.json in Rotkamm-Projekt.zip vor. Die Ableitung beschreiben
+build/eifel/base.py und survey.py. Die erzeugten Streckenpunkte und
+Abschnittsnamen sind unter game/assets/eifel/course.dat und sectors.dat
+enthalten. Diese Daten stehen für den Bezug zusammen mit dem Spiel zur
+Verfügung.
+
+Gelände, Oberflächen, Orthofotos und Gebäude
+
+©GeoBasis-DE / LVermGeoRP 2026, dl-de/by-2-0, www.lvermgeo.rlp.de [Daten bearbeitet]
+Landesamt für Vermessung und Geobasisinformation Rheinland-Pfalz
+Datenlizenz Deutschland – Namensnennung – Version 2.0
+https://www.govdata.de/dl-de/by-2-0
+https://geoshop.rlp.de/dl-de_by-2-0.html
+https://lvermgeo.rlp.de/geodaten-geoshop/open-data
+
+DGM1   Digitales Geländemodell       https://geoshop.rlp.de/opendata-dgm1.html
+DOM1   Digitales Oberflächenmodell   https://geoshop.rlp.de/opendata-dom1.html
+DOP20  Digitale Orthofotos           https://geoshop.rlp.de/opendata-dop20.html
+LoD2   3D-Gebäudemodell             https://geoshop.rlp.de/opendata-geb3dlo.html
+
+Höhenraster, Gebäude und Abstände sind zugeschnitten, umgerechnet und für
+die Echtzeitdarstellung vereinfacht. Die Vegetation ist aus Oberflächenhöhe
+und Bodenbedeckung abgeleitet. Die Fotos dienen der Analyse von Fahrbahn,
+Randsteinen und Flächen. Das Spiel verwendet eigene Texturen. Fassaden,
+Streckenausstattung, Schilder, Tribüne und Motorsportdetails sind gestaltet.
+Breite, Querneigung, Leitplanken und Übergänge wurden angepasst.
+
+Die Spielstrecke ist eine freie, spielbare Annäherung an die 20,832 km lange
+Nordschleife mit Start und Ziel an T13. Sie ist kein offizielles Produkt
+und kein millimetergenauer Streckenscan.
+
