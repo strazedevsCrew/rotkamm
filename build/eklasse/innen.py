@@ -11,7 +11,7 @@ def P(u,v,y):
 def mats():
     material('E Leder','17181a',0,.52,norm='leder',ns=.55);material('E Leder glatt','141517',0,.44,norm='leder',ns=.25);material('E Mikrofaser','1a1a1c',0,.93,norm='mikrofaser',ns=.7)
     material('E Himmel','1b1c1e',0,.95,norm='himmel',ns=.6);material('E Teppich','0d0d0f',0,1.,norm='mikrofaser',ns=1.);material('E Innenkunststoff','121315',0,.66)
-    material('E Piano','060607',0,.06,coat=1.);material('E Silber','b9bdc2',1.,.28);material('E Naht','a80f1b',0,.6);material('E Rotleder','a3101c',0,.48,norm='leder',ns=.4);material('E Gurt','c8231f',0,.7)
+    material('E Piano','060607',0,.06,coat=1.);material('E Silber','b9bdc2',1.,.28);material('E Naht','a80f1b',0,.6);material('E Rotleder','a3101c',0,.48,norm='leder',ns=.4);material('E Gurt','141517',0,.8)
     material('E Symbol','dfe3e8',0,.5,glow=.55);material('E Glut','ff6a14',0,.4,glow=1.6);material('E Anzeige','000000',0,.3);material('E Pedal','c9ccd0',1.,.3);material('E Naht schwarz','060607',0,.7);material('E Naht hell','4a4c50',0,.7);material('E Wippe','5d6166',.85,.45);material('E Warnrot','d4202a',0,.4,glow=.8);material('E Blau','1a63d8',0,.4,glow=.5)
 def rbox(c,d,r,m,rot=(0,0,0),name='Rund',seg=6,pw=None):
     """Plate with rounded corners in x/z, thickness along y."""
@@ -225,7 +225,7 @@ def sq(t,e):return abs(t)**e*(1 if t>0 else -1)
 def seat(cx,y0,z0,front=True):
     """Seat with integral bolsters, microfibre centre, red accents. y0: hip line, z0: top of cushion."""
     group('Cockpit');n=40
-    w=lambda t:interp([(0,.215),(.15,.245),(.45,.262),(.70,.250),(.88,.205),(1,.150)],t);H=.60;lean=.40
+    w=lambda t:interp([(0,.215),(.15,.245),(.45,.262),(.70,.250),(.88,.205),(1,.150)],t);H=.66;lean=.38
     def back(t,a):
         W=w(t);c,s=cos(a),sin(a);x=W*sq(c,.62);f=abs(x)/W;e=min(1,t/.06)**.5*min(1,(1-t)/.05)**.5;bol=.060*fl.step(.58,.90,f)*interp([(0,.4),(.25,1),(.6,.9),(.85,.25),(1,0)],t);y=(.052*sq(s,.5)*e+bol*s) if s>0 else .075*sq(s,.45)*e;h=t*H;lum=.018*sin(pi*min(1,t*1.6));return Vector((cx+x,y0-.055-h*lean+.10*t*t*0+y+lum*(s>0),z0-.02+h))
     T=np.linspace(0,1,23);cushion([[back(t,2*pi*i/n) for i in range(n)] for t in T],'E Leder',True)
@@ -248,7 +248,7 @@ def seat(cx,y0,z0,front=True):
     stitch([p+Vector((0,0,.0008)) for p in [R[i][0] for i in range(14)]+R[-1][1:-1]+[R[i][-1] for i in range(13,-1,-1)]])
     for t in (.42,.58,.74):loop=[bs(t+d,f,.0072) for f,d in [(x,.010) for x in np.linspace(-.36,.36,9)]+[(x,-.010) for x in np.linspace(.36,-.36,9)]];stitch(loop+[loop[0]])
     headrest(cx,y0-.055-H*lean-.020,z0+H+.085,lean)
-    box((cx,y0+.14,z0-.17),(.40,.44,.10),'E Innenkunststoff',.02)
+    box((cx,y0+.14,z0-.145),(.40,.44,.10),'E Innenkunststoff',.02)
 def headrest(cx,y,z,lean=.3,w=.135,h=.098,posts=True):
     n=28;rows=[]
     for t in np.linspace(-1,1,13):
@@ -291,7 +291,7 @@ def cell():
         beam(M@Vector((0,.01,h*.3)),M@Vector((0,.16,h*.3+.20)),.011,'E Innenkunststoff',8)
     pedal((-.335,.665,.475),.105,.062,math.radians(-34),7,4);pedal((-.190,.66,.425),.052,.165,math.radians(-36),3,9);box((-.565,.70,.43),(.09,.015,.24),'E Pedal',.004,(math.radians(-38),0,0))
     for s in (-1,1):
-        box((s*.155,-.22,.62),(.018,.03,.10),'E Innenkunststoff',.005,(.25,0,0));box((s*.155,-.205,.675),(.020,.028,.030),'E Gurt',.005,(.25,0,0))
+        box((s*.155,-.22,.53),(.018,.03,.10),'E Innenkunststoff',.005,(.25,0,0));box((s*.155,-.205,.585),(.020,.028,.030),'E Gurt',.005,(.25,0,0))
         rows=[[(s*(.700+.045*min(1,t*2.4)-.015*t),-.345-.012*t+d,1.215-.60*t) for d in (-.024,0,.024)] for t in np.linspace(0,1,8)];grid('Gurt vorn',rows,'E Gurt',True,False,flip=s>0);box((s*.705,-.345,1.220),(.025,.070,.045),'E Innenkunststoff',.008,(0,-s*.5,0));box((s*.733,-.350,.98),(.014,.062,.018),'E Innenkunststoff',.004);box((s*.731,-.350,.95),(.005,.022,.035),'E Chrom',.002)
 def mirror_inside():
     group('Cockpit');c=Vector((0,.135,1.322));r=math.radians(6);rbox(c,(.252,.020,.070),.016,'E Piano',(r,0,0));box((0,.165,1.335),(.05,.06,.035),'E Innenkunststoff',.010);box((0,.185,1.338),(.20,.10,.030),'E Innenkunststoff',.010,(math.radians(-27),0,0))
@@ -357,5 +357,5 @@ def build(skins,lite=False):
     global LITE
     LITE=lite;mats();material('E Leder gelocht','121315',0,.5,norm='leder',ns=.8)
     dash();displays();column();console();wheel('Cockpit' if lite else 'Lenkrad');doors();cell();mirror_inside()
-    for x in (-.381,.381):seat(x,-.19,.60)
+    for x in (-.381,.381):seat(x,-.19,.495)
     rear();keep_inside();lining(skins)

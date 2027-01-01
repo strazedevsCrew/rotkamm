@@ -8,11 +8,11 @@ def mats():
     material('Lack','0c0d10',.5,.2,coat=1.,norm='paint',ns=.136);material('Optik','dfe8ee',0,.05);material('LED','eef4ff',0,.3,glow=1.);material('Ruecklicht','ff2015',0,.3,glow=1.2);material('Bremslicht','ff1a10',0,.3,glow=.4)
     material('E Chrom','d9dcdf',1.,.11);material('E Schwarzglanz','07080a',0,.07,coat=.6);material('E Kunststoff','15171a',0,.62);material('E Dunkel','050607',0,.8);material('E Radhaus','040404',1.,1.)
     material('E Gitter','0a0b0d',.3,.32);material('E Glas','20262b',0,.04);material('E Linse','dfe6ee',.35,.18,glow=.28);material('E Lampengrund','08090b',.7,.2)
-    material('E Rubin','8a0c10',0,.06);material('E Rubingrund','4a070a',.3,.35);material('E Diffusor','34373b',.25,.42)
-    material('E Felge','c9ccd0',1.,.24);material('E Felge dunkel','2a2c30',.8,.4);material('E Gummi','101112',0,.82);material('E Flanke','17181a',0,.7);material('Bremsscheibe','8d8f92',1.,.33)
-    material('E Sattel','3a3d41',.5,.45);material('E Spiegel','aeb9c4',1.,.03);material('E Stern','e4e7ea',.75,.30);material('E Schrift','1a1b1d',0,.5);material('E Blinker','ff8a1e',0,.3)
-    for n in ('Optik','E Rubin','E Glas'):
-        m=materials[n];m.node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value=dict(Optik=.16).get(n,.62 if n=='E Rubin' else .45);m.surface_render_method='BLENDED'
+    material('E Rubin','6e070c',0,.04);material('E Klarglas','8a3038',0,.03);material('E Reflektor','4c0d12',.8,.30);material('Lichthof','ff2a18',0,.5,glow=.5);material('E Rubingrund','48070b',.55,.30);material('E Diffusor','34373b',.25,.42)
+    material('E Felge','c9ccd0',1.,.24);material('E Felge dunkel','2a2c30',.8,.4);material('E Gummi','0a0a0b',0,.94);material('E Flanke','0d0d0e',0,.86);material('Bremsscheibe','8d8f92',1.,.33)
+    material('E Sattel','3a3d41',.5,.45);material('E Spiegel','aeb9c4',1.,.03);material('E Stern','e4e7ea',.75,.30);material('E Schrift','1a1b1d',0,.5);material('E Blinker','ff8a1e',0,.3);material('E Kennzeichen','e9eaec',0,.4);material('E Europa','0b3a94',0,.4);material('E Sterne','f4c81c',0,.4)
+    for n in ('Optik','E Rubin','E Glas','E Klarglas','Lichthof'):
+        m=materials[n];m.node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value={'Optik':.16,'E Rubin':.58,'E Klarglas':.22,'Lichthof':.25}.get(n,.45);m.surface_render_method='BLENDED'
 def emit(node,mat,V,N,F,mirror=False):
     """One mesh with its own normals."""
     V=np.array(V);N=np.array(N);F=np.array(F)
@@ -85,7 +85,7 @@ def far():
         if n.startswith('Sattel') or n in ('Innenraum','Wischer','Boden'):bpy.data.objects.remove(o,do_unlink=True);continue
         if o.data.shape_keys:o.shape_key_clear()
         for i,m in enumerate(o.data.materials):
-            k=m.name;k='Fernverglasung' if k=='E Glas' else 'Ruecklicht' if k in ('E Rubin','E Rubingrund') else k if k in ('Lack','LED','Bremslicht','Ruecklicht','E Chrom','E Felge','E Gummi') else 'Eloxal'
+            k=m.name;k='Fernverglasung' if k=='E Glas' else 'Ruecklicht' if k in ('E Rubin','E Rubingrund','Lichthof') else 'E Chrom' if k in ('E Reflektor','E Klarglas') else k if k in ('Lack','LED','Bremslicht','Ruecklicht','E Chrom','E Felge','E Gummi') else 'Eloxal'
             if m.name in ('Optik',):k='E Chrom'
             o.data.materials[i]=materials[k]
         if n.startswith('Rad') and len(n)==5:wheels.append(o)

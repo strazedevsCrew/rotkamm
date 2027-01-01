@@ -21,6 +21,33 @@ func ok(value,msg):
 	if !value:
 		failures.append(msg)
 		print("FAIL ",msg)
+func menu_button(u):
+	# The button of the main menu leads from the search to the restart.
+	g.screen="race"
+	u.automatic=false
+	u.attempt=0
+	u.phase=u.OFF
+	put(game_folder.path_join("Rotkamm.exe"),"old program")
+	offer("v4.6.0",{"Rotkamm/Rotkamm.exe":"button program"})
+	ok("update" in g.hud.available(),"button within reach of keyboard and gamepad")
+	g.action("update")
+	ok(await wait_for(u,[u.OFFER]),"button looks for a version")
+	g.action("update")
+	ok(await wait_for(u,[u.READY]),"button loads it")
+	g.action("update")
+	ok(!g.started and read("Rotkamm.exe")=="button program","button installs it")
+	g.started=true
+	u.phase=u.OFF
+	offer("v1.0.0",{"Rotkamm/Rotkamm.exe":"x"})
+	g.action("update")
+	ok(await wait_for(u,[u.CURRENT]),"nothing newer")
+	status=404
+	g.action("update")
+	await wait_for(u,[u.OFF])
+	ok(u.problem!="","silent server is named")
+	status=200
+	g.action("update")
+	ok(await wait_for(u,[u.CURRENT]) and u.problem=="","message goes away")
 func _initialize():call_deferred("begin")
 func _process(_d):
 	while server.is_connection_available():clients.append([server.take_connection(),""])
@@ -256,6 +283,7 @@ func begin():
 	next.free()
 	g.started=true
 	await parts(u)
+	await menu_button(u)
 	server.stop()
 	print("UPDATE TESTS ",checks," FAILURES ",failures)
 	await g.exit_game()

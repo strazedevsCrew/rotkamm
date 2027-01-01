@@ -573,6 +573,9 @@ func action(key:String,inc:int=1):
 		camera.preset=ChaseCam.COCKPIT
 		start_grid()
 		return
+	if key=="update" and screen=="race":
+		if updater.press():install_update()
+		return
 	if key=="online" and screen=="race":
 		net.show(self)
 		return
@@ -747,6 +750,7 @@ func _input(e):
 		if code==KEY_I and screen in ["race","cabin"]:action("cabin")
 		elif code in [KEY_0,KEY_KP_0] and screen=="cabin":action("seat_center")
 		elif code==KEY_F4 and screen=="race":action("online")
+		elif code==KEY_U and screen=="race":action("update")
 		elif code==KEY_B and screen in ["race","drive"]:action("pit")
 		elif code==KEY_F11:action("fullscreen")
 		elif code==KEY_M:action("volume_toggle")

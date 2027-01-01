@@ -4,6 +4,7 @@ uniform sampler2D cracks:repeat_disable,filter_linear_mipmap;
 uniform int pane=0;
 uniform vec2 damage=vec2(0.);
 uniform float water=0.;
+uniform float smoke=0.; // neutral dark tint of the road car
 varying vec3 local_pos;
 void vertex(){local_pos=VERTEX;}
 void fragment(){
@@ -23,8 +24,9 @@ void fragment(){
 	float star=1.-smoothstep(.05,.42,length(st-.5));
 	float shatter=crack*1.1+smoothstep(.6,1.,dent)*.10*star;
 	float a=clamp(.318+edge*.567+(pane==0?.015:.133)+shatter*.81+water*.074,.0,.978);
-	ALBEDO=mix(vec3(.029,.061,.084),vec3(.71,.828,.93),clamp(shatter,.0,1.));
-	METALLIC=.355;
+	a=min(a+smoke*(1.-a),.985);
+	ALBEDO=mix(mix(vec3(.029,.061,.084),vec3(.010,.012,.014),step(.01,smoke)),vec3(.71,.828,.93),clamp(shatter,.0,1.));
+	METALLIC=mix(.355,.12,step(.01,smoke));
 	SPECULAR=.753;
 	ROUGHNESS=.068+shatter*.323+water*.051;
 	CLEARCOAT=.76;

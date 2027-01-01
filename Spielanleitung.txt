@@ -1,4 +1,4 @@
-ROTKAMM  4.7.0
+ROTKAMM  4.7.1
 Nürburgring Nordschleife  ·  Silbersee
 
 DEINE ERSTE FAHRT
@@ -28,10 +28,12 @@ MIT FREUNDEN ONLINE FAHREN
 Benutzt alle dieselbe Version. Das Spiel sucht beim Start nach einer neueren
 und lädt im Hintergrund nur die geänderten Teile. Es prüft sie und baut sie
 beim Beenden ein. Bricht die Verbindung ab, versucht es das Spiel von
-selbst noch einmal. Unter F4 kannst du mit „Neu starten“ sofort wechseln.
+selbst noch einmal. Oben rechts im Hauptmenü ist der Update-Knopf, Taste U.
+Er sucht nach einer neuen Version, lädt sie und startet das Spiel damit neu.
+Du musst das Spiel nie wieder neu herunterladen.
 Einstellungen und Bestzeiten bleiben erhalten. Der Spielordner muss dafür
 beschreibbar sein. Unter F2 schaltest du „Updates automatisch laden“ ab.
-Dann fragt das Spiel unter F4, bevor es etwas lädt.
+Dann wartet das Spiel auf den Update-Knopf, bevor es etwas lädt.
 Wählt eure Autos und Lackierungen vor dem Betreten des Raums.
 
 1. Wähle als Gastgeber im Hauptmenü Strecke, Wetter und 1, 3 oder 5 Runden.
@@ -116,7 +118,7 @@ früher vor der Einfahrt.
 Der Assistent bremst ab und lenkt zum Stellplatz. Das Team hebt den
 Wagen an und wechselt alle vier Räder leicht zeitversetzt. Der Stopp
 dauert 8,6 Sekunden. Vor deinem Auto zeigt eine Person das Stoppschild.
-Sobald alle fertig sind, hebt sie es an und dreht es auf Grün. Die Rennzeit läuft weiter. Bei der Freigabe kehrt
+Sobald alle fertig sind, hebt sie es an und dreht es auf Grün. Die Rennzeit läuft weiter. In der Gasse hält dein Wagen von selbst Abstand zum Vordermann. Bei der Freigabe kehrt
 die gewählte Kamera zurück. Gib wieder Gas. F repariert Unfallschäden,
 R richtet dein Auto aus. Beides erhält den bisherigen Reifenverschleiß.
 

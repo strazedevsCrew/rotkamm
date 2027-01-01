@@ -5,7 +5,7 @@ import flaeche as fl,kontur as ko
 from kontur import Line
 T=['karosse','haube','tuer_v','tuer_h','deckel','stoss_v','stoss_h','spalt','weg','boden','chrom','saeule','glas_v','glas_h','glas_q','scheibe','scheibenrand','heckscheibe','heckrand','wasserkasten','lampe','ruecklicht','panel','rahmen','grill','einlass','lippe','gitter','luft','fang','leiste','blende_h','schuerze','rohr','stab','schlitz','reflex','schweller','tankdeckel']
 I={n:i for i,n in enumerate(T)}
-GAP=.0017
+GAP=.0023;WIDE=dict(deckel=.0029,haube=.0026)
 def build(h=.021,log=print):
     t0=time.time();s=fl.base(h)
     def nm():
@@ -25,10 +25,10 @@ def build(h=.021,log=print):
         g=Line(view,pts,hard,grow)
         if clip:g=lambda q,g=g:np.maximum(g(q),clip(q))
         ar=area(view,*frm,extra=extra);m=s.cut(g,ar,size);s.tag[m]=I[name]
-        if gap:lines.append((g,view,extra,(name,)+tuple(frm)+tuple(through)))
+        if gap:lines.append((g,view,extra,(name,)+tuple(frm)+tuple(through),WIDE.get(name,GAP)))
         return g
     # openings that are not part of the skin
-    m=s.cut(lambda q:q[:,2]-fl.BELLY(q[:,1])-.016,area('X'),None);s.tag[m]=I['boden']
+    m=s.cut(lambda q:q[:,2]-fl.BELLY(q[:,1])-.016-.012*fl.step(1.88,2.12,q[:,1]),area('X'),None);s.tag[m]=I['boden']
     wide=lambda c,n:(c[:,0]<-.55)
     for p in (ko.ARCH_F,ko.ARCH_R):region('weg','X',p,hard=(0,len(p)-1),extra=wide) if 0 else arch(s,p,I,wide)
     # glasshouse
@@ -48,31 +48,40 @@ def build(h=.021,log=print):
     def view_cut(name,view,pts,frm,ex,**k):
         pts,hd=ko.mirror(view,pts,k.get('hard',()));g=Line(view,pts,hd,k.get('grow',0));ar=area('X',*frm,extra=ex);m=s.cut(g,ar,.016);s.tag[m]=I[name];return g
     body=('karosse','tuer_v')
-    # the windscreen ends at the cowl, a curve across the car
-    scr=view_cut('scheibenrand','F',ko.SCREEN[:-2]+[(512,190),(300,190)],body,fw,hard=(0,9,10))
-    foot=lambda q:.835-.20*q[:,0]**2-q[:,1]
+    # The windscreen: its sides are one even curve in plan, so they look straight from every angle.
+    # It ends where the glass meets the cowl and never runs on over the bonnet.
+    h=ko.hit('F',[(471,93.5),(478,108),(483.5,119.5),(490,133.6),(496,148.8),(502,165)],fl.body);sides=np.polyfit(h[:,1],np.abs(h[:,0]),2);log('windscreen sides',sides.round(4),np.polyval(sides,[.2,.4,.6,.78]).round(3))
+    top_=Line('F',[(300,84),(400,85),(440,87),(464,89.5),(480,92),(560,98),(560,230),(300,230)],tuple(range(8)))
+    beside=lambda q:np.abs(q[:,0])-np.polyval(sides,q[:,1]);foot=lambda q:.780-.045*q[:,0]**2-q[:,1]
+    m=s.cut(lambda q:fl.smax(top_(q),beside(q),.02),area('X',*body,extra=fw),.016);s.tag[m]=I['scheibenrand']
     m=s.cut(foot,area('X','scheibenrand'),.016);s.tag[m]=I['karosse']
-    g=lambda q:np.maximum(scr(q),-foot(q)-.034)+.020+.02*fl.step(.20,.10,q[:,1])*fl.step(.2,.1,np.abs(q[:,0]))
+    g=lambda q:fl.smax(fl.smax(top_(q)+.030,beside(q)+.024,.07),.024-foot(q),.07)
     m=s.cut(g,area('X','scheibenrand'),.016);s.tag[m]=I['scheibe']
+    region('scheibenrand','F',[(295,70),(362,70),(362,98),(353,108),(304,108),(295,98)],frm=('scheibe',),hard=(0,1),size=.012)   # cover of cameras and sensors
     bk=lambda c,n:(c[:,1]<-1.2)&(c[:,2]>1.02)&(n[:,2]>.2)
     b=view_cut('heckrand','R',ko.BACK,('karosse',),bk,hard=(0,6,9));m=s.cut(lambda q:b(q)+.024,area('X','heckrand'),.016);s.tag[m]=I['heckscheibe']
     # bonnet, cowl
     line=ko.hood(fl.body);region('haube','T',line,frm=('karosse',),hard=(0,len(line)-1),extra=lambda c,n:(c[:,1]>.7)&(c[:,2]>.7),gap=True)
     cow=lambda c,n:(c[:,1]>.6)&(c[:,1]<1.02)&(n[:,2]>.5)&(c[:,2]>.93)
     region('wasserkasten','T',[(.1,1.30),(-.735,1.30),(-.735,.90),(-.725,.85),(-.700,.80),(-.680,.74),(-.3,.77),(.1,.79)],frm=('karosse',),hard=(0,1,2,3,4,5,7),extra=lambda c,n:(c[:,1]>.5)&(c[:,1]<1.3)&(c[:,2]>.9))
+    # black up to the lower corners of the windscreen
+    # edges of the mesh along the folds keep them crisp
+    for fold in (fl.FOLD_I,fl.FOLD_O):
+        for d in (0,.007,-.007,.017,-.017):s.cut(lambda q,d=d:q[:,0]+fold(q[:,1])+d,area('X','haube',extra=lambda c,n:c[:,1]<2.14),.016)
     # lamps
     region('lampe','F',ko.LAMP,frm=('karosse',),hard=(0,3),size=.013,gap=True,extra=lambda c,n:c[:,1]>1.72)
     region('ruecklicht','D',ko.TAIL_D,frm=('karosse',),hard=(0,len(ko.TAIL_D)-1),size=.013,gap=True)
     low_r=lambda c,n:c[:,1]<-2.15
     region('leiste','R',ko.BAR,frm=('karosse','ruecklicht'),hard=(0,1,2,3,4),size=.009,clip=lambda q:q[:,1]+2.33)
-    s.cut(lambda q:-(q[:,0]+.205),area('X','ruecklicht'),.008);m=s.inside(lambda q:-(q[:,0]+.205),area('X','ruecklicht'));s.tag[m]=I['blende_h']
-    region('deckel','R',ko.TRUNK,frm=('karosse',),hard=(0,3,16),extra=lambda c,n:c[:,2]>.55,gap=True,through=('ruecklicht','leiste'))
+    tip=lambda q:-(q[:,0]+.235+1.3*(q[:,2]-.89));s.cut(tip,area('X','ruecklicht'),.008);m=s.inside(tip,area('X','ruecklicht'));s.tag[m]=I['blende_h']
+    region('deckel','R',ko.TRUNK,frm=('karosse',),hard=(0,3,17),extra=lambda c,n:c[:,2]>.55,gap=True,through=('ruecklicht','leiste'))
     # front end
     region('panel','F',ko.PANEL,frm=('karosse',),hard=(0,1,2,10),size=.013)
     region('rahmen','F',ko.GRILLE_OUT,frm=('panel',),hard=(0,17),size=.010)
     region('grill','F',ko.GRILLE_IN,frm=('rahmen',),hard=(0,15),size=.010)
     region('einlass','F',ko.INTAKE,frm=('karosse',),hard=(0,5,10),size=.013)
     region('lippe','F',ko.LIP,frm=('karosse','einlass'),hard=(0,5,9),size=.009)
+    region('boden','F',ko.UNDER,frm=('karosse',),hard=(0,6,7,8),size=.010,extra=lambda c,n:c[:,2]<.34)
     region('luft','F',ko.SCOOP,frm=('karosse',),hard=(0,),size=.007)
     region('fang','F',ko.FANG,frm=('luft',),hard=(0,),size=.008)
     region('gitter','F',ko.VENT,frm=('luft','fang'),size=.010)
@@ -89,11 +98,18 @@ def build(h=.021,log=print):
     region('stab','R',ko.BLADE,frm=('schlitz','rohr','schuerze'),extra=rear,hard=(0,1,2,3,4),size=.009)
     region('reflex','R',ko.REFLEX,frm=('stoss_h',),hard=(3,),size=.010)
     region('schweller','S',ko.STRIP,frm=('karosse',),hard=(0,6),size=.013)
+    # the mesh follows the edge of the rear bumper and the fold in the doors, so both stay crisp
+    for d in (0,.006,-.006,.014,-.014):
+        s.cut(lambda q,d=d:q[:,2]-fl.crest(q[:,0])+d,area('X','stoss_h',extra=lambda c,n:c[:,1]<-1.84),.016)
+    # the joint between roof panel and side frame, from corner to corner of the two screens
+    a=ko.hit('F',[(467,91)],fl.body)[0];b=ko.hit('R',[(209,120)],fl.body)[0];ja,jb=a[1]-.01,b[1]+.01
+    seam=fl.Curve([(a[1],-abs(a[0])),(a[1]-.25,-abs(a[0])-.012),((a[1]+b[1])/2,-(abs(a[0])+abs(b[0]))/2-.022),(b[1]+.3,-abs(b[0])-.014),(b[1],-abs(b[0]))],1e-5)
+    log('joint',a.round(3),b.round(3));lines.append((lambda q:q[:,0]-seam(q[:,1]),'X',lambda c,n:(c[:,1]<ja)&(c[:,1]>jb)&(c[:,2]>1.2)&(np.abs(c[:,0]-seam(c[:,1]))<.05),('karosse','tuer_v','tuer_h'),.0026))
     # shut lines, cut last so that they run through everything
-    for g,view,ex,names in lines:
+    for g,view,ex,names,gap in lines:
         ar=area(view,*names,extra=ex)
-        for d in (GAP,-GAP):s.cut(lambda q,d=d:g(q)+d,ar)
-        m=s.inside(lambda q:np.abs(g(q))-GAP,ar);s.tag[m]=I['spalt']
+        for d in (gap,-gap):s.cut(lambda q,d=d:g(q)+d,ar)
+        m=s.inside(lambda q:np.abs(g(q))-gap,ar);s.tag[m]=I['spalt']
     log('skin %.1f s, %d triangles'%(time.time()-t0,len(s.F)));return s
 def arch(s,p,I,wide):
     g=Line('S',p,(0,len(p)-1));ar=lambda k:(k.mid()[:,0]<-.55);m=s.cut(g,ar,.016);s.tag[m]=I['weg']

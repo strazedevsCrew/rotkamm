@@ -506,6 +506,7 @@ func step_car(p:Driver,dt:float,drive:Vector3,hand:bool):
 		p.pit.request_entry(p,course.length_m,laps_to_win)
 		if p.pit.in_lane():
 			var served=p.pit.stops
+			p.pit.queue(p,drivers,course.length_m)
 			p.pit.run(p,dynamics,dt,drive if p==player else Vector3(.91,.0,.0))
 			if p==player and p.pit.stops>served:events.append(["tyres"])
 			return

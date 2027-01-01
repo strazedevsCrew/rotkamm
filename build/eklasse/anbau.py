@@ -61,14 +61,43 @@ def grille():
             for k in range(3):vs+=[q(2*pi*k/3,.0052),q(2*pi*k/3+pi/3,.0015)]
             for k in range(3):fs+=[(o,o+2+2*k,o+1+2*k),(o,o+1+2*k,o+1+(2*k-1)%6)]
     geo('Eckgitter',vs,fs,'E Kunststoff')
-def louvres():
+def sq(t,e):return abs(t)**e*(1 if t>0 else -1)
+def headlamps():
+    """Two lit lenses in round housings and a small unlit one between them, all behind the clear cover."""
     for sx in (-1,1):
-        group('LichtV'+('L' if sx<0 else 'R'))
-        for k,u in enumerate([554.6,558.3,562,565.7,569.4,528,531.6,535.2,538.8,542.4,546,510.5,513.5,516.5,519.5]):
-            v0,v1=(265.5,287-.2*abs(u-562)) if u>550 else (270.5,np.interp(u,[524,533,541,549],[299,296,289,287])) if u>522 else (282,np.interp(u,[510,520],[309,306]))
-            P=ko.hit('F',[(u,v0+.8),(u,v1-.8)],fl.body);q=[]
-            for p in P:n=fl.grad(fl.body,p[None])[0];p=p+np.array([.20,-1,-.05])/1.021*(.020 if u>522 else .030);q.append(Vector((abs(p[0])*sx,p[1]+S,p[2])))
-            rod(q[0],q[1],(.0006,.0015),'E Stern' if u>522 else 'E Gitter')
+        group('LichtV'+('L' if sx<0 else 'R'));inn=Vector((-sx*.20,-1,-.05)).normalized()
+        def on(u,v,deep):
+            p,_=at('F',u,v);return Vector((abs(p.x)*sx,p.y,p.z))+inn*deep
+        for u,v,w,h,deep,lit in ((560.6,272.6,.0285,.0255,.050,True),(516.5,287.6,.0250,.0205,.046,True),(537.5,281.5,.0105,.0105,.046,False)):
+            c=on(u,v,deep);n=Vector((sx*.10,1,0)).normalized();r=Vector((0,0,1)).cross(n).normalized();t=n.cross(r);N=36
+            loop=lambda k,z,e=.52:[c+r*(w*k*sq(cos(a),e))+t*(h*k*sq(sin(a),e))+n*z for a in [2*pi*j/N for j in range(N)]]
+            grid('Gehaeuse',[loop(1.36,-.050),loop(1.36,.002),loop(1.31,.006),loop(1.24,.003),loop(1.20,-.006)],'E Schwarzglanz',True,True)
+            grid('Linsenring',[loop(1.20,-.006),loop(1.16,.001),loop(1.10,.001),loop(1.05,-.006)],'E Chrom',True,True)
+            dome=[loop(1.05,-.006),loop(.96,.000),loop(.80,.005),loop(.5,.009),loop(.2,.0105),loop(.01,.0108)]
+            if lit:grid('Linsenrand',dome[:2],'E Linse',True,True);grid('Linse',dome[1:],'LED',True,True)
+            else:grid('Linse',dome,'E Schwarzglanz',True,True)
+        # fine ribs above the two light bows and at the inner wall
+        for (u0,v0),(u1,v1),m in (((506,302.5),(541,293.8),12),((551,284.2),(579,282.2),9)):
+            for i in range(m):
+                f=(i+.5)/m;u=u0+(u1-u0)*f;v=v0+(v1-v0)*f;rod(on(u,v-3.2,.040),on(u+.5,v+1.2,.034),(.0009,.004),'E Stern')
+        for i in range(6):
+            u=499.5+i*1.7;rod(on(u,283.5+i*.1,.040),on(u+2.6,298+i*.9,.040),(.0008,.005),'E Stern')
+def plates():
+    """Number plates of an invented district, 52 by 11 centimetres."""
+    def plate(view,u0,u1,v,w,h,out,gr):
+        group(gr);p=[at(view,u,v)[0] for u in (u0,(u0+u1)/2,u1)];n=at(view,(u0+u1)/2,v)[1];n.x=0;n.z*=.6;n.normalize();c=Vector((0,(max if n.y>0 else min)(q.y for q in p),p[1].z))+n*out;deep=.010 if n.y>0 else .034
+        r,t,n=frame(n);at_=lambda x,z,o:c+r*x+t*z+n*o;quad=lambda x0,x1,z:[at_(x0,-z,0),at_(x1,-z,0),at_(x1,z,0),at_(x0,z,0)]
+        solid('Halter',[q-n*.008 for q in quad(-w/2-.008,w/2+.008,h/2+.008)],n*.010,'E Kunststoff',.003,2) if deep<.02 else solid('Halter',[q-n*deep for q in quad(-w/2-.004,w/2+.004,h/2+.004)],n*(deep+.002),'E Kunststoff',.002,2);solid('Rand',quad(-w/2,w/2,h/2),n*.0036,'E Schrift',.002,2)
+        solid('Kennzeichen',quad(-w/2+.003,w/2-.003,h/2-.003),n*.0042,'E Kennzeichen',.0008,1);solid('Band',quad(-w/2+.003,-w/2+.043,h/2-.003),n*.0045,'E Europa',.0006,1)
+        ax=(r,t,n);caption('D',at_(-w/2+.023,-.030,.0048),.034,'E Kennzeichen',ax,1.,2)
+        for j in range(12):
+            a=2*pi*j/12;disc(at_(-w/2+.023+.0125*sin(a),.018+.0125*cos(a),.0049),n,.0019,'E Sterne',6)
+        caption('RK  E 450',at_(.022,-.001,.0045),.108,'E Schrift',ax,1.12,3)
+    plate('F',246,411,393,.52,.11,.001,'SchuerzeV');plate('R',272,436,277,.52,.11,.000,'Heckklappe')
+    # lights above the number plate, and the sensors in the rear bumper
+    for u in (311,397):c,n=at('R',u,246.5);beam(c+Vector((-.024,.004,0)),c+Vector((.024,.004,0)),.0032,'E Kennzeichen',8)
+    group('SchuerzeH')
+    for u in (148,275,433,560):c,n=at('R',u,361.5);ring(c+n*.0002,n,.0100,.0009,'E Dunkel',28,6);disc(c+n*.0008,n,.0092,'Lack',28)
 def emblems():
     group('Haube');c,n=at('F',328.5,236.5);c.x=0;n.x=0;n.normalize();up=(0,0,1);disc(c+n*.0008,n,.0235,'E Schwarzglanz',40,up);ring(c+n*.001,n,.0235,.0019,'E Chrom',40,6,up);star(c+n*.001,n,.0225,'E Chrom',.12,.16,up)
     group('Heckklappe');c,n=at('R',354,216.5);c.x=0;n.x=0;n.normalize();ring(c+n*.002,n,.0365,.0029,'E Chrom',48,8);star(c+n*.002,n,.0365,'E Chrom',.15,.155)
@@ -112,21 +141,24 @@ def sill():
 def wheel_houses():
     for sx in (-1,1):
         for y,g in ((fl.A,'RadhausV'),(-fl.A,'RadhausH')):
-            group(g+('L' if sx<0 else 'R'));arc=[(y+S+.404*cos(a),.345+.395*sin(a)) for a in np.linspace(-.12,pi+.12,29)];arc=[(y+S+.404,.212)]+arc+[(y+S-.404,.212)];inner=.50 if y>0 else .56
+            group(g+('L' if sx<0 else 'R'));arc=[(y+S+.391*cos(a),.345+.382*sin(a)) for a in np.linspace(-.12,pi+.12,29)];arc=[(y+S+.391,.212)]+arc+[(y+S-.391,.212)];inner=.50 if y>0 else .56
             out=[outer(a-S,b)-.004 for a,b in arc]
             grid('Radlauf',[[(sx*(o-.012),a,b) for (a,b),o in zip(arc,out)],[(sx*.75,a,b+.012) for a,b in arc],[(sx*inner,a,b+.01) for a,b in arc]],'E Radhaus',True,False,flip=sx<0)
             geo('Radlaufwand',[(sx*inner,a,b+.01) for a,b in arc],[tuple(range(len(arc)))],'E Radhaus',False,sx<0)
 def wipers(name='Wischer'):
+    """Parked wipers: both blades lie flat along the lower edge of the glass, the arms stay in the cowl."""
     group(name)
-    for a,b,c in (((-.43,.825),(-.06,.862),(-.58,.782)),((.22,.865),(.53,.795),(.02,.865))):
-        def on(x,y,up):
-            p=np.array([[x,y,1.10]]);p,n=fl.settle(fl.body,p,6);return Vector(p[0])+Vector((0,S,0))+Vector(n[0])*up
-        piv=on(a[0],a[1]+.035,-.004);tip=on(b[0],b[1]-.06,.022);beam(piv,piv+Vector((0,0,.02)),.013,'E Kunststoff',14);rod(piv+Vector((0,0,.016)),tip,(.011,.006),'E Kunststoff',.002)
-        ends=[on(c[0]+(b[0]+ (b[0]-c[0])*.35-c[0])*t,np.interp(t,[0,1],[c[1],b[1]])-.055,.010) for t in np.linspace(0,1,12)];pipe(ends,.0055,'E Kunststoff',6);pipe([p-Vector((0,0,.006)) for p in ends],.0028,'E Gummi',5)
+    def on(x,y,up):
+        p=np.array([[x,y,1.05]]);p,n=fl.settle(fl.body,p,6);return Vector(p[0])+Vector((0,S,0))+Vector(n[0])*up
+    low=lambda x:.780-.045*x*x-.011
+    for a,b,piv in ((-.655,-.045,-.11),(.015,.560,.49)):
+        pipe([on(x,low(x),.0055) for x in np.linspace(a,b,16)],.0042,'E Dunkel',6)
+        m=(a+b)/2;o=on(piv,.806,-.010);beam(o-Vector((0,0,.006)),o+Vector((0,0,.006)),.011,'E Dunkel',14)
+        pipe([o]+[on(piv+(m-piv)*t,.806+(low(m)+.006-.806)*t,-.004+.012*t) for t in (.3,.65,1.)],.0045,'E Dunkel',6)
 def tank_flap():
     group('FlankeHR');o=[]
     for i in range(40):
-        a=2*pi*i/40;q=lambda c:abs(c)**.35*(1 if c>0 else -1);p=np.array([[-.93,-1.80+.088*q(cos(a)),.865+.066*q(sin(a))]]);p,n=fl.settle(fl.body,p,8);o.append(Vector((-p[0][0],p[0][1]+S,p[0][2]))+Vector((-n[0][0],n[0][1],n[0][2]))*.0004)
+        a=2*pi*i/40;q=lambda c:abs(c)**.35*(1 if c>0 else -1);p=np.array([[-.93,-1.80+.088*q(cos(a)),.865+.066*q(sin(a))]]);p,n=fl.settle(fl.body,p,8);o.append(Vector((-p[0][0],p[0][1]+S,p[0][2]))+Vector((-n[0][0],n[0][1],n[0][2]))*.0009)
     pipe(o,.0011,'E Dunkel',4,True)
 def tail_lights():
     """Star shaped light bodies behind the red glass, brake light bands, third brake light."""
@@ -134,9 +166,18 @@ def tail_lights():
         suffix='L' if sx<0 else 'R'
         def spot(u,v,deep):
             c,n=at('R',u,v);c=c-n*deep;return Vector((c.x*-sx,c.y,c.z)),Vector((n.x*-sx,n.y,n.z))
-        for u,v,node,R in ((147,250,'LichtH'+suffix,.041),(206,250.5,'Heckklappe',.041)):
-            group(node);c,n=spot(u,v,.016);n=(n+Vector((0,-.6,0))).normalized();star(c,n,R,'Ruecklicht',.10,.36);star(c+n*.0035,n,R*.62,'E Rubingrund',.05,.30)
-            ring(c-n*.008,n,R*1.0,.0018,'E Chrom',40,6)
+        def shell(pts,deep):
+            """Picture points laid on the lamp glass and moved into the housing."""
+            P=ko.hit('R',pts,fl.body);N=fl.grad(fl.body,P);N/=np.linalg.norm(N,axis=1,keepdims=True);N=N*.45+np.array([0,-.55,0]);P=P-N*np.reshape(deep,(-1,1));return [(p[0]*-sx,p[1]+S,p[2]) for p in P]
+        o=np.array(ko.LIGHT);form=np.concatenate([[p+(q-p)*t for t in (0,.5)] for a_,p_,q_ in zip(np.roll(o,1,0),o,np.roll(o,-1,0)) for p,q in ((p_+(a_-p_)*.16,p_+(q_-p_)*.16),)]);n=len(form)
+        for u,v,node,wide in ((147,249.5,'LichtH'+suffix,1.),(207,249.5,'Heckklappe',1.)):
+            group(node);c=np.array([u,v]);rows=[shell(c+form*[wide*k,k],np.full(n,d)) for k,d in ((1.05,.040),(1.05,.021),(1.,.018),(.74,.0135),(.40,.0125))]
+            grid('Lichtwand',[r+r[:1] for r in rows[:3]],'E Reflektor',True,False,flip=sx<0)
+            grid('Lichtrand',[r+r[:1] for r in rows[2:4]],'Bremslicht',True,False,flip=sx<0)
+            m=shell(c[None],[.012]);v_=rows[3]+rows[4]+m;f=[(k,(k+1)%n,n+(k+1)%n,n+k) for k in range(n)]+[(n+k,n+(k+1)%n,2*n) for k in range(n)];geo('Lichtkern',v_,[q[::-1] for q in f] if sx<0 else f,'Ruecklicht')
+            # soft light on the housing around the body
+            a=[[(u+x,v+y) for y in np.linspace(-17,20,7)] for x in np.linspace(-33,33,11)];P=shell([q for r in a for q in r],np.full(77,.031));f=[(k*7+j,k*7+j+1,k*7+j+8,k*7+j+7) for k in range(10) for j in range(6)]
+            geo('Lichthof',P,[q[::-1] for q in f] if sx>0 else f,'Lichthof',True,uv=[(k/10,j/6) for k in range(11) for j in range(7)])
         for node,pts in (('LichtH'+suffix,[(116,263),(122,269.5),(135,271),(150,267.5),(161,264.5)]),('Heckklappe',[(181,262),(200,262.8),(218,261),(236,256),(256,250)])):
             group(node);rows=[]
             for k,(u,v) in enumerate(pts):
@@ -146,4 +187,4 @@ def tail_lights():
     for u in np.linspace(300,408,15):
         c,n=at('R',u,110.5);c=c-Vector((0,-.004,.010));rows.append([c,c-Vector((0,.004,.011))])
     grid('Dritte Bremsleuchte',rows,'Bremslicht',True,False,flip=False)
-def build():tail_lights();grille();louvres();emblems();mirror(-1,'SpiegelL','SpiegelL');mirror(1,'SpiegelR','SpiegelR');wheel_houses();sill();wipers();tank_flap()
+def build():tail_lights();grille();headlamps();plates();emblems();mirror(-1,'SpiegelL','SpiegelL');mirror(1,'SpiegelR','SpiegelR');wheel_houses();sill();wipers();tank_flap()

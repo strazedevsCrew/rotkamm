@@ -28,6 +28,7 @@ var entry_s:=.0
 var entry_heading:=.0
 var active_lap:=-1
 var release_time:=0.
+var follow:=INF # highest speed that keeps the distance to the car in front
 
 func bay()->float:
 	return -58.-10.5*slot
@@ -185,6 +186,18 @@ func service(p,dt:float):
 		p.brake=.0
 		p.gear=1
 
+# Cars in the lane have no contacts, so they queue: one length plus a third of a second.
+func queue(p,drivers:Array,length_m:float):
+	follow=INF
+	if working():return
+	for other in drivers:
+		if other==p or !other.pit.in_lane() or other.pit.working():continue
+		var gap=fposmod(other.s-p.s,length_m)
+		if gap<.01 or gap>70.:continue
+		if other.x>STALL-1.2:continue # still in its box, the lane is free
+		if absf(other.x-p.x)>2.6 and !(state==LEAVING and other.pit.state==LEAVING):continue
+		follow=minf(follow,maxf(.0,other.v+(gap-6.6-.33*p.v)*1.4))
+
 func run(p,dynamics,dt:float,drive:Vector3):
 	if working():
 		service(p,dt)
@@ -202,6 +215,7 @@ func run(p,dynamics,dt:float,drive:Vector3):
 		var power=drive.x
 		if release_time>0. and drive.y<.03:power=maxf(power,.61)
 		goal=clampf(speed+dt*(6.8*power-10.*drive.y-.61),.0,LIMIT)
+	goal=minf(goal,follow)
 	p.v=move_toward(speed,goal,(10.7 if goal<speed else 6.78)*dt)
 	if !entering:p.v=minf(LIMIT,p.v)
 	p.brake=clampf((speed-p.v)/dt*.102,.0,1.)

@@ -7,7 +7,7 @@ var previous:=-1
 var menu_orbit:=0.
 var rear_view:=false
 var menu_timer:=0.
-var menu_fov:=33.6
+var menu_fov:=25.5
 var is_showroom:=false
 const MODES=["VERFOLGER","WEIT","MOTORHAUBE","STOSSFÄNGER","COCKPIT"]
 const COCKPIT=4
@@ -30,12 +30,17 @@ func menu(course,car,delta:float):
 	is_showroom=true
 	menu_timer+=delta
 	previous=-1
+	var x=sin(menu_timer*.129)
+	var angle=.719+menu_orbit-x*.057
 	var lateral=1.37 if course.ring and course.sample(course.show_at,5)>.15 else .0
+	if course.ring:
+		# Between close barriers a broadside view needs the whole width of the road.
+		# From nearby the bonnet would look far too short.
+		var free=maxf(0.,course.half_width(course.show_at)-1.15)
+		lateral=clampf(lateral-sin(angle)*free*1.25,-free,free)
 	var tf=course.frame(course.show_at,lateral,.008)
 	tf.basis=tf.basis*Basis(Vector3.UP,PI)
 	car.transform=tf
-	var x=sin(menu_timer*.129)
-	var angle=.719+menu_orbit-x*.057
 	var aspect=get_viewport().get_visible_rect().size.aspect()
 	var wide=clampf(aspect/(16./9.),.72,1.67)
 	fov=menu_fov/maxf(.773,minf(wide,1.))
@@ -44,7 +49,7 @@ func menu(course,car,delta:float):
 	var length=[2.302,2.447,2.17,2.49,2.36,2.53][car.model]
 	var ht=[1.239,1.315,1.462,1.257,1.242,1.469][car.model]
 	var breadth=absf(cos(angle))+.984*length*absf(sin(angle))
-	var range_m=clampf(breadth/(.523*tan_y*minf(1.778,aspect)),7.11,9.7)
+	var range_m=clampf(breadth/(.523*tan_y*minf(1.778,aspect)),9.2,12.9)
 	if course.ring:
 		# The real run-off widths are often less than a full camera radius.
 		# Keep the orbit on this side of the fence even in a broadside view.

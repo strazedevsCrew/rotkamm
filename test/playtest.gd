@@ -138,13 +138,13 @@ func start():
 		verify(g.camera.movement==3,"mouse changes inertial camera strength")
 		point(1300,271)
 		verify(g.weather.fog_level==1 and g.camera.movement==2,"restore driver and fog defaults")
-		# Every offered size leads to that number of picture lines, never more than the window has.
+		# Every offered size leads to that number of picture lines, never more than one and a half times the window.
 		var offers=g.resolutions()
-		verify(offers.size()>=4 and offers[0]==0 and offers[-1]==g.display_size().y and g.resolution==0,"resolution list ends with the monitor")
+		verify(offers.size()>=4 and offers[0]==0 and offers[-2]==g.display_size().y and offers[-1]==int(g.display_size().y*1.5) and g.resolution==0,"resolution list ends with the monitor")
 		for height in offers.slice(1):
 			point(692,271)
 			await frames(2)
-			verify(g.resolution==height and absi(g.rendered_size().y-mini(height,root.size.y))<=1,"resolution %d"%height)
+			verify(g.resolution==height and absi(g.rendered_size().y-mini(height,int(root.size.y*1.5)))<=1,"resolution %d"%height)
 		await snap("graphics_resolution")
 		point(692,271)
 		verify(g.resolution==0 and g.resolution_name()=="Automatisch","automatic resolution again")

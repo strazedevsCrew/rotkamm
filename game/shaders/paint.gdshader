@@ -19,7 +19,7 @@ void fragment(){
 	float nv=clamp(abs(dot(NORMAL,VIEW)),.0,1.);
 	vec3 spray=texture(orange_peel,UV*.668).xyz;
 	vec2 normal=spray.xy-.5;
-	float coat_rough=.103;
+	float coat_rough=.024;
 	float dark=.0;
 	float gloss=.0;
 	vec3 droplets=vec3(0.);
@@ -27,7 +27,7 @@ void fragment(){
 		vec2 coords=orig.xz+orig.y*vec2(.71,.91);
 		droplets=bead_layer(coords,water,speed)*scale*smoothstep(.016,.417,water);
 		normal+=droplets.xy*1.13;
-		coat_rough+=droplets.z*.087;
+		coat_rough+=droplets.z*.03;
 	}
 	if(dent_count>0){
 		vec3 dx=dFdx(p);
@@ -42,15 +42,17 @@ void fragment(){
 	float grain=clamp((spray.r+spray.g-1.)*1.04,-.055,.055);
 	float layer=pow(1.-nv,2.17);
 	vec3 deep=tint.rgb*(.769+.181*nv+.054*water)+vec3(.0018);
-	ALBEDO=deep*(1.-dark+grain*scale)+vec3(.0076,.01,.0127)*layer;
+	float pale=smoothstep(.34,.7,dot(tint.rgb,vec3(.33)));
+	ALBEDO=deep*(1.-.16*pale)*(1.-dark+grain*scale)+vec3(.0076,.01,.0127)*layer;
 	// A solid black has no flakes, it lives from the reflection of the sky.
 	float solid=1.-smoothstep(.0045,.0095,dot(tint.rgb,vec3(.33)));
-	METALLIC=mix(.54+.038*nv,.0,solid);
-	ROUGHNESS=mix(mix(.23,.09,solid),.144,water)+gloss+.037*droplets.z;
-	SPECULAR=mix(.456,.74,solid);
-	CLEARCOAT=.874+.117*water;
+	// Light colours are solid too: too much metal in them would turn white into grey.
+	METALLIC=mix(mix(.5+.038*nv,.06,pale),.0,solid);
+	ROUGHNESS=mix(.105,.05,max(solid,pale))+gloss+.02*droplets.z;
+	SPECULAR=mix(.62,.86,max(solid,pale));
+	CLEARCOAT=1.;
 	CLEARCOAT_ROUGHNESS=coat_rough+.036*dark;
 	NORMAL_MAP=vec3(.5+normal,1.);
-	NORMAL_MAP_DEPTH=.171+.686*water;
+	NORMAL_MAP_DEPTH=.05+.6*water;
 }
 

@@ -365,7 +365,7 @@ func tick(delta:float,cam:Camera3D,speed:float,cover:float,on_track:bool):
 	spray.amount_ratio=clampf(strength*(.85 if quality>0 else .44),0.,1.)
 	view_wet=move_toward(view_wet,strength,delta*.72)
 	if lens:
-		lens.visible=view_wet>.023
+		lens.visible=on_track and view_wet>.023
 		if lens.visible:
-			lens.material.set_shader_parameter("amount",view_wet*(1. if on_track else .42))
+			lens.material.set_shader_parameter("amount",view_wet)
 			lens.material.set_shader_parameter("motion",minf(1.,absf(speed)*.019))

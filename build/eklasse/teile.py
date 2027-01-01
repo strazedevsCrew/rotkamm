@@ -89,7 +89,11 @@ def build(file):
     k=thin(s.get('karosse','schweller'),.34);n=node_of(k.V[k.F].mean(1));seal=flange(k,.011);sn=node_of(seal.V[seal.F].mean(1))
     for q in np.unique(n):add(q,'Lack',sub(k,n==q))
     for q in np.unique(sn):add(q,'Lack',sub(seal,sn==q))
-    for tag,node in (('haube','Haube'),('deckel','Heckklappe')):p=thin(s.get(tag),.5);add(node,'Lack',p,flange(p,.011))
+    p=thin(s.get('haube'),.8);add('Haube','Lack',p,flange(p,.011))
+    # The boot lid lies deeper than the bumper around it and has a sharp fold below the number plate.
+    p=s.get('deckel','blende_h');hole,p=fine(p,[Line('R',ko.GRASP,(0,))],.008);add('Heckklappe','E Dunkel',sink(hole,.028,(0,1,.25)),reveal(hole,.030,(0,1,.25)))
+    seal=flange(p,.016);low,p=fine(thin(p,.6),[lambda q:q[:,2]-FOLD],.010)
+    for q,e in ((p,1e-4),(low,-1e-4),(seal,None)):add('Heckklappe','Lack',inset(q,e))
     for t,o in (('tuer_v',ko.GRIP_F),('tuer_h',ko.GRIP_R)):
         g,p=fine(s.get(t),[Line('S',o,(3,))],.009);p=thin(p,.34);add('Tuer_','Lack',p,flange(p,.011))
         # the handle: a painted blade over a dark recess, bright strip at its lower edge
@@ -97,9 +101,10 @@ def build(file):
         low=Line('S',[(u,w-(3.1 if w>(262 if t=='tuer_v' else 258.5)+3.4 else 0)) for u,w in o],(3,),grow=-.5);h,_=fine(g,[low],.008);add('Tuer_','Lack',lift(h,.010,1.0,.006))
         q=Part(h.V-[0,0,.0095],h.N,h.F);m=q.V[q.F].mean(1)[:,2]<np.interp(q.V[q.F].mean(1)[:,1],*low_edge(q));add('Tuer_','E Chrom',lift(sub(q,m),.004,.9,.004))
     p=thin(s.get('stoss_v'),.8);add('SchuerzeV','Lack',p,flange(p,.011))
-    p=thin(s.get('stoss_h'),.5);add('SchuerzeH','Lack',p,flange(p,.011))
+    p=thin(s.get('stoss_h'),.6);add('SchuerzeH','Lack',p,flange(p,.045))
     # shut lines: a dark strip underneath
-    g=thin(s.get('spalt'),.4);add('Karosserie','E Dunkel',sink(g,.0085))
+    g=thin(s.get('spalt'),.4);c=g.V[g.F].mean(1);m=(c[:,1]<-2.2)&(c[:,2]<.86)&(c[:,2]>.60);m[m]&=np.abs(Line('R',ko.TRUNK,(0,3,17))(c[m]))<.008
+    add('Karosserie','E Dunkel',sink(sub(g,~m),.0085),inset(sink(sub(g,m),.0085)))
     # ------------------------------------------------ front
     corner=scoop();add('SchuerzeV','Lack',corner['luft'],corner['fang']);g=corner['gitter'];add('SchuerzeV','E Gitter',g);add('SchuerzeV','E Dunkel',flange(g,.006))
     p=thin(s.get('panel'),0.6);add('SchuerzeV','E Schwarzglanz',p,flange(p,.008))
@@ -110,29 +115,40 @@ def build(file):
     p=thin(s.get('wasserkasten'),0.4);add('Haubenrand','E Kunststoff',sink(p,.016,(0,0,-1)),reveal(p,.03,(0,0,-1)))
     # ------------------------------------------------ headlamp
     p=thin(s.get('lampe'),0.6);add('LichtV_','Optik',p);add('LichtV_','E Dunkel',flange(p,.02));inn=(.20,-1,-.05)
-    drl,a,b,rest=fine(p,[Line('F',ko.DRL),Line('F',ko.BEAM_A,tuple(range(6))),Line('F',ko.BEAM_B,(0,1,6))],.007)
-    q=sink(drl,.010,inn);add('LichtV_','LED',q);add('LichtV_','E Chrom',flange(drl_shift(drl,.010,inn),.030,into=inn))
-    for w,(beam,deep) in enumerate(((a,.024),(b,.020))):
-        q=sink(beam,deep,inn);u,v,kk=ko.project('F',q.V);t=np.sin(u*2.4);q.N=unit(q.N*np.array([1,1,.5])+np.stack((t*.6,0*t,0*t),1));add('LichtV_','E Linse',q);add('LichtV_','E Chrom',flange(drl_shift(beam,deep,inn),.030,into=inn))
-    q=sink(rest,.050,inn);add('LichtV_','E Lampengrund',q);add('LichtV_','E Dunkel',reveal(p,.052,inn))
+    drl,rest=fine(p,[Line('F',ko.DRL,ko.DRL_HARD)],.0032);bow_a,bow_b,rest=fine(rest,[Line('F',ko.BOW_A,(0,3,4,7)),Line('F',ko.BOW_B,(0,3,4,7))],.006)
+    for q,deep in ((drl,.012),(bow_a,.026),(bow_b,.026)):
+        q=sink(q,deep,inn);add('LichtV_','LED',q);add('LichtV_','E Lampengrund',flange(q,.022,into=inn))
+    q=sink(rest,.095,inn);add('LichtV_','E Lampengrund',q);add('LichtV_','E Dunkel',reveal(p,.097,inn))
     # ------------------------------------------------ glass and its frames
     p=thin(s.get('scheibe'),0.3);add('Scheibe','E Glas',p);p=thin(s.get('scheibenrand'),0.6);add('Scheibenrahmen','E Schwarzglanz',p,flange(p,.006))
     p=thin(s.get('heckscheibe'),0.35);add('Heckglas','E Glas',p);p=thin(s.get('heckrand'),0.5);add('Karosserie','E Schwarzglanz',p,flange(p,.006))
     for t in ('glas_v','glas_h','glas_q'):p=thin(s.get(t),.3);add('Fenster_','E Glas',sink(p,.0022));add('Tuer_','E Dunkel',reveal(p,.006))
     p=thin(s.get('saeule'),0.4);add('Tuer_','E Schwarzglanz',p);p=thin(s.get('chrom'),0.6);add('Tuer_','E Chrom',lift(p,.0026,1.1))
     # ------------------------------------------------ sill
-    p=thin(s.get('boden'),.08);add('Boden','E Kunststoff',p)
+    p=thin(s.get('boden',where=lambda c:c[:,1]<1.8),.08);add('Boden','E Kunststoff',p)
+    p=thin(s.get('boden',where=lambda c:c[:,1]>=1.8),.5);add('SchuerzeV','E Kunststoff',p)   # black lower edge in front
     # ------------------------------------------------ tail
     p=thin(s.get('ruecklicht'),.5);c=p.V[p.F].mean(1);wing=lambda c:c[:,0]<np.interp(c[:,2],[.78,.83,.93],[-.53,-.549,-.580])
     for node,m in (('LichtH_',wing(c)),('Heckklappe',~wing(c))):
         q=sub(p,m);deep=(.9,.75,0) if node=='LichtH_' else (0,1,0)
-        add(node,'E Rubin',q);add(node,'E Dunkel',flange(q,.012))
-        add(node,'E Rubingrund',sink(q,.042,deep));add(node,'E Dunkel',reveal(q,.043,deep))
-    p=thin(s.get('leiste'),0.8);add('Heckklappe','E Chrom',lift(p,.0035,1.1));p=thin(s.get('blende_h'),0.5);add('Heckklappe','E Schwarzglanz',p)
+        # clear glass above, red glass below, behind it a deep bright housing
+        red,clear=fine(q,[Line('R',ko.LAMP_RED)],.008);add(node,'E Rubin',red);add(node,'E Klarglas',clear);add(node,'E Dunkel',flange(q,.012))
+        low,up=fine(q,[Line('R',ko.LAMP_RED)],.008);add(node,'E Rubingrund',sink(low,.040,deep));add(node,'E Reflektor',sink(up,.046,deep));add(node,'E Reflektor',reveal(q,.046,deep))
+    p=s.get('leiste');add('Heckklappe','E Chrom',lift(p,.0035,1.1))
     p=thin(s.get('schuerze'),0.45);add('Diffusor','E Diffusor',p,flange(p,.01));p=thin(s.get('schlitz'),0.35);add('Diffusor','E Dunkel',sink(p,.022,(0,1,0)),reveal(p,.024,(0,1,0)))
-    p=thin(s.get('rohr'),1);add('Blende','E Chrom',lift(p,.006,1.2,.01));p=thin(s.get('stab'),0.9);add('Blende','E Chrom',lift(p,.002,1.2,.01))
-    p=thin(s.get('reflex'),0.8);add('SchuerzeH','E Rubin',lift(p,.0012,.5));add('SchuerzeH','E Chrom',ring(p,.0022,.0016))
+    p=thin(s.get('rohr'),1);add('Blende','E Chrom',lift(p,.006,1.2,.01));p=s.get('stab');add('Blende','E Chrom',lift(p,.002,1.2,.01))
+    p=thin(s.get('reflex'),0.8);add('SchuerzeH','E Rubin',lift(p,.0012,.5));add('SchuerzeH','E Dunkel',ring(p,.0018,.0008))
     return out
+FOLD=.708
+def lid(x,z):
+    """How far the boot lid lies inside the outer skin."""
+    return .030*fl.step(.875,.70,z)-.24*fl.step(.50,.22,np.abs(x))*np.maximum(FOLD-z,0)
+def inset(p,side=None):
+    """Moves a part inwards with the lid. The shading is worked out, not averaged, so nothing looks dented."""
+    q=p.copy();x,z=q.V[:,0],q.V[:,2];e=5e-5
+    if side:z=np.maximum(z,FOLD+1e-4) if side>0 else np.minimum(z,FOLD-1e-4)
+    q.V[:,1]+=lid(x,q.V[:,2])
+    q.N=unit(np.stack((q.N[:,0]-q.N[:,1]*(lid(x+e,z)-lid(x-e,z))/(2*e),q.N[:,1],q.N[:,2]-q.N[:,1]*(lid(x,z+e)-lid(x,z-e))/(2*e)),1));return q
 def along(P,n):
     """n points spread evenly over a polyline."""
     d=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))];t=np.linspace(0,d[-1],n);return np.stack([np.interp(t,d,P[:,k]) for k in (0,1)],1)
@@ -141,8 +157,8 @@ def scoop():
     down, and the lower wing that comes forward out of the fold. Worked out on the front photograph."""
     n,m=97,25;o=ko.smooth(ko.SCOOP,7,True,(0,));e=int(np.argmin(np.hypot(*(o-[592,405]).T)));top=along(o[:e+1],n);low=along(np.r_[o[e:],o[:1]][::-1],n)
     fold=along(ko.smooth([tuple(o[0]),(485,384.6),(505,384.2),(530,385.2),(545,391),(562,400),(580,406.5),tuple(o[e])],7,False),n);s=np.linspace(0,1,n)[:,None]
-    deep=.064*fl.step(-.05,.50,s)*fl.step(1.,.72,s);out={};uv=[];dep=[]
-    for name,edge,shape in (('luft',top,lambda t:1-t**2.6),('fang',low,lambda t:(1-t)**1.25)):
+    deep=.072*fl.step(-.05,.60,s)*fl.step(1.03,.50,s);out={};uv=[];dep=[]
+    for name,edge,shape in (('luft',top,lambda t:1-t**2.6),('fang',low,lambda t:1-t)):
         t=np.linspace(0,1,m)[None];Q=(fold[:,None]*(1-t[...,None])+edge[:,None]*t[...,None]).reshape(-1,2);h=(deep*shape(t)).reshape(-1);V=ko.hit('F',Q,fl.body,3.,5.5,160);V[:,1]-=h;V[:,0]+=h*.12
         a=(np.arange(n-1)[:,None]*m+np.arange(m-1)[None]).reshape(-1);F=np.concatenate((np.stack((a,a+1,a+m+1),1),np.stack((a,a+m+1,a+m),1)));A=np.linalg.norm(np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]),axis=1);F=F[A>1e-9];q=Part(V,np.zeros_like(V),F).smooth_normals()
         if q.N[np.unique(F)][:,1].mean()<0:q.F=q.F[:,::-1];q.smooth_normals()

@@ -28,6 +28,8 @@ var address:=""
 var asked:=-PAUSE
 var automatic:=false
 var tried:=false
+# The player pressed the button, so a missing connection is worth a word.
+var wanted:=false
 var waits:=WAITS
 var attempt:=0
 var again:=-1.
@@ -97,13 +99,29 @@ func check(force:=false):
 	phase=CHECK
 	if ask.request(api+"/repos/"+repository+"/releases/latest",["User-Agent: Rotkamm","Accept: application/vnd.github+json"])!=OK:phase=OFF
 
+func press()->bool:
+	# One button for the whole way: look, load, stop or try again. True asks for the restart.
+	match phase:
+		READY:return true
+		LOAD:cancel()
+		OFFER,FAILED:accept()
+		OFF,CURRENT:
+			wanted=true
+			check(true)
+	return false
+
 func answered(result:int,status:int,_headers,body:PackedByteArray):
 	# Without internet or without a release the game simply stays as it is.
 	phase=OFF
+	var told=wanted
+	wanted=false
 	if result!=HTTPRequest.RESULT_SUCCESS or status>=500:
+		if told:problem="Keine Verbindung zum Update-Server"
 		postpone()
 		return
-	if status!=200:return
+	if status!=200:
+		if told:problem="Der Update-Server antwortet gerade nicht"
+		return
 	attempt=0
 	var data=JSON.parse_string(body.get_string_from_utf8())
 	if typeof(data)!=TYPE_DICTIONARY:return

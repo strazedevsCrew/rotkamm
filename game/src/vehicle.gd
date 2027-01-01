@@ -70,7 +70,8 @@ func build(id:int):
 	scuffs=ShaderMaterial.new()
 	scuffs.shader=preload("res://shaders/wear.gdshader")
 	scuffs.set_shader_parameter("abrasion",preload("res://assets/surface/schrammen.png"))
-	contact_patch(Vector3(0.,.022,.0),Vector2(2.81,5.92),.863)
+	contact_patch(Vector3(0.,.022,.0),Vector2(2.49,5.36),.80)
+	grounds[0].mesh.material.albedo_texture=preload("res://assets/surface/unterboden.png") # follows the outline of the car
 	for _i in 4:contact_patch(Vector3(.0,.027,.0),Vector2(.534,.851),.956)
 	create_lights()
 	for _i in 2:rear_spray.append(particles(0,Vector3.ZERO))
@@ -114,6 +115,7 @@ func set_model(index:int):
 	wheel_radius=spec.radius
 	damage_state=null
 	damage_revision=-1
+	grounds[0].mesh.size=spec.body*2.+Vector2(.56,.56)
 	car=Node3D.new()
 	car.name=Spec.NAMES[index]
 	shell=BODIES[index].instantiate()
@@ -132,6 +134,7 @@ func set_model(index:int):
 			g.shader=preload("res://shaders/glass.gdshader")
 			g.set_shader_parameter("cracks",preload("res://assets/surface/bruch.png"))
 			g.set_shader_parameter("pane",GLASS[nm])
+			if model==Spec.ROAD:g.set_shader_parameter("smoke",.26)
 			item.material_override=g
 			item.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			panes[nm]=g
@@ -169,15 +172,31 @@ func set_model(index:int):
 			elif key in ["DV_Orange","DV_Cyan"]:
 				if !vinyl.has(key):vinyl[key]=m.duplicate()
 				item.set_surface_override_material(i,vinyl[key])
-			elif key in ["LED","Ruecklicht","Bremslicht"]:
+			elif key in ["E Rubin","E Klarglas"]:
+				if !material_map.has(key):
+					var cover=ShaderMaterial.new()
+					cover.shader=preload("res://shaders/lampglass.gdshader")
+					cover.set_shader_parameter("tint",Color(.55,.012,.02) if key=="E Rubin" else Color(.44,.014,.022))
+					cover.set_shader_parameter("density",.58 if key=="E Rubin" else .46)
+					material_map[key]=cover
+				item.set_surface_override_material(i,material_map[key])
+			elif key in ["LED","Ruecklicht","Bremslicht","Lichthof"]:
 				var source=m.duplicate()
 				source.emission_enabled=true
+				if key=="Lichthof":soft_light(source)
 				if model==Spec.LC:source.emission=Color("e9f4ff") if key=="LED" else Color("ff2115")
+				if model==Spec.ROAD and key=="Ruecklicht":source.emission=Color("ff4716") # bright core inside the red rim
 				source.emission_energy_multiplier=1.68
 				if key=="LED" and !lamps:lamps=source
 				var lamp= LAMPS.get(nm,-1)
 				light_sources.append([source,key,lamp,source.albedo_color])
 				item.set_surface_override_material(i,source)
+			elif key in ["E Gummi","E Flanke"]:
+				if !material_map.has(key):
+					var rubber=m.duplicate()
+					rubber.metallic_specular=.16 # dull black, no brown shine in low sun
+					material_map[key]=rubber
+				item.set_surface_override_material(i,material_map[key])
 			elif key=="Optik":
 				if !material_map.has(key):
 					var opt=m.duplicate()
@@ -239,6 +258,28 @@ func set_model(index:int):
 	sync_damage(null)
 	set_lighting(.0,.0,.0)
 	for item in rear_spray+smoke+[steam,sparks]:item.emitting=false
+
+func soft_light(source):
+	# The red shine a light body throws on its housing, fading out to the rim.
+	var fade=Gradient.new()
+	fade.offsets=PackedFloat32Array([0.,.35,1.])
+	fade.colors=PackedColorArray([Color(1.,1.,1.),Color(.3,.3,.3),Color(0.,0.,0.)])
+	var disc=GradientTexture2D.new()
+	disc.gradient=fade
+	disc.fill=GradientTexture2D.FILL_RADIAL
+	disc.fill_from=Vector2(.5,.5)
+	disc.fill_to=Vector2(1.,.5)
+	disc.width=64
+	disc.height=64
+	source.albedo_color=Color.BLACK
+	source.metallic=0.
+	source.metallic_specular=0.
+	source.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	source.blend_mode=BaseMaterial3D.BLEND_MODE_ADD
+	source.cull_mode=BaseMaterial3D.CULL_DISABLED
+	source.emission=Color(1.,.07,.035)
+	source.emission_operator=BaseMaterial3D.EMISSION_OP_MULTIPLY
+	source.emission_texture=disc
 
 func prepare_distant():
 	low_body=DISTANT[model].instantiate()
@@ -400,11 +441,12 @@ func set_lighting(braking:float,rain:float,covered:float):
 		match entry[1]:
 			"LED":entry[0].emission_energy_multiplier=(1.87+rain*1.12+covered*.93)*factor
 			"Ruecklicht":entry[0].emission_energy_multiplier=(1.752+1.81*b)*factor
+			"Lichthof":entry[0].emission_energy_multiplier=(.9+1.9*b)*factor
 			"Bremslicht":entry[0].emission_energy_multiplier=(.299+6.53*b)*factor
 	if low_active:
 		for light in low_brakes:light.emission_energy_multiplier=(1.376+b*3.4)*rear_power
 	glow.light_volumetric_fog_energy=.58
-	glow.light_energy=(.27+b*1.83)*(.35+rain*.94+covered*.54)*rear_power
+	glow.light_energy=(.27+b*1.83)*(.05+.30*b+rain*1.24+covered*.54)*rear_power
 	for i in 2:
 		var beam=1.-smoothstep(.243,.745,damage_state.zones[28+i]) if damage_state else 1.
 		headlamp_pair[i].light_energy=(.298+rain*3.84+covered*5.01)*beam

@@ -34,75 +34,106 @@ class Curve:
 # ---- measured on the photographs -----------------------------------------
 TOP=Curve([(2.40,.60),(2.32,.685),(2.224,.748),(2.183,.784),(2.141,.812),(2.059,.852),(1.976,.882),(1.893,.902),(1.811,.920),(1.645,.949),(1.397,.985),(1.067,1.012),(.955,1.018),(.75,1.030),(.3,1.080),(-.09,1.105),(-.67,1.125),(-1.44,1.137),(-2.0,1.119),(-2.158,1.088),(-2.323,1.058),(-2.447,1.041),(-2.55,1.030)],2e-7)
 ROOF=Curve([(1.15,.835),(.95,.953),(.806,1.040),(.736,1.081),(.653,1.129),(.570,1.179),(.488,1.227),(.405,1.273),(.322,1.316),(.240,1.354),(.157,1.387),(.074,1.413),(-.008,1.433),(-.091,1.446),(-.174,1.455),(-.339,1.465),(-.504,1.469),(-.649,1.470),(-.752,1.468),(-.918,1.460),(-1.083,1.445),(-1.207,1.427),(-1.331,1.400),(-1.496,1.350),(-1.662,1.287),(-1.827,1.216),(-1.993,1.139),(-2.055,1.110),(-2.3,.995)],4e-7)
-NOSE=Curve([(.17,2.245),(.20,2.27),(.25,2.290),(.353,2.297),(.469,2.303),(.498,2.299),(.581,2.286),(.68,2.262),(.735,2.243),(.775,2.215),(.85,2.15),(1.0,2.02)],1e-6)
+NOSE=Curve([(.13,2.300),(.20,2.310),(.25,2.316),(.353,2.321),(.469,2.318),(.498,2.311),(.581,2.291),(.68,2.262),(.735,2.243),(.775,2.215),(.85,2.15),(1.0,2.02)],1e-6)
 TAIL=Curve([(.26,-2.53),(.292,-2.580),(.312,-2.612),(.354,-2.633),(.45,-2.622),(.54,-2.621),(.581,-2.612),(.664,-2.592),(.788,-2.563),(.85,-2.552),(.94,-2.530),(.99,-2.509),(1.04,-2.480),(1.12,-2.44)],1e-6)
-PLAN=Curve([(2.5,.7514),(2.1,.8167),(1.85,.863),(1.7,.8790),(1.48,.9075),(1.1,.9233),(.5,.9295),(0,.935),(-.7,.9366),(-1.48,.9353),(-1.8,.9324),(-2.08,.9075),(-2.3,.8676),(-2.5,.8079),(-2.75,.7116)],3e-5)
-SECT=Curve([(.10,.075),(.17,.052),(.20,.044),(.25,.046),(.30,.046),(.40,.032),(.55,.0085),(.66,.0),(.75,.0015),(.86,.0452),(.95,.1059),(1.03,.1399),(1.15,.2236)],4e-6)
-BELLY=Curve([(2.5,.290),(2.3,.278),(2.1,.252),(1.95,.215),(1.8,.184),(1.,.172),(-1.,.175),(-1.85,.212),(-2.3,.262),(-2.6,.30),(-2.8,.33)],1e-5)
+PLAN=Curve([(2.5,.7514),(2.1,.8167),(1.85,.863),(1.7,.8830),(1.48,.9110),(1.1,.9245),(.5,.9295),(0,.935),(-.7,.9366),(-1.48,.9385),(-1.8,.9335),(-2.08,.9075),(-2.3,.8676),(-2.5,.8079),(-2.75,.7116)],3e-5)
+SECT=Curve([(.10,.075),(.17,.052),(.20,.044),(.25,.046),(.30,.046),(.40,.032),(.55,.0085),(.66,.0),(.75,.0060),(.86,.0430),(.95,.0980),(1.03,.1560),(1.15,.2580)],4e-6)
+BELLY=Curve([(2.5,.232),(2.3,.220),(2.18,.208),(2.108,.196),(2.03,.183),(1.915,.168),(1.8,.163),(1.,.168),(-1.,.175),(-1.85,.212),(-2.3,.262),(-2.6,.30),(-2.8,.33)],1e-5)
 BELT=Curve([(.95,.925),(.748,.938),(.302,.969),(-.085,.993),(-.667,1.012),(-1.442,1.020),(-1.9,1.02)],1e-5)
 # Crown of bonnet and boot lid across the car: CA with x squared, CB with the eighth power.
 CY=(2.5,2.2,1.9,1.6,1.3,1.0,.75,.3,-1.4,-1.9,-2.2,-2.6)
-CA=(.1345,.1345,.1601,.1461,.1126,.0865,.0400,.03,.03,.07,.0480,.045)
-CB=(.13,.1741,.2205,.2503,.2580,.2267,.1900,.31,.33,.90,.68,.70)
+CA=(.1345,.1345,.1601,.1461,.1126,.0865,.0400,.03,.03,.05,.045,.045)
+CB=(.13,.1741,.2205,.2503,.2580,.2267,.1900,.31,.33,.35,.20,.15)
 # coefficients that the fit on the outlines of the photographs has found
-K=dict(tf=-.0100,tr=.0561,n0=.1407,n1=.3249,n2=.8187,n3=.3506,t0=.2735,t1=.2846,g0=.8466,g1=.4984,g2=.3986,g3=.12,g4=.2127,r0=.0176,r1=.0343,r2=.02,r3=.0079,k0=.0600,k1=.045,ks=.1553)
+K=dict(tf=-.0100,tr=.0740,n0=.27,n1=.1956,n2=.50,n3=.032,t0=.2735,t1=.2846,g0=.8466,g1=.4984,g2=.3986,g3=.12,g4=.2127,r0=.0176,r1=.0343,r2=.02,r3=.0079,k0=.0600,k1=.045,ks=.1553)
 def curves():
     global CROWN_A,CROWN_B
     CROWN_A=Curve(list(zip(CY,CA)),1e-4);CROWN_B=Curve(list(zip(CY,CB)),1e-4)
 curves()
+# The folds of the bonnet in plan, carried over from two photographs taken at an angle.
+FOLD_I=Curve([(.86,.345),(1.05,.320),(1.24,.304),(1.55,.297),(1.77,.287),(1.93,.281),(2.04,.274),(2.2,.268)],1e-5)
+FOLD_O=Curve([(.86,.700),(1.1,.672),(1.39,.622),(1.63,.584),(1.87,.540),(1.99,.505),(2.05,.475),(2.2,.42)],1e-5)
+def ridge(u,a,inner,outer,r=.010):
+    """A crest at u=0 that falls off with two different lengths, rounded with radius r."""
+    return a*np.exp(-.5*((1/outer-1/inner)*u+(1/outer+1/inner)*np.sqrt(u*u+r*r)))
+def crease(x,y):
+    """Two folds on each side run over the bonnet. The middle lies a little lower."""
+    return -step(.70,.84,y)*step(2.17,1.95,y)*(ridge(x-FOLD_I(y),.0145,.085,.25)+ridge(x-FOLD_O(y),.0125,.20,.10))
 def top(x,y):
-    x2=x*x;return TOP(y)-CROWN_A(y)*x2-CROWN_B(y)*x2**4
+    x2=x*x;return TOP(y)-CROWN_A(y)*x2-CROWN_B(y)*x2**4-crease(x,y)+.010*step(-2.22,-2.47,y)*step(.80,.55,np.abs(x))
+# One crisp line runs over both wheels and the doors. Below it stands the wall, above it leans
+# the shoulder with the same angle everywhere. Every term is a calm curve along the car, so a
+# reflection runs through without waves.
+LINE=Curve([(2.5,.715),(1.9,.728),(1.48,.742),(.8,.764),(0,.783),(-.5,.786),(-1.06,.782),(-1.48,.776),(-2.0,.768),(-2.6,.755)],1e-3)
+LEAN=.36
 def side(y,z):
-    w=PLAN(y)-SECT(z)
-    w-=K['tr']*step(-1.55,-2.15,y)*step(.66,.98,z)          # the tail draws in above the waist
-    w-=K['tf']*step(1.35,1.85,y)*step(.62,.86,z)
-    for hy,hz in (HUB_F,HUB_R):
-        r=np.hypot(y-hy,z-hz);k=step(.12,.30,z)
-        w+=k*(.006*np.exp(-((r-.420)/.045)**2)+.010*step(.74,.44,r))
-    # fine shoulder line from the rear door into the tail lamp
-    w+=.0045*np.exp(-((z-.940-.004*y)/.032)**2)*step(-.55,-1.1,y)*step(-2.3,-1.9,y)
-    return w
+    """The wall below the line."""
+    # Between the wheels a fold runs over the doors: above it the wall stands, below it turns in to the sill.
+    c=.462-.07*step(.15,1.05,y)-.022*step(-.35,-1.05,y);low=.016*np.log1p(np.exp(np.clip((c-z)/.016,-40,40)))
+    fold=.05*(.66-np.minimum(z,.66))+.215*low;fold=smin(fold,np.full_like(fold,.050),.012)
+    between=step(1.16,.98,y)*step(-1.16,-.98,y)
+    w=PLAN(y)-SECT(np.minimum(z,.66))*(1-between)-fold*between
+    # the lip of the wheel arches
+    for hy,hz in (HUB_F,HUB_R):w+=step(.12,.30,z)*.0085*(1-step(.386,.436,np.hypot((y-hy)*.92,z-hz)))
+    return w+.027*step(-1.86,-2.32,y)*shelf(z,.652)
+def shelf(z,c):
+    """The edge that runs around the rear bumper: hollow above, upright below."""
+    return ridge(z-c,1.,.20,.070,.0045)
+def shoulder(y,z):
+    """From the line up to the roof: the glasshouse, and in front and behind the wings that grow out of it."""
+    c=LINE(y);d=z-1.03;q=np.maximum(d+.03,0)
+    g=K['g0']-LEAN*d-(K['g1']-LEAN)*q*q/(q+.06)-1.15*K['g2']*np.maximum(d,0)**3/(np.maximum(d,0)+.06)-taper(y)
+    e=PLAN(y)-(K['g0']+LEAN*(1.03-c)-taper(y));top_=1.17+.24*step(.5,1.6,y)+.16*step(-.7,-1.7,y)
+    return g+(e-drawn(y,z))*(1-step(c-.02,top_,z))
+def drawn(y,z):
+    """The tail draws in above the line."""
+    return K['tr']*step(-1.2,-2.25,y)*1.7*(1-np.exp(-(np.maximum(z-.66,0)/.32)**2/1.7))
 def nose(x,z):
     t=step(.36,.74,z);x2=np.minimum(x*x,1.2)
     return NOSE(z)-(K['n0']+K['n1']*t)*x2-(K['n2']-K['n3']*t)*x2**3
 def tail(x,z):
-    x2=np.minimum(x*x,1.2);return TAIL(z)+K['t0']*x2+K['t1']*x2**4
+    x2=np.minimum(x*x,1.2);r=TAIL(z)+K['t0']*x2+K['t1']*x2**4
+    r=r-.030*shelf(z,crest(x))
+    return r
+def crest(x):
+    """Height of the bumper edge across the tail."""
+    return .634+.018*step(.35,.70,np.abs(x))
 def glass_side(y,z):
     d=z-1.03
-    w=K['g0']-K['g1']*d-K['g2']*np.maximum(d,0)**2
-    w-=K['g3']*step(.15,1.05,y)+K['g4']*step(-.55,-2.35,y)
-    return w
+    q=np.maximum(d,0);w=K['g0']-K['g1']*d-1.15*K['g2']*q**3/(q+.06)   # bends in gradually
+    return w-taper(y)
+def taper(y):
+    """The glasshouse narrows towards windscreen and rear window."""
+    return K['g3']*step(.12,1.08,y)+.3*step(1.0,2.3,y)+K['g4']*step(-.55,-2.35,y)
 def roof(x,y):
     return roof_(x,y)-.005
 def roof_(x,y):
     x2=x*x
     front=step(.0,.5,y);back=step(-1.3,-1.8,y)
-    return ROOF(y+x2*(.19*front-.17*back))-x2*(K['r0']-K['r1']*front-K['r2']*back)-K['r3']*x2**3
-def lower(p):
-    x=np.sqrt(p[...,0]**2+1e-8);y,z=p[...,1],p[...,2]
+    return ROOF(y+x2*(.19*front-.17*back))-x2*(K['r0']+.085*step(.35,-.35,y)*(1-.4*step(-1.2,-1.8,y))-K['r1']*front-K['r2']*back)-K['r3']*x2**3
+# Radius of the long edge between top and side: bonnet, windscreen pillar, roof, rear pillar, boot.
+EDGE=Curve([(2.5,.155),(1.35,.155),(1.1,.105),(.8,.034),(.5,.022),(.1,.026),(-.5,.045),(-1.2,.075),(-1.8,.095),(-2.6,.10)],2e-5)
+def width(y,z):
+    """One side from the sill to the roof."""
+    w=smin(side(y,z)-drawn(y,z),shoulder(y,z),.016+.06*step(1.65,2.15,y)+.05*step(-1.95,-2.45,y))
+    return w-K['tf']*step(1.35,1.85,y)*step(.62,.86,z)
+def deck(x,y,z):
+    """Everything seen from above: bonnet and boot lid, out of which windscreen, roof and rear window rise."""
     t=(z-top(x,y))/np.sqrt(1+(2*CROWN_A(y)*x+8*CROWN_B(y)*x**7)**2)
-    s=x-side(y,z)
-    n=(y-nose(x,z))/np.sqrt(1+(1.0*x)**2+.02)
-    r=(tail(x,z)-y)/np.sqrt(1+(.44*x+2.7*x**7)**2)
-    k=.10-.045*step(1.0,.7,np.abs(y-.1)/1.3)
-    f=smax(t,s,K['ks']-(K['ks']-.045)*step(1.25,.75,y)*step(-2.05,-1.5,y))
-    f=smax(f,n,.10);f=smax(f,r,.075)
-    return smax(f,BELLY(y)-z,.05)
-def cabin(p):
-    x=np.sqrt(p[...,0]**2+1e-8);y,z=p[...,1],p[...,2]
-    e=1e-3;sl=(ROOF(y+e)-ROOF(y-e))/(2*e)
-    t=(z-roof(x,y))/np.sqrt(1+sl*sl+.01)
-    s=(x-glass_side(y,z))/1.10
-    f=smax(t,s,K['k0']+K['k1']*step(-1.2,-1.9,y))
-    return smax(f,.90-z,.02)
+    e=1e-3;sl=(ROOF(y+e)-ROOF(y-e))/(2*e);r=(z-roof(x,y))/np.sqrt(1+sl*sl+.01)
+    return smin(t,r,.02+.02*step(-.9,-1.9,y))
 def spread(f,p,size=12000):
     """f in pieces on several threads. The result is the same as in one go."""
     if p.ndim!=2 or len(p)<2*size:return f(p)
     return np.concatenate(list(POOL.map(f,np.array_split(p,len(p)//size))))
 def body(p):return spread(body_,p)
 def body_(p):
-    y=p[...,1]
-    return smin(lower(p),cabin(p),.012+.13*step(-1.5,-1.95,y)+.03*step(.55,.9,y)+.085*step(.60,.76,np.abs(p[...,0]))*step(-1.95,-1.5,y)*step(.80,.45,y))
+    x=np.sqrt(p[...,0]**2+1e-8);y,z=p[...,1],p[...,2]
+    f=smax(deck(x,y,z),(x-width(y,z))/1.06,EDGE(y))
+    n=(y-nose(x,z))/np.sqrt(1+(1.0*x)**2+.02)
+    r=(tail(x,z)-y)/np.sqrt(1+(.44*x+2.7*x**7)**2)
+    f=smax(f,n,.10);f=smax(f,r,.030+.045*step(.35,.80,x))
+    return smax(f,BELLY(y)-z,.05-.018*step(1.9,2.15,y))
 def grad(f,p,e=4e-4):
     g=np.empty(p.shape)
     for k in range(3):
