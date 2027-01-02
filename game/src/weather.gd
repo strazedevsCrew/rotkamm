@@ -14,6 +14,15 @@ var sky_mat := ShaderMaterial.new()
 var asphalt := ShaderMaterial.new()
 var apron: ShaderMaterial
 var render_height:=0
+# Pictures per second to keep by drawing the 3D picture smaller for a while. 0: never.
+const RATES=[0,60,75,90,120]
+var steady:=60
+var share:=1.
+var slow:=0.
+var fast:=0.
+var watched:=false
+var patience:=6.
+var raised:=99.
 var landscape := ShaderMaterial.new()
 var lake := ShaderMaterial.new()
 var spray := GPUParticles3D.new()
@@ -277,10 +286,8 @@ func configure():
 	# FXAA softens every texture. With multisampling the edges are smooth already,
 	# SMAA only touches what is left. Sharper mip levels or a sharpening filter
 	# would turn leaves, grass and wet asphalt into single flickering pixels.
-	viewport.screen_space_aa=Viewport.SCREEN_SPACE_AA_FXAA if quality==0 else Viewport.SCREEN_SPACE_AA_SMAA
 	viewport.use_taa=false
 	viewport.texture_mipmap_bias=0.
-	viewport.msaa_3d=[Viewport.MSAA_DISABLED,Viewport.MSAA_2X,Viewport.MSAA_4X][quality]
 	scale_view()
 	trace()
 
@@ -310,9 +317,61 @@ func scale_view():
 	var viewport=get_viewport()
 	var ratio=[.82,1.,1.][quality]
 	if render_height>0:ratio=clampf(float(render_height)/maxf(1.,viewport.size.y),.25,1.5)
-	viewport.scaling_3d_mode=Viewport.SCALING_3D_MODE_FSR if ratio<.995 and render_height>0 else Viewport.SCALING_3D_MODE_BILINEAR
-	viewport.fsr_sharpness=.6
+	# Never below three quarters of the window, and the share never runs past that limit.
+	share=maxf(share,minf(1.,.75/ratio))
+	ratio*=share
+	# Above the window's own size each pixel already is the mean of several. Full edge
+	# smoothing on top of that costs a lot and cannot be seen.
+	var dense=ratio>1.2
+	viewport.msaa_3d=Viewport.MSAA_2X if dense and quality>0 else [Viewport.MSAA_DISABLED,Viewport.MSAA_2X,Viewport.MSAA_4X][quality]
+	viewport.screen_space_aa=Viewport.SCREEN_SPACE_AA_FXAA if quality==0 else (Viewport.SCREEN_SPACE_AA_DISABLED if dense else Viewport.SCREEN_SPACE_AA_SMAA)
+	# FSR only enlarges. The order keeps it from ever seeing a factor above one.
+	var enlarge=ratio<.995 and (render_height>0 or share<1.)
+	if !enlarge:viewport.scaling_3d_mode=Viewport.SCALING_3D_MODE_BILINEAR
 	viewport.scaling_3d_scale=ratio
+	viewport.fsr_sharpness=.6
+	if enlarge:viewport.scaling_3d_mode=Viewport.SCALING_3D_MODE_FSR
+
+func set_steady(value:int):
+	steady=value
+	slow=0.
+	fast=0.
+	if steady==0 and share<1.:
+		share=1.
+		scale_view()
+
+# Too slow for a third of a second: one step smaller. Plenty of reserve for some seconds:
+# one step back. Only while the graphics card is what holds the picture up.
+func hold_rate(dt:float,driving:bool):
+	var id=get_viewport().get_viewport_rid()
+	if driving!=watched:
+		watched=driving
+		RenderingServer.viewport_set_measure_render_time(id,driving)
+		slow=0.
+		fast=0.
+	if driving:regulate(dt,RenderingServer.viewport_get_measured_render_time_gpu(id)*.001)
+
+func regulate(dt:float,gpu:float):
+	if steady==0 or dt>.25 or gpu<=0.:return
+	var budget=1./steady
+	raised+=dt
+	if raised>120.:patience=6.
+	slow=maxf(0.,slow+(dt if dt>budget*1.07 and gpu>budget*.8 else -dt))
+	# After one step back the picture costs about a tenth more. It has to fit in then, too.
+	fast=fast+dt if gpu<budget*.78 and dt<budget*1.07 else maxf(0.,fast-dt*3.)
+	if slow>.33:
+		# Every change costs one long picture. So go most of the way at once, and wait
+		# longer before the next try upwards if the last one did not last.
+		if raised<20.:patience=minf(60.,patience*2.)
+		share*=clampf(sqrt(budget*.92/gpu),.62,.95)
+		scale_view()
+		slow=-.4
+		fast=0.
+	elif fast>patience and share<1.:
+		share=minf(1.,share*1.08)
+		raised=0.
+		scale_view()
+		fast=0.
 
 func attach_lens(holder:CanvasLayer):
 	lens=ColorRect.new()

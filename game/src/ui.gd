@@ -52,6 +52,13 @@ var pad:=false
 var next_select:=""
 var anim:=0.0
 var shape:=StyleBoxFlat.new()
+var page:=0
+var card
+var card_id:=-1
+const PAGE_NAMES=["BILD","FAHREN","SPIEL"]
+const PAGES=[["resolution","steady","quality","rays","fog","gi","ssr","shadows","clouds","bloom"],
+	["abs","tc","esc","brake_help","manual","mechanical","motion","hands"],
+	["volume","fullscreen","show_rate","updates"]]
 
 func begin(g):
 	game=g
@@ -108,15 +115,15 @@ func available()->Array:
 		"online":return game.net.actions(game.updater)
 		"holding":return ["room_leave"]
 		"race":
-			if game.mode==0:return ["start","mode","weather","laps","skill","model","paint","settings","help","quit","cockpit","track","wheel","online","update","pit","cabin"]
-			return ["start","mode","weather","laps","model","paint","settings","help","quit","cockpit","track","wheel","online","update","pit","cabin"]
+			if game.mode==0:return ["track","mode","weather","laps","skill","start","pit","model","paint","cockpit","cabin","online","settings","help","wheel","update","quit"]
+			return ["track","mode","weather","laps","start","pit","model","paint","cockpit","cabin","online","settings","help","wheel","update","quit"]
 		"pause":
 			if game.net.live():return ["resume","repair","room_leave"] if can_repair() else ["resume","room_leave"]
 			if game.race.player.pit.working():return ["resume","weather","restart","home","settings","help","wheel"]
 			if can_repair():return ["resume","weather","inspect","repair","restart","home","settings","help","wheel"]
 			return ["resume","weather","inspect","restart","home","settings","help","wheel"]
 		"inspect":return ["back","parts","repair"] if can_repair() else ["back","parts"]
-		"graphics":return ["resolution","quality","rays","gi","ssr","shadows","clouds","fog","bloom","fullscreen","motion","abs","tc","esc","brake_help","mechanical","manual","hands","updates","volume","back"]
+		"graphics":return PAGES[page]+["back"]
 		"wheel":
 			if game.rig.step>=0:return ["rig_calibrate","back"]
 			return ["rig_calibrate","rig_bindings","rig_toggle","rig_lock","rig_center","rig_pedal","rig_ff","rig_direction","rig_scan","back"]
@@ -157,7 +164,7 @@ func pointer(pos:Vector2,click:bool,button:int=1):
 				var step=hit[2]
 				if button==MOUSE_BUTTON_RIGHT or button==MOUSE_BUTTON_WHEEL_DOWN:step=-1
 				if button==MOUSE_BUTTON_WHEEL_UP:step=1
-				if button in [MOUSE_BUTTON_WHEEL_DOWN,MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_RIGHT] and !hover.begins_with("rig_") and !hover in ["track","parts","model","mode","laps","skill","weather","quality","resolution","fog","motion","volume","paint"]:return
+				if button in [MOUSE_BUTTON_WHEEL_DOWN,MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_RIGHT] and !hover.begins_with("rig_") and !hover in ["track","parts","model","mode","laps","skill","weather","quality","resolution","steady","fog","motion","volume","paint"]:return
 				if hover.begins_with("paint_"):
 					game.set_paint(int(hover.substr(6)))
 				else:game.action(hover,step)
@@ -204,7 +211,7 @@ func box(x:float,y:float,w:float,h:float,round_by:float,c:Color,edge:=Color(1.,1
 	shape.border_color=edge
 	draw_style_box(shape,Rect2(x,y,w,h))
 func slant(x:float,y:float,w:float,h:float,cut:float,c:Color):
-	box(x,y,w,h,maxf(2.,cut*1.3),c)
+	self.cut(x,y,w,h,minf(cut*1.15,h*.34),c)
 
 func gradient(x:float,y:float,w:float,h:float,c1:Color,c2:Color,vert:=false):
 	var colors=PackedColorArray([c1,c1,c2,c2] if vert else [c1,c2,c2,c1])
@@ -258,21 +265,41 @@ func keycap(x:float,y:float,key:String,small:=false,opac:=1.,on_red:=false)->flo
 
 # A short red dash leads into every heading.
 func stripes(x:float,y:float,h:float,col:Color=ACCENT):
-	box(x,y+h*.5-2.,24.,4.,2.,col)
+	for i in 2:poly([x+i*10.,y+h*.5+6.,x+i*10.+7.,y+h*.5-6.,x+i*10.+13.,y+h*.5-6.,x+i*10.+6.,y+h*.5+6.],col if i==0 else Color(col,.55))
 
 func panel(x:float,y:float,w:float,h:float,col:Color=PANEL):
-	box(x,y,w,h,18.,col,Color(1.,1.,1.,.075),1)
+	box(x,y,w,h,4.,col)
+	rect(x,y,w,1.,Color(1.,1.,1.,.10))
 
 func paint_chip(x:float,y:float,paint:Color):
 	box(x-1,y-2,18,18,9,Color(WHITE,.55))
 	box(x+1,y,14,14,7,paint)
 
 func focus_band(x:float,y:float,w:float,h:float):
-	box(x,y,w,h,12.,FOCUS,Color(ACCENT_UP,.62),1)
+	gradient(x,y,w,h,Color(ACCENT,.50),Color(ACCENT,.10))
+	rect(x,y,4.,h,ACCENT_UP)
 
 func footer(top:float=800.):
 	gradient(-1400,top-46,4400,46,Color(INK,0.),Color(INK,.80),true)
 	rect(-1400,top,4400,1500,Color(INK,.80))
+
+# Shape of the design: a plate with two cut corners in the slope of the logo.
+func cut(x:float,y:float,w:float,h:float,k:float,c:Color,edge:=Color(1.,1.,1.,0.),th:=1.5):
+	var q=k*.56
+	var p=PackedVector2Array([Vector2(x+q,y),Vector2(x+w,y),Vector2(x+w,y+h-k),Vector2(x+w-q,y+h),Vector2(x,y+h),Vector2(x,y+k)])
+	draw_colored_polygon(p,c)
+	p.append(p[0])
+	draw_polyline(p,edge if edge.a>0. else c,th if edge.a>0. else 1.,true)
+
+func paragraph(t:String,x:float,y:float,w:float,sz:int,c:Color):
+	var now=""
+	for word in t.split(" "):
+		if now!="" and text_w(TEXT,sz,now+" "+word)>w:
+			txt(now,x,y,sz,c,TEXT)
+			y+=sz*1.45
+			now=word
+		else:now=word if now=="" else now+" "+word
+	txt(now,x,y,sz,c,TEXT)
 
 func time_value(t:float,ms:bool=true)->String:
 	if t>=99000. or t<0.:return "--:--,---" if ms else "--:--"
@@ -286,17 +313,16 @@ func backdrop(strong:=false):
 	gradient(-1400,-250,4400,440,Color(INK,.90),Color(INK,.0),true)
 	gradient(-1400,616,4400,300,Color(INK,.0),Color(INK,.90),true)
 	rect(-1400,916,4400,1200,Color(INK,.90))
-	if strong:rect(-1400,-900,4400,2700,Color(INK,.66))
+	if strong:rect(-1400,-900,4400,2700,Color(INK,.78))
 
 func button(key:String,caption:String,x:float,y:float,w:float,h:float,primary:=true,shortcut:=""):
 	var now=active(key)
-	var fg=WHITE
-	var curve=minf(18.,h*.3)
+	var k=h*.34
 	if primary:
-		if now:box(x-10,y-3,w+13,h+6,curve+3.,Color(ACCENT_UP,0.),Color(WHITE,.85),2)
-		box(x-7,y,w+7,h,curve,ACCENT_UP if now else ACCENT)
-	else:box(x-7,y,w+7,h,curve,Color("35383ff5") if now else TILE,ACCENT_UP if now else Color(1.,1.,1.,.09),2 if now else 1)
-	var left=x+17.
+		cut(x-7,y,w+7,h,k,ACCENT_UP if now else ACCENT)
+		if now:cut(x-12,y-5,w+17,h+10,k+3.,Color(WHITE,0.),Color(WHITE,.9),2.)
+	else:cut(x-7,y,w+7,h,k,Color("3a3d45f5") if now else TILE,ACCENT_UP if now else Color(1.,1.,1.,.12),2. if now else 1.)
+	var left=x+19.
 	var right=x+w-54.
 	if pad:
 		if key=="start":shortcut="START"
@@ -306,29 +332,28 @@ func button(key:String,caption:String,x:float,y:float,w:float,h:float,primary:=t
 		# Enter also starts the race from the setup selectors (see main._input).
 		if key!="start" or selected not in ["model","mode","weather","laps","skill","paint"]:shortcut=""
 	if shortcut!="":
-		var k=shortcut
-		right-=maxf(31.,text_w(BOLD,15,k)+19.)
-		keycap(right,y+h*.5-13.,k,true,1.,primary)
+		right-=maxf(31.,text_w(BOLD,15,shortcut)+19.)
+		keycap(right,y+h*.5-13.,shortcut,true,1.,primary)
 		right-=12.
-	var fs=27 if h>=64 else 23
+	var fs=29 if h>=64 else 23
 	while fs>17 and text_w(BOLDI,fs,caption)>right-left:fs-=1
-	txt(caption,left,y+h*.5-fs*.62,fs,fg,BOLDI)
-	chevron(x+w-30.,y+h*.5,7.,1,fg if primary or !now else ACCENT_TEXT,3.)
+	txt(caption,left,y+h*.5-fs*.62,fs,WHITE,BOLDI)
+	chevron(x+w-30.,y+h*.5,7.,1,WHITE if primary or !now else ACCENT_TEXT,3.)
 	register(key,Rect2(x-7.,y,w+7.,h))
 
 func row(key:String,label:String,value:String,x:float,y:float,w:float,h:float,icon:=false,locked:=false):
 	var focus=active(key) and !locked
-	if focus:focus_band(x-12.,y+3,w+24.,h-5.)
-	txt(label,x+4,y+h*.5-14.,21,MUTED if locked else SUB,TEXT)
+	if focus:focus_band(x-14.,y,w+28.,h)
+	rect(x,y+h,w,1.,RULE)
+	txt(label,x+4,y+h*.5-14.,21,MUTED if locked else (WHITE if focus else SUB),TEXT)
 	var c=MUTED if locked else WHITE
 	var center=x+w-126.
-	box(center-124.,y+9.,250.,h-17.,13.,Color(1.,1.,1.,.045 if locked else .075))
-	var total=text_w(BOLD,22,value)+(37. if icon else 0.)
+	var total=text_w(BOLD,24,value)+(37. if icon else 0.)
 	if icon:weather_icon(center-total*.5+13.,y+h*.5+.5,12.,game.weather.weather,c)
-	txt(value,center+(18. if icon else 0.),y+h*.5-14.,22,c,BOLD,1)
+	txt(value,center+(18. if icon else 0.),y+h*.5-15.,24,c,BOLD,1)
 	if !locked:
 		for side in [-1,1]:
-			chevron(center+side*105.,y+h*.5+.5,6.,side,ACCENT_TEXT if focus else SUB,2.4)
+			chevron(center+side*112.,y+h*.5+.5,7.,side,WHITE if focus else SUB,2.6)
 		register(key,Rect2(x,y,w-176.,h),1)
 		register(key,Rect2(center-124.,y,48.,h),-1)
 		register(key,Rect2(center-76.,y,202.,h),1)
@@ -341,140 +366,132 @@ func tool_link(key:String,label:String,hotkey:String,x:float,y:float):
 	txt(label,x+w+13.,y+.4,21,ACCENT_TEXT if now else WHITE,BOLD if now else TEXT)
 	register(key,Rect2(x-5,y-9,w+24+text_w(TEXT,22,label),53))
 
-func menu_tab(key:String,label:String,shortcut:String,x:float,w:float):
-	var focus=active(key)
-	box(x,42,w,54,16,ACCENT if focus else PANEL,Color(1.,1.,1.,.28 if focus else .09),1)
-	var accent=WHITE if focus else ACCENT_TEXT
-	var mid=Vector2(x+36,69)
-	if key=="cabin":
-		draw_arc(mid,12.,0.,TAU,32,accent,2.4,true)
-		draw_circle(mid,3.6,accent)
-		for a in [0.,PI*.5,PI]:draw_line(mid,mid+Vector2.RIGHT.rotated(a)*11.,accent,2.4,true)
-	else:
-		for i in [-1,1]:
-			var p=mid+Vector2(i*7.,i*2.-6.)
-			draw_arc(p,4.7,0.,TAU,20,accent,2.3,true)
-			draw_arc(p+Vector2(0,15),7.,PI,TAU,16,accent,2.3,true)
-	txt(label,x+64,55,23,WHITE,BOLD)
-	if pad and !focus:chevron(x+w-30,69,7,1,SUB)
-	else:
-		var cap="A" if pad else shortcut
-		keycap(x+w-maxf(30.,text_w(BOLD,14,cap)+18.)-15,56,cap,true,1.,focus)
-	register(key,Rect2(x,41,w,56))
-
 func track_selector(x:float,w:float):
 	var ring=game.course.ring
 	var focus=active("track")
-	if focus:focus_band(x-14,124,w+28,246)
-	stripes(x,142,18)
-	stamp("NÜRBURGRING" if ring else "ALPENKURS",x+36,140,17,SUB,2.6)
-	keycap(x+w-(154. if pad else 119.),136,"BACK" if pad else "K")
+	if focus:focus_band(x-14,132,w+28,238)
+	stripes(x,145,18)
+	stamp("NÜRBURGRING" if ring else "ALPENKURS",x+34,143,17,PALE,2.6)
+	keycap(x+w-(154. if pad else 119.),139,"BACK" if pad else "K")
 	for side in [-1,1]:
-		chevron(x+w-34.+side*21.,151.,7.,side,ACCENT_TEXT if focus else WHITE,2.8)
-	fit_text(game.course.title.to_upper(),x-3,163,w,92,WHITE,DISPLAY)
-	txt("Länge",x+2,287,18,MUTED,TEXT)
+		chevron(x+w-34.+side*21.,154.,7.,side,WHITE,2.8)
+	fit_text(game.course.title.to_upper(),x-3,166,w,96,WHITE,DISPLAY)
+	txt("Länge",x+2,287,18,SUB,TEXT)
 	txt("20,832 km" if ring else "3,23 km",x,307,35,WHITE,RACE)
-	rect(x+150,294,1,54,RULE)
-	txt("Höhendifferenz",x+172,287,18,MUTED,TEXT)
+	rect(x+150,294,1,54,Color(WHITE,.2))
+	txt("Höhendifferenz",x+172,287,18,SUB,TEXT)
 	txt("%d m"%int(game.course.rise),x+171,307,35,WHITE,RACE)
 	draw_polyline(preview_points,Color(0.,0.,0.,.5),7.,true)
 	draw_polyline(preview_points,WHITE,2.8,true)
 	draw_circle(preview_points[0],6.5,INK,true,-1.,true)
 	draw_circle(preview_points[0],4.8,ACCENT_UP,true,-1.,true)
-	register("track",Rect2(x-8.,126.,w+17.,244.))
+	register("track",Rect2(x-8.,132.,w+17.,238.))
 
-func main_menu():
-	backdrop()
-	logo(72.,47.)
-	footer(811.)
-	menu_tab("cabin","Innenraum","I",850.,226.)
-	menu_tab("online","Multiplayer","F4",1090.,264.)
-	box(1368,42,204,54,16,PANEL,Color(1.,1.,1.,.09),1)
-	panel(54,114,521,640,Color("111215d9"))
-	var x=78.
-	var w=473.
-	var wx=game.weather.weather
-	var focus=active("volume_toggle")
-	var tint=ACCENT_TEXT if focus else WHITE
-	var sx=1422.
-	var sy=67.
-	var off=game.sfx.muted or game.sfx.amount<.001
+# One line of navigation on top. Every page is reached from here, nothing is offered twice.
+func navigation():
+	gradient(-1400,-900,4400,1010,Color(INK,.88),Color(INK,.62),true)
+	rect(-1400,110,4400,1,Color(WHITE,.12))
+	var keys_pad={"settings":"Y","help":"X"}
+	var x=1424.
+	for item in [["wheel","Lenkrad","F3"],["help","Steuerung","F1"],["settings","Einstellungen","F2"],["online","Multiplayer","F4"],["cabin","Innenraum","I"]]:
+		var now=active(item[0])
+		var cap=keys_pad.get(item[0],"") if pad else item[2]
+		var w=text_w(BOLD,21,item[1])
+		var k=maxf(30.,text_w(BOLD,14,cap)+18.)+10. if cap!="" else 0.
+		x-=w+k
+		if cap!="":keycap(x,43,cap,true,1. if now else .8)
+		txt(item[1],x+k,41,21,WHITE if now else PALE,BOLD)
+		if now:rect(x,106,w+k,5,ACCENT_UP)
+		if item[0]=="wheel" and game.rig.connected:draw_circle(Vector2(x+k+w+11.,50.),4.5,GOOD if game.rig.ready else AMBER,true,-1,true)
+		register(item[0],Rect2(x-13,8,w+k+26,100))
+		x-=34.
+	var tint=ACCENT_TEXT if active("volume_toggle") else WHITE
+	var sx=1474.
+	var sy=56.
+	rect(1447,38,1,36,Color(WHITE,.18))
 	poly([sx-13,sy-5,sx-8,sy-5,sx,sy-11,sx,sy+11,sx-8,sy+5,sx-13,sy+5],tint)
-	update_button()
-	if off:
+	if game.sfx.muted or game.sfx.amount<.001:
 		line(sx+5,sy-5,sx+14,sy+5,tint,2.)
 		line(sx+5,sy+5,sx+14,sy-5,tint,2.)
 	else:
 		draw_arc(Vector2(sx+1,sy),7.,-.91,.91,12,tint,1.9,true)
 		draw_arc(Vector2(sx+1,sy),12.,-.91,.91,16,tint,1.9,true)
-	register("volume_toggle",Rect2(sx-26,sy-24,52,48))
-	line(1454,55,1454,83,Color(WHITE,.18))
-	gear_icon(1487,67,ACCENT_TEXT if active("settings") else WHITE)
-	register("settings",Rect2(1461,41,52,52))
+	register("volume_toggle",Rect2(sx-22,8,46,100))
 	var quitcol=ACCENT_TEXT if active("quit") else WHITE
-	line(1528,59,1544,75,quitcol,2.4)
-	line(1544,59,1528,75,quitcol,2.4)
-	register("quit",Rect2(1511,41,52,52))
+	line(1522,48,1538,64,quitcol,2.6)
+	line(1538,48,1522,64,quitcol,2.6)
+	register("quit",Rect2(1505,8,52,100))
+
+func main_menu():
+	# The car stands free. Only the left edge and the bottom are darkened for the text.
+	gradient(-1400,-900,1860,2700,Color(INK,.93),Color(INK,.80))
+	gradient(460,-900,300,2700,Color(INK,.80),Color(INK,0.))
+	gradient(-1400,560,4400,190,Color(INK,0.),Color(INK,.78),true)
+	rect(-1400,750,4400,1400,Color(INK,.78))
+	navigation()
+	logo(72.,37.)
+	var x=78.
+	var w=473.
 	track_selector(x,w)
 	var y=388.
-	rect(x,y-7.,w,1,RULE)
+	rect(x,y,w,1,RULE)
 	row("mode","Modus",R_TYPES[game.mode],x,y,w,61.)
-	row("weather","Wetter",WEATHERS[wx],x,y+61.,w,61.,true)
+	row("weather","Wetter",WEATHERS[game.weather.weather],x,y+61.,w,61.,true)
 	row("laps","Runden",str(game.lap_count),x,y+122.,w,61.)
 	row("skill","Gegner","Ohne" if game.mode==1 else LEVELS[game.skill],x,y+183.,w,61.,false,game.mode==1)
-	button("start","RENNEN STARTEN" if !game.mode else "ZEITFAHREN",x+3.,656.,w-1.,78.,true,"ENTER")
-	tool_link("pit","Boxenstart" if game.box_start else "Aufstellung","A" if pad else "B",77,766)
-	txt("1 Pflichtstopp" if game.lap_count>=3 else "Freie Stoppwahl",560,768,19,SUB,TEXT,2)
-	tool_link("cockpit","Cockpit an" if game.camera.preset==4 else "Cockpit","LS" if pad else "V",751,840)
+	button("start","RENNEN STARTEN" if !game.mode else "ZEITFAHREN",x+7.,660.,w-7.,82.,true,"ENTER")
+	tool_link("pit","Start aus der Box" if game.box_start else "Start auf der Strecke","A" if pad else "B",78,766)
+	txt("1 Pflichtstopp" if game.lap_count>=3 else "Freie Stoppwahl",551,767,19,SUB,TEXT,2)
+	rect(x,815,w,1,RULE)
+	txt("Deine Bestzeit",x+2,834,20,SUB,TEXT)
+	txt(time_value(game.record),551,827,34,WHITE if game.record<99999. else MUTED,RACE,2)
 	vehicle_selector()
-	tool_link("settings","Einstellungen","Y" if pad else "F2",77,840)
-	tool_link("help","Steuerung","X" if pad else "F1",324,840)
-	tool_link("quit","Beenden","B" if pad else "ESC",546,840)
-	tool_link("wheel","MOZA R3" if game.rig.connected and game.rig.rig_name()=="MOZA R3" else "Lenkrad","F3",948,840)
-	if game.rig.connected:
-		draw_circle(Vector2(926,853),5.,GOOD if game.rig.ready else AMBER,true,-1,true)
-		if !game.rig.calibrated:txt("Lenkrad einrichten   [F3]",1531,122,19,AMBER,BOLD,2,true)
-	if game.record<99999.:
-		txt("Bestzeit",1203,840,21,SUB,TEXT)
-		txt(time_value(game.record),1530,833,31,WHITE,RACE,2)
-	else:
-		txt("Lack wechseln",1452,839,21,ACCENT_TEXT if active("paint") else PALE,TEXT,2)
-		keycap(1473,840,"RB" if pad else "C")
-		register("paint",Rect2(1263,823,269,56))
+	update_button()
+	if game.rig.connected and !game.rig.calibrated:txt("Lenkrad einrichten   [F3]",1544,172,19,AMBER,BOLD,2,true)
 
 func vehicle_selector():
 	var model=game.model_choice
-	var bright=ACCENT_TEXT if active("model") else WHITE
-	panel(602,656,970,140,Color("111215d9"))
-	if active("model"):focus_band(608,662,470,128)
-	stripes(625,681,15)
-	stamp("FAHRZEUG",660,679,15,SUB,1.9)
-	txt("%02d   /   %02d"%[model+1,game.Spec.TITLE.size()],1029,675,19,SUB,BOLD,2)
-	keycap(626,717,"RS" if pad else "TAB")
-	chevron(720,731,7.,-1,bright,3.)
-	chevron(1015,731,7.,1,bright,3.)
-	fit_text(game.Spec.TITLE[model],866,693,262,50,WHITE,DISPLAY,1)
-	txt(game.Spec.LAYOUT[model],866,753,20,PALE,TEXT,1)
-	register("model",Rect2(602.,660.,179.,133.),-1)
-	register("model",Rect2(781.,660.,290.,133.))
-	rect(1092,682,1,88,Color(WHITE,.13))
+	if card_id!=model:
+		card_id=model
+		card=game.Spec.new(model)
+	var x=648.
+	if active("model"):focus_band(x-22,662,452,148)
+	stripes(x,676,18)
+	stamp("FAHRZEUG   %d / %d"%[model+1,game.Spec.TITLE.size()],x+34,674,17,PALE,2.2)
+	fit_text(game.Spec.TITLE[model],x-2,690,296,78,WHITE,DISPLAY)
+	txt(game.Spec.LAYOUT[model],x+2,783,18,PALE,TEXT)
+	for i in 2:
+		var bx=x+308.+i*56.
+		cut(bx,716,48,48,14,Color(WHITE,.16 if active("model") else .09),Color(WHITE,.22),1.)
+		chevron(bx+24.,740.,8.,i*2-1,WHITE,3.)
+	register("model",Rect2(x-22.,662.,314.,148.),1)
+	register("model",Rect2(x+300.,700.,60.,80.),-1)
+	register("model",Rect2(x+360.,700.,70.,80.),1)
+	keycap(x+(362. if pad else 356.),674,"RS" if pad else "TAB",true)
+	var facts=[["Leistung","%d PS"%roundi(card.max_power/735.5),card.max_power/550000.],["Spitze","%d km/h"%(roundi(card.top*.72)*5),card.top/100.],["Gewicht","%d kg"%roundi(card.mass),card.mass/1900.]]
+	for i in 3:
+		var fx=1124.+i*145.
+		txt(facts[i][0],fx,674,18,SUB,TEXT)
+		txt(facts[i][1],fx,695,33,WHITE,RACE)
+		rect(fx,739,130,4,Color(WHITE,.16))
+		rect(fx,739,130*clampf(facts[i][2],0.,1.),4,ACCENT_UP)
+	rect(x,815,896,1,RULE)
+	tool_link("cockpit","Cockpitsicht" if game.camera.preset==4 else "Außensicht","LS" if pad else "V",x,828)
 	var current=game.paint_choice
-	stamp("LACK",1131,678,16,ACCENT_TEXT if active("paint") else SUB,1.9)
-	if game.record<99999.:
-		keycap(1208,675,"RB" if pad else "C",true)
-		register("paint",Rect2(1124,665,402,41))
 	var name=["Werksteam","Volt","Blanc","Ametrin","Tanne","Gletscher","Rubin","Glut"][current] if model==3 else (["Obsidianschwarz","Graphitgrau","Hightechsilber","Polarweiß","Nautikblau","Hyazinthrot","Smaragdgrün","Bronze"][current] if model==game.Spec.ROAD else game.race.COLOR_NAMES[current])
-	txt(name,1542,674,21,WHITE,BOLD,2)
+	keycap(1124,764,"RB" if pad else "C",true)
+	txt("Lack",1168,765,20,ACCENT_TEXT if active("paint") else SUB,TEXT)
+	txt(name,1544,765,21,WHITE,BOLD,2)
+	register("paint",Rect2(1118,754,426,46))
 	for i in game.race.PAINT.size():
-		var cx=1152.+i*53.
+		var cx=1146.+i*54.
 		var hot=active("paint_"+str(i))
-		var swatch=game.race.swatch(model,i)
-		var mid=Vector2(cx,744)
+		var mid=Vector2(cx,844)
 		if current==i or hot:draw_arc(mid,22.,0.,TAU,48,ACCENT_UP if current==i else WHITE,2.6,true)
 		draw_circle(mid,17.,Color(WHITE,.30),true,-1.,true)
-		draw_circle(mid,16.,swatch,true,-1.,true)
+		draw_circle(mid,16.,game.race.swatch(model,i),true,-1.,true)
 		draw_arc(mid,11.5,PI*1.08,PI*1.62,16,Color(WHITE,.36),2.6,true)
-		register("paint_"+str(i),Rect2(cx-24.,711,48,65))
+		register("paint_"+str(i),Rect2(cx-27.,818,54,52))
 
 func cabin_menu():
 	footer()
@@ -587,92 +604,113 @@ func inspect_menu():
 	keycap(1464,822,"←" if pad else "A")
 	keycap(1509,822,"→" if pad else "D")
 
-func setting(key:String,label:String,val:String,y:float,on:bool=false,toggle:=true,x:=85.):
+func setting(key:String,label:String,val:String,y:float,on:bool=false,toggle:=true,x:=85.,w:=638.,h:=40.):
 	var focus=active(key)
-	var w=638.
-	if focus:focus_band(x-13,y+1,w+24,38)
-	line(x,y+40.,x+w,y+40.,RULE)
-	txt(label,x,y+7.,22,ACCENT_TEXT if focus else WHITE,TEXT)
+	if focus:focus_band(x-13,y+1,w+26,h-1)
+	line(x,y+h,x+w,y+h,RULE)
+	txt(label,x,y+h*.5-13.,22,WHITE if focus else PALE,TEXT)
 	if toggle:
 		var left=x+w-64.
-		var top=y+9.
+		var top=y+h*.5-11.
 		box(left,top-1.,57,26,13,ACCENT if on else Color(WHITE,.16))
 		box(left+(34. if on else 3.),top+2.,20.,20.,10.,WHITE if on else SUB)
-		txt("An" if on else "Aus",x+w-84.,y+6.,21,WHITE if on else SUB,BOLD if on else TEXT,2)
-		register(key,Rect2(x-12,y,w+26,40))
+		txt("An" if on else "Aus",x+w-84.,y+h*.5-14.,21,WHITE if on else SUB,BOLD if on else TEXT,2)
+		register(key,Rect2(x-12,y,w+26,h))
 	else:
 		var xc=x+w-107.
-		fit_text(val,xc,y+5.,151.,23,ACCENT_TEXT if focus else WHITE,BOLD,1)
+		fit_text(val,xc,y+h*.5-15.,166.,23,WHITE,BOLD,1)
 		for sg in [-1,1]:
-			chevron(xc+sg*88.,y+20.6,6.4,sg,ACCENT_TEXT if focus else PALE)
-		register(key,Rect2(x-12,y,w+12,40),1)
-		register(key,Rect2(xc-117.,y,64.,40),-1)
+			chevron(xc+sg*95.,y+h*.5+.6,6.4,sg,WHITE if focus else SUB)
+		register(key,Rect2(x-12,y,w+12,h),1)
+		register(key,Rect2(xc-124.,y,71.,h),-1)
 
 func options_menu():
 	menu_header("EINSTELLUNGEN")
 	var w=game.weather
-	var y=251.
-	var x=852.
-	panel(60,196,689,471)
-	panel(826,196,690,471)
-	for section in [[85.,"BILD"],[x,"FAHRZEUG, SPIEL UND TON"]]:
-		var left=section[0]
-		stripes(left,216,17)
-		stamp(section[1],left+36,212,18,SUB,2.1)
-		rect(left,y,638,1,RULE)
-	setting("resolution","Auflösung",game.resolution_name(),y+0,false,false)
-	setting("quality","Grafikqualität",QUALITY[w.quality],y+40,false,false)
-	setting("rays","Raytracing",w.RAYS[w.rays] if w.rays_possible() else "Nicht möglich",y+80,false,false)
-	setting("gi","Globale Beleuchtung (SDFGI)","",y+120,w.gi)
-	setting("ssr","Screen Space Reflections","",y+160,w.ssr)
-	setting("shadows","Dynamische Schatten","",y+200,w.shadows)
-	setting("clouds","Volumetrische Wolken","",y+240,w.clouds)
-	setting("fog","Volumetrischer Nebel",w.FOG[w.fog_level],y+280,false,false)
-	setting("bloom","Bloom","",y+320,w.bloom)
-	setting("fullscreen","Vollbild","",y+360,game.fullscreen)
-	setting("volume","Lautstärke","%d %%"%roundi((0. if game.sfx.muted else game.sfx.amount)*100.),y+360,false,false,x)
-	setting("motion","Kopfbewegung im Cockpit",["Aus","Sanft","Normal","Stark"][game.camera.movement],y+0,false,false,x)
-	setting("abs","Antiblockiersystem (ABS)","",y+40,game.race.aid_enabled("abs"),true,x)
-	setting("tc","Traktionskontrolle (TC)","",y+80,game.race.aid_enabled("tc"),true,x)
-	setting("esc","Stabilitätskontrolle (ESC)","",y+120,game.race.aid_enabled("esc"),true,x)
-	setting("brake_help","Automatische Kurvenbremse","",y+160,game.race.brake_help,true,x)
-	setting("mechanical","Schäden beeinflussen Fahrverhalten","",y+200,game.race.mechanical,true,x)
-	setting("manual","Getriebe","Manuell" if game.manual_gears else "Automatik",y+240,false,false,x)
-	setting("hands","Fahrerhände mit echtem Lenkrad","",y+280,game.wheel_hands,true,x)
-	setting("updates","Updates automatisch laden","",y+320,game.auto_update,true,x)
+	var x=92.
+	for i in PAGES.size():
+		var tx=92.+i*170.
+		var on=page==i
+		var key="page_%d"%i
+		if active(key) and !on:rect(tx,246,150,3,SUB)
+		txt(PAGE_NAMES[i],tx+75.,208,24,WHITE if on or active(key) else SUB,BOLD,1)
+		if on:rect(tx,244,150,5,ACCENT_UP)
+		register(key,Rect2(tx,196,150,54))
+	if pad:
+		keycap(620,208,"LB",true)
+		keycap(664,208,"RB",true)
+	else:keycap(620,208,"TAB",true)
+	rect(x,249,838,1,Color(WHITE,.16))
+	var values={
+		"resolution":["Auflösung",game.resolution_name()],
+		"steady":["Bildrate halten","Aus" if !w.steady else "%d Bilder/s"%w.steady],
+		"quality":["Grafikqualität",QUALITY[w.quality]],
+		"rays":["Raytracing",w.RAYS[w.rays] if w.rays_possible() else "Nicht möglich"],
+		"fog":["Volumetrischer Nebel",w.FOG[w.fog_level]],
+		"gi":["Globale Beleuchtung (SDFGI)",w.gi],
+		"ssr":["Screen Space Reflections",w.ssr],
+		"shadows":["Dynamische Schatten",w.shadows],
+		"clouds":["Volumetrische Wolken",w.clouds],
+		"bloom":["Bloom",w.bloom],
+		"abs":["Antiblockiersystem (ABS)",game.race.aid_enabled("abs")],
+		"tc":["Traktionskontrolle (TC)",game.race.aid_enabled("tc")],
+		"esc":["Stabilitätskontrolle (ESC)",game.race.aid_enabled("esc")],
+		"brake_help":["Automatische Kurvenbremse",game.race.brake_help],
+		"mechanical":["Schäden beeinflussen Fahrverhalten",game.race.mechanical],
+		"manual":["Getriebe","Manuell" if game.manual_gears else "Automatik"],
+		"motion":["Kopfbewegung im Cockpit",["Aus","Sanft","Normal","Stark"][game.camera.movement]],
+		"hands":["Fahrerhände mit echtem Lenkrad",game.wheel_hands],
+		"volume":["Lautstärke","%d %%"%roundi((0. if game.sfx.muted else game.sfx.amount)*100.)],
+		"fullscreen":["Vollbild",game.fullscreen],
+		"show_rate":["Bildrate beim Fahren anzeigen",game.show_rate],
+		"updates":["Updates automatisch laden",game.auto_update]}
+	var keys=PAGES[page]
+	for i in keys.size():
+		var v=values[keys[i]]
+		var toggle=v[1] is bool
+		setting(keys[i],v[0],"" if toggle else v[1],262.+i*51.,v[1] if toggle else false,toggle,x,838.,50.)
 	tool_link("back","Zurück","B" if pad else "ESC",83,835)
+	txt("Änderungen werden automatisch gespeichert.",1516,837,20,SUB,TEXT,2)
 	var which=selected if keyboard else hover
 	var drawn=game.rendered_size()
 	var detail={
-		"resolution":["Auflösung","Das 3D-Bild wird mit %d × %d berechnet."%[drawn.x,drawn.y],"Weniger Bildpunkte bringen mehr Bilder pro Sekunde."],
-		"quality":["Grafikqualität","Ändert Kantenglättung, Spiegelungen und","die Reichweite der Schatten."],
-		"rays":["Raytracing","Die Grafikkarte verfolgt echte Lichtstrahlen. Jede","Stufe mehr sieht echter aus und kostet Leistung."] if w.rays_possible() else ["Raytracing","Dafür braucht es eine Grafikkarte mit","Raytracing-Kernen, etwa ab RX 6000 oder RTX 20."],
-		"gi":["Indirektes Licht","Die Umgebung wirft Licht auf die Strecke","und die Karosserie zurück."],
-		"ssr":["Spiegelungen","Nasser Asphalt spiegelt die Fahrzeuge","und die Umgebung im Sichtfeld."],
-		"shadows":["Schatten","Sonne, Autos und Objekte erzeugen","dynamische Schatten auf der Fahrbahn."],
-		"clouds":["Wolken","Der Himmel berechnet das Licht in","einer beweglichen Wolkenschicht."],
-		"fog":["Nebel","Licht und Schatten fallen in den Nebel.","Wetter: klare Sicht bei Sonne, Dunst nur bei Regen."],
-		"motion":["Kopfbewegung","Die Kamera folgt den Kräften beim Bremsen,","Einlenken und Überfahren von Randsteinen."],
-		"hands":["Fahrerhände","Zeigt Arme und Hände auch, wenn du mit einem","angeschlossenen Lenkrad fährst."],
-		"updates":["Automatische Updates","Lädt neue Versionen im Hintergrund und baut","sie beim Beenden ein. So passt es auch online."],
-		"bloom":["Lichtschein","Helle Lichtquellen wie Scheinwerfer","bekommen einen weichen Lichtschein."],
-		"abs":["Antiblockiersystem","Begrenzt die Bremskraft an jedem Rad.","So kannst du beim Bremsen noch lenken."],
-		"tc":["Traktionskontrolle","Reduziert die Motorleistung, wenn die","Antriebsräder beim Gasgeben durchdrehen."],
-		"esc":["Stabilitätskontrolle","Fängt ein ausbrechendes Heck ab. Schalte","sie aus, um selbst gegenzulenken."],
-		"brake_help":["Kurvenbremse","Bremst auf Wunsch vor engen Kurven ab.","Die Lenkung bleibt komplett bei dir."],
-		"manual":["Schaltwippen","E schaltet hoch, X herunter. Belege die Wippen","unter F3. Die Kupplung arbeitet automatisch."],
-		"mechanical":["Schäden","Bei eingeschalteter Option kosten Schäden","Leistung und Grip. Dellen bleiben sichtbar."],
-		"volume":["Ton","Regelt Motor, Reifen, Wetter und Menütöne.","Mit M schaltest du den Ton stumm."],
-		"fullscreen":["Anzeige","Mit F11 wechselst du jederzeit zwischen","Fenster und Vollbild."]}
+		"resolution":["Auflösung","Das 3D-Bild wird mit %d × %d berechnet. Weniger Bildpunkte bringen mehr Bilder pro Sekunde."%[drawn.x,drawn.y]],
+		"steady":["Bildrate halten","Wird es zu langsam, rechnet das Spiel das 3D-Bild vorübergehend etwas kleiner. Anzeigen und Schrift bleiben scharf."],
+		"quality":["Grafikqualität","Ändert Kantenglättung, Spiegelungen und die Reichweite der Schatten."],
+		"rays":["Raytracing","Die Grafikkarte verfolgt echte Lichtstrahlen. Jede Stufe mehr sieht echter aus und kostet Leistung." if w.rays_possible() else "Dafür braucht es eine Grafikkarte mit Raytracing-Kernen, etwa ab RX 6000 oder RTX 20."],
+		"gi":["Indirektes Licht","Die Umgebung wirft Licht auf die Strecke und die Karosserie zurück."],
+		"ssr":["Spiegelungen","Nasser Asphalt spiegelt die Fahrzeuge und die Umgebung im Sichtfeld."],
+		"shadows":["Schatten","Sonne, Autos und Objekte erzeugen dynamische Schatten auf der Fahrbahn."],
+		"clouds":["Wolken","Der Himmel berechnet das Licht in einer beweglichen Wolkenschicht."],
+		"fog":["Nebel","Licht und Schatten fallen in den Nebel. Wetter: klare Sicht bei Sonne, Dunst nur bei Regen."],
+		"motion":["Kopfbewegung","Die Kamera folgt den Kräften beim Bremsen, Einlenken und Überfahren von Randsteinen."],
+		"hands":["Fahrerhände","Zeigt Arme und Hände auch, wenn du mit einem angeschlossenen Lenkrad fährst."],
+		"updates":["Automatische Updates","Lädt neue Versionen im Hintergrund und baut sie beim Beenden ein. So passt es auch online."],
+		"bloom":["Lichtschein","Helle Lichtquellen wie Scheinwerfer bekommen einen weichen Lichtschein."],
+		"abs":["Antiblockiersystem","Begrenzt die Bremskraft an jedem Rad. So kannst du beim Bremsen noch lenken."],
+		"tc":["Traktionskontrolle","Reduziert die Motorleistung, wenn die Antriebsräder beim Gasgeben durchdrehen."],
+		"esc":["Stabilitätskontrolle","Fängt ein ausbrechendes Heck ab. Schalte sie aus, um selbst gegenzulenken."],
+		"brake_help":["Kurvenbremse","Bremst auf Wunsch vor engen Kurven ab. Die Lenkung bleibt komplett bei dir."],
+		"manual":["Schaltwippen","E schaltet hoch, X herunter. Belege die Wippen unter F3. Die Kupplung arbeitet automatisch."],
+		"mechanical":["Schäden","Bei eingeschalteter Option kosten Schäden Leistung und Grip. Dellen bleiben sichtbar."],
+		"volume":["Ton","Regelt Motor, Reifen, Wetter und Menütöne. Mit M schaltest du den Ton stumm."],
+		"show_rate":["Bildrate","Zeigt beim Fahren oben die Bilder pro Sekunde und die gerade berechnete Auflösung."],
+		"fullscreen":["Anzeige","Mit F11 wechselst du jederzeit zwischen Fenster und Vollbild."]}
+	panel(1000,262,516,510)
 	if detail.has(which):
-		var block=detail[which]
-		panel(60,685,1456,96)
-		box(76,705,4,56,2,ACCENT)
-		fit_text(block[0],96,714,366,27,WHITE,BOLD)
-		rect(480,703,1,60,RULE)
-		txt(block[1],515,700,22,WHITE,TEXT)
-		txt(block[2],515,730,22,PALE,TEXT)
-	txt("Änderungen werden automatisch gespeichert.",1494,837,20,PALE,TEXT,2)
+		stripes(1034,294,18)
+		txt(detail[which][0],1034,322,38,WHITE,BOLDI)
+		paragraph(detail[which][1],1034,384,448,22,PALE)
+	rect(1034,566,448,1,RULE)
+	txt("3D-Bild",1034,586,20,SUB,TEXT)
+	txt("%d × %d"%[drawn.x,drawn.y],1482,583,24,WHITE,BOLD,2)
+	txt("Dein Bildschirm",1034,626,20,SUB,TEXT)
+	var own=game.display_size()
+	txt("%d × %d"%[own.x,own.y],1482,623,24,WHITE,BOLD,2)
+	txt("Letzte Fahrt",1034,666,20,SUB,TEXT)
+	txt("%d Bilder/s"%roundi(game.drive_rate) if game.drive_rate>0. else "–",1482,663,24,WHITE,BOLD,2)
+	if game.resolution>own.y:
+		paragraph("Höher als dein Bildschirm: deutlich mehr Rechenarbeit für kaum sichtbar mehr Schärfe.",1034,706,448,20,AMBER)
 
 func axis_meter(x:float,y:float,label:String,value:float,number:String,col:Color,centered:=false):
 	txt(label,x,y,23,WHITE,BOLD)
@@ -920,49 +958,53 @@ func mini_map():
 func instruments():
 	var race=game.race
 	var p=race.player
-	var x=1546.
 	var rpm=p.launch if game.screen=="countdown" else p.rpm
-	var g=str(p.gear) if p.gear>0 else "R"
-	var speed=roundi(absf(p.v)*3.6)
 	var share=clampf(rpm/p.spec.engine_limit,0.,1.)
 	var redline=share>.931
-	panel(x-351,668,371,202,GAUGE)
-	# Engine speed: round segments from grey over white to red
-	for j in 30:
-		var lit=(j+.1)/30.<share
-		var hot=j>=25
-		var col=Color(ACCENT,.34) if hot else Color(WHITE,.15)
-		if lit:col=ACCENT_UP if hot or redline else Color(WHITE,.55+.45*j/25.)
-		box(x-332+j*11.1,686.,7.4,22.,3.,col)
-	box(x-332,724,82,82,20,ACCENT_UP if redline else ACCENT)
-	txt(g,x-291,728,64,WHITE,DISPLAY,1)
-	txt(str(speed),x-76,697,112,WHITE,DISPLAY,2)
-	txt("km/h",x-2,775,23,SUB,TEXT,2)
-	rect(x-331,825,331,1,RULE)
-	txt("U/min",x-331,833,18,MUTED,TEXT)
-	txt("%d"%(roundi(rpm/50.)*50),x-213.,832.,20,WHITE,BOLD,2)
-	if race.assists_applied:
-		txt("BREMSEINGRIFF",x,831,19,AMBER,BOLD,2,true)
-	elif p.abs_active>.33 and p.brake>.09:
-		txt("ABS",x,831,19,AMBER,BOLD,2,true)
-	elif p.esc_active>.044:
-		txt("STABILISIERUNG",x,831,19,AMBER,BOLD,2,true)
-	elif p.tc>.183:
-		txt("TRAKTIONSKONTROLLE",x,831,18,AMBER,BOLD,2,true)
+	# Round rev counter with the speed in the middle
+	var mid=Vector2(1428.,742.)
+	var from=PI*.78
+	var span=PI*1.44
+	draw_circle(mid,138.,Color(INK,.72),true,-1.,true)
+	draw_arc(mid,122.,from,from+span,72,Color(WHITE,.14),14.,true)
+	draw_arc(mid,122.,from+span*.9,from+span,16,Color(ACCENT,.55),14.,true)
+	if share>.01:draw_arc(mid,122.,from,from+span*share,maxi(4,int(72*share)),ACCENT_UP if redline else WHITE,14.,true)
+	var most=int(p.spec.engine_limit/1000.)
+	for i in most+1:
+		var d=Vector2.RIGHT.rotated(from+span*minf(1.,i*1000./p.spec.engine_limit))
+		draw_line(mid+d*111.,mid+d*101.,Color(WHITE,.6),2.2,true)
+		txt(str(i),mid.x+d.x*87.,mid.y+d.y*87.-10.,16,SUB,BOLD,1)
+	txt(str(roundi(absf(p.v)*3.6)),mid.x,mid.y-60.,94,WHITE,DISPLAY,1)
+	txt("km/h",mid.x,mid.y+34.,19,SUB,TEXT,1)
+	cut(mid.x-31,mid.y+66,62,62,15,ACCENT_UP if redline else ACCENT)
+	txt(str(p.gear) if p.gear>0 else "R",mid.x,mid.y+66,50,WHITE,DISPLAY,1)
+	# Throttle and brake beside it
+	for i in 2:
+		var v=clampf(p.brake if i==0 else p.throttle,0.,1.)
+		var bx=mid.x+(-62. if i==0 else 52.)
+		rect(bx,mid.y+74.,10.,46.,Color(WHITE,.16))
+		rect(bx,mid.y+120.-46.*v,10.,46.*v,ACCENT_UP if i==0 else WHITE)
+	var note=""
+	var tone=AMBER
+	if race.assists_applied:note="BREMSEINGRIFF"
+	elif p.abs_active>.33 and p.brake>.09:note="ABS"
+	elif p.esc_active>.044:note="ESC"
+	elif p.tc>.183:note="TC"
 	elif p.draft>.54 and p.v>18.:
-		txt("WINDSCHATTEN",x,831,19,WHITE,BOLD,2,true)
-	elif game.weather.rain>.07:
-		weather_icon(x-71.,846.,12.,1,PALE)
-		txt("NASS",x,831.,20,PALE,BOLD,2,true)
-	else:
-		txt("Manuell" if p.manual else ("Schaltwippe" if p.hold_gear>0. else "Automatik"),x,832.,18,SUB,TEXT,2,true)
+		note="WINDSCHATTEN"
+		tone=WHITE
+	elif p.manual or p.hold_gear>0.:
+		note="MANUELL"
+		tone=SUB
+	if note!="":
+		var nw=text_w(BOLD,18,note)+28.
+		cut(1284.-nw,844,nw,30,8,GAUGE)
+		txt(note,1284.-nw*.5,848,18,tone,BOLD,1)
 
 func standings():
 	var race=game.race
 	var p=race.player
-	var pos=race.place
-	var solo=game.mode==1
-	if solo:
+	if game.mode==1:
 		var record=game.record<99999.
 		panel(35,32,299,137 if record else 105,GAUGE)
 		stripes(53,50,16)
@@ -970,54 +1012,51 @@ func standings():
 		if record:
 			txt(time_value(game.record),50,66,47,WHITE,RACE)
 			txt("Persönliche Bestzeit",53,129,20,PALE,TEXT)
-		else:
-			fit_text(game.course.title.to_upper(),51,69,265.,43,WHITE,DISPLAY)
-	else:
-		var width=337 if game.net.live() else 274
-		panel(35,32,width,193,GAUGE)
-		box(48,44,75,60,14,ACCENT)
-		txt(str(pos),85,36,54,WHITE,DISPLAY,1)
-		txt("/ %d"%race.drivers.size(),130,55,36,WHITE,RACE)
-		stamp("POSITION",187,68,16,PALE,1.5)
-		var start_idx=clampi(pos-2,0,maxi(0,race.drivers.size()-3))
-		for j in mini(3,race.drivers.size()):
-			var idx=start_idx+j
-			var other=race.order[idx]
-			var yy=116.+36.*j
-			var own=other==p
-			var col=WHITE
-			if own:focus_band(35,yy-3,width,34)
-			txt(str(idx+1),57,yy,21,col,BOLD)
-			paint_chip(87,yy+7,other.paint)
-			var status=""
-			if !own:
-				if other.retired:status="AUS"
-				elif other.pit.working():status="BOX"
-				elif other.stale(race.race_time):status="NETZ"
-				elif game.net.live() and other.bot:status="BOT"
-			var right=35+width-17
-			var name_width=right-114-(61 if status!="" else 0)
-			fit_text("DU" if own else other.name,114,yy,name_width,21,MUTED if other.retired else col,BOLD if own else TEXT)
-			if status=="BOT":
-				rect(right-46,yy+3,46,22,Color(WHITE,.12))
-				txt(status,right-23,yy+4,16,PALE,BOLD,1)
-			elif status!="":txt(status,right,yy+1,18,AMBER,BOLD,2)
+		else:fit_text(game.course.title.to_upper(),51,69,265.,43,WHITE,DISPLAY)
+		return
+	# The whole field with the distance to your own car in seconds
+	var width=322.
+	panel(35,32,width,66+race.order.size()*33,GAUGE)
+	cut(35,32,74,58,15,ACCENT)
+	txt(str(race.place),72,26,50,WHITE,DISPLAY,1)
+	txt("/ %d"%race.drivers.size(),120,46,30,WHITE,RACE)
+	stamp("POSITION",176,53,15,SUB,1.5)
+	for i in race.order.size():
+		var d=race.order[i]
+		var own=d==p
+		var y=95.+33.*i
+		if own:focus_band(35,y,width,32)
+		var c=MUTED if d.retired else (WHITE if own else PALE)
+		txt(str(i+1),60,y+3,20,c,BOLD,1)
+		rect(78,y+6,5,20,d.paint)
+		var status=""
+		var tone=SUB
+		if !own:
+			if d.retired:status="AUS"
+			elif d.pit.working():status="BOX"
+			elif d.stale(race.race_time):status="NETZ"
+			if status!="":tone=AMBER
+			elif race.race_time>1.:
+				var gap=(p.s-d.s)/maxf(12.,maxf(p.v,d.v))
+				status=("+" if gap>=0. else "−")+("%.1f"%absf(gap)).replace(".",",")
+		var label="DU" if own else d.name
+		if game.net.live() and d.bot:label+="  ·  BOT"
+		fit_text(label,94,y+3,176,20,c,BOLD if own else TEXT)
+		if status!="":txt(status,width+20,y+3,20,tone,BOLD,2)
 
 func race_timing():
 	var race=game.race
 	var p=race.player
-	panel(1256,32,310,178,GAUGE)
-	stripes(1275,51,16)
-	stamp("RUNDE",1309,48,17,SUB,2.)
-	txt("%d / %d"%[mini(p.laps+1,game.lap_count),game.lap_count],1454,37,32,WHITE,RACE,1)
+	panel(1292,32,274,142,GAUGE)
+	stripes(1308,49,16)
+	stamp("RUNDE",1340,46,16,SUB,2.)
+	txt("%d / %d"%[mini(p.laps+1,game.lap_count),game.lap_count],1452,37,29,WHITE,RACE,1)
 	pause_icon()
-	txt(time_value(race.lap_time()),1548,68,55,WHITE,DISPLAY,2)
-	rect(1275,132,272,1,RULE)
-	txt("Gesamt",1276,140,20,PALE,TEXT)
-	txt(time_value(race.race_time),1547,134,26,WHITE,RACE,2)
+	txt(time_value(race.lap_time()),1550,66,54,WHITE,DISPLAY,2)
+	rect(1308,133,242,1,RULE)
 	var best=minf(p.fastest,game.record)
-	txt("Beste Runde",1276,172,20,PALE,TEXT)
-	txt(time_value(best),1547,166,26,WHITE if best<99999. else SUB,RACE,2)
+	txt("Beste",1308,142,19,SUB,TEXT)
+	txt(time_value(best),1550,137,25,WHITE if best<99999. else SUB,RACE,2)
 
 func progress_bar(y:float,h:float,portion:float):
 	var width=size.x/s
@@ -1026,9 +1065,9 @@ func progress_bar(y:float,h:float,portion:float):
 
 func pause_icon():
 	var col=ACCENT_TEXT if active("pause") else WHITE
-	box(1506,39,42,36,11,Color(WHITE,.12))
-	line(1522,49,1522,67,col,5.)
-	line(1532,49,1532,67,col,5.)
+	box(1512,40,38,32,4,Color(WHITE,.12))
+	line(1526,48,1526,64,col,4.5)
+	line(1536,48,1536,64,col,4.5)
 	register("pause",Rect2(Vector2(1497,21)+hud_offset,Vector2(60,55)))
 
 func hint():
@@ -1067,45 +1106,44 @@ func tyres():
 	var p=game.race.player
 	var b=p.pit
 	if !b.enabled:return
-	var x=1276.
-	var y=231.
-	var required=b.required(game.lap_count)
+	var x=1308.
+	var y=182.
 	var locked=b.forced(p,game.lap_count)
 	var scheduled=locked or b.requested
-	var status="STOPP   %d"%b.stops if b.stops else "OPTIONAL"
-	if game.lap_count>=3:status="PFLICHT   0/1" if required else "PFLICHT   1/1"
-	if b.in_lane():status="BOX   %02d"%(b.slot+1)
-	elif b.needs_tyres(p,game.lap_count):status="WECHSEL"
+	var required=b.required(game.lap_count)
+	var worn=b.needs_tyres(p,game.lap_count)
 	var on_road=!b.in_lane() and game.screen=="drive"
-	panel(1256,218,310,155 if on_road else 117,GAUGE)
-	stamp("REIFEN",x+2,y,16,WHITE,1.8)
-	txt(status,1548,y-2,18,AMBER if required or b.needs_tyres(p,game.lap_count) else GOOD,BOLD,2,true)
+	panel(1292,y,274,92 if on_road else 54,GAUGE)
+	# Four tyres in a row, filled up to the tread that is left
 	for j in 4:
-		var col=j%2
-		var row=j>>1
-		var a=x+col*146.
-		var top=y+30.+row*36.
-		var tread=clampf(1.-b.wear[j],.0,1.)
+		var a=x+j*63.
+		var tread=clampf(1.-b.wear[j],0.,1.)
 		var tone=tyre_colour(tread,b)
-		txt(["VL","VR","HL","HR"][j],a+2,top,17,PALE,BOLD,0,true)
-		txt("%d %%"%roundi(100.*tread),a+125,top-5,23,WHITE if tone==GOOD else tone,RACE,2,true)
-		rect(a+2,top+22,123,4,Color(PALE,.23))
-		rect(a+2,top+22,123*tread,4,tone)
+		box(a,y+10,13,34,4,Color(WHITE,.16))
+		box(a,y+10+34.*(1.-tread),13,maxf(4.,34.*tread),4,tone)
+		txt(["VL","VR","HL","HR"][j],a+20,y+7,14,SUB,BOLD)
+		txt(str(roundi(100.*tread)),a+20,y+22,21,WHITE if tone==GOOD else tone,RACE)
 	if on_road:
-		rect(x,y+100,272,1,RULE)
-		if active("pit"):focus_band(1256,y+102,310,38)
-		var caption=("BACK" if pad else "B")+"   /   "+("Abwählen" if b.requested else "Boxenstopp")
+		rect(x,y+54,242,1,RULE)
+		if active("pit"):focus_band(1292,y+55,274,37)
+		var info="Box frei"
+		if required:info="Pflichtstopp"
+		elif worn:info="Reifen wechseln"
+		elif b.stops:info="%d. Stopp erledigt"%b.stops
+		var caption=("BACK" if pad else "B")+"  "+("Abwählen" if b.requested else "Stopp")
 		if scheduled:
 			var dist=(p.laps+1)*game.course.length_m-p.s+b.approach(p.v)
-			if b.too_late(p,game.course.length_m) or p.lap_start<.0:dist+=game.course.length_m if p.lap_start>=.0 else .0
-			var suffix="%.1f km"%(dist*.001) if dist>999. else "%d m"%maxi(0,roundi(dist))
-			caption=("Auto" if locked else ("BACK" if pad else "B")+" / Storno")+"   ·   "+suffix.replace(".",",")
-		txt(caption,1548,y+108,19,ACCENT_TEXT if active("pit") or scheduled else PALE,BOLD,2)
-		if !locked:register("pit",Rect2(Vector2(x,y+98)+hud_offset,Vector2(281,41)))
+			if b.too_late(p,game.course.length_m):dist+=game.course.length_m
+			if p.lap_start<0.:dist=maxf(0.,dist)
+			info="Box in "+(("%.1f km"%(dist*.001) if dist>999. else "%d m"%maxi(0,roundi(dist))).replace(".",","))
+			if locked:caption="Auto"
+		fit_text(info,x,y+62,150,18,AMBER if required or worn else PALE,TEXT)
+		txt(caption,1550,y+62,18,ACCENT_TEXT if active("pit") or scheduled else WHITE,BOLD,2)
+		if !locked:register("pit",Rect2(Vector2(1292,y+54)+hud_offset,Vector2(274,40)))
 	if game.net.live():
 		var net=game.net.room
 		var state="HOST" if net.owner else ("%d ms"%net.ping if net.ping>=0 else "ONLINE")
-		var top=y+(147 if on_road else 109)
+		var top=y+(98 if on_road else 60)
 		slant(1466,top,100,30,6,GAUGE)
 		txt(state,1516,top+3,17,PALE if net.ping<200 else AMBER,BOLD,1)
 
@@ -1185,6 +1223,11 @@ func hud():
 		service_hud()
 		return
 	var inside=game.cars[0].cockpit.active
+	if game.show_rate:
+		hud_anchor(Vector2.UP)
+		var at=game.rendered_size()
+		cut(688,14,224,28,7,Color(INK,.7))
+		txt("%d Bilder/s   ·   %dp"%[roundi(game.rate),at.y],800,17,17,WHITE if game.rate>=50. else AMBER,BOLD,1)
 	hud_anchor(Vector2.UP)
 	var remaining=fposmod(p.s,game.course.length_m)/game.course.length_m if p.lap_start>=0. else 0.
 	progress_bar(0,5,remaining)
@@ -1204,7 +1247,7 @@ func hud():
 	var d=p.damage
 	if d.peak>.001 and d.repair_left<=0.:
 		var h=53. if p.pit.in_lane() else 83.
-		var top=(855. if inside else 666.)-h
+		var top=(855. if inside else 590.)-h
 		var col=damage_color(d.peak)
 		panel(1290,top,276,h,GAUGE)
 		box(1302,top+14,5,h-28,2.5,col)
@@ -1457,19 +1500,21 @@ func update_button():
 			if u.problem!="":info=u.problem
 	var focus=active("update")
 	var w=text_w(BOLDI,18,caption)+84.
-	var x=1572.-w
+	var x=1544.-w
 	var lit=strong or focus
-	box(x,106,w,42,14,(ACCENT_UP if focus else ACCENT) if lit else PANEL,Color(1.,1.,1.,.09),1)
-	if u.phase==u.LOAD:box(x+12.,142,maxf(6.,(w-24.)*u.progress()),4,2,ACCENT_UP)
+	cut(x,122,w,40,12,(ACCENT_UP if focus else ACCENT) if lit else PANEL)
+	if u.phase==u.LOAD:box(x+12.,156,maxf(6.,(w-24.)*u.progress()),4,2,ACCENT_UP)
 	var c=WHITE if lit else ACCENT_TEXT
 	# Arrow into a tray
-	var m=Vector2(x+35.,126.)
+	var m=Vector2(x+35.,141.)
 	draw_line(m+Vector2(0.,-10.),m+Vector2(0.,3.),c,2.6,true)
 	draw_polyline(PackedVector2Array([m+Vector2(-6.,-3.),m+Vector2(0.,4.),m+Vector2(6.,-3.)]),c,2.6,true)
 	draw_polyline(PackedVector2Array([m+Vector2(-10.,4.),m+Vector2(-10.,10.),m+Vector2(10.,10.),m+Vector2(10.,4.)]),c,2.6,true)
-	txt(caption,x+60.,116.,18,WHITE,BOLDI)
-	txt(info,x-16.,116.,18,AMBER if u.problem!="" else PALE,TEXT,2,true)
-	if !u.phase in [u.CHECK,u.UNPACK]:register("update",Rect2(x,104,w,46))
+	txt(caption,x+60.,131.,18,WHITE,BOLDI)
+	var iw=text_w(TEXT,18,info)+26.
+	box(x-iw-4.,122,iw,40,4,PANEL)
+	txt(info,x-17.,131.,18,AMBER if u.problem!="" else PALE,TEXT,2)
+	if !u.phase in [u.CHECK,u.UNPACK]:register("update",Rect2(x,120,w,44))
 
 func update_notice():
 	# Everyone in a room needs the same game, so the offer sits next to it.

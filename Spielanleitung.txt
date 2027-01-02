@@ -1,4 +1,4 @@
-ROTKAMM  4.13.1
+ROTKAMM  4.14.0
 Nürburgring Nordschleife  ·  Silbersee
 
 DEINE ERSTE FAHRT
@@ -322,6 +322,11 @@ Unter F2 stellst du in der ersten Zeile die Auflösung ein. „Automatisch“
 richtet sich nach dem Fenster und der Grafikqualität. Eine kleinere Auflösung bringt mehr
 Bilder pro Sekunde, Texte und Anzeigen bleiben scharf. Im Fenstermodus
 ändert sich auch die Fenstergröße.
+Die Einstellungen haben drei Seiten: Bild, Fahren und Spiel. Mit Tab (Controller:
+LB und RB) wechselst du die Seite. „Bildrate halten“ rechnet das 3D-Bild
+vorübergehend etwas kleiner, wenn es zu langsam wird. Anzeigen und Schrift
+bleiben scharf. Auf der Seite „Spiel“ blendest du die Bildrate beim Fahren ein.
+
 Unter F2 kannst du außerdem globale Beleuchtung, Bildschirmspiegelungen (SSR),
 Schatten, Nebel, volumetrische Wolken und Bloom einstellen. Bei niedriger
 Bildrate wähle zuerst „Leistung“. Ohne Raytracing nutzen die Spiegelungen

@@ -24,6 +24,17 @@ func key(code):
 	e.physical_keycode=code
 	e.pressed=true
 	g._input(e)
+# Click the middle of the field the interface offers for this action.
+func press(name_,dir:=1):
+	g.hud.queue_redraw()
+	await process_frame
+	await process_frame
+	for hit in g.hud.hits:
+		if hit[1]==name_ and hit[2]==dir:
+			var c=hit[0].get_center()
+			point(c.x,c.y)
+			return
+	check(false,"no field for "+name_)
 func point(x,y):
 	var e=InputEventMouseButton.new()
 	e.button_index=MOUSE_BUTTON_LEFT
@@ -54,7 +65,7 @@ func start():
 	check(channels.size()==32 and !channels.has(-1) and cab.hood.get_blend_shape_count()>=8,"all 32 Blender channels bound by name")
 	for n in ["TuerL","Haube","LichtVL","RadHL","Fluegel","FensterR","SchuerzeH","SpiegelR"]:
 		check(n in car.pieces and car.pieces[n].get_blend_shape_count()>0,n+" has independent deformation")
-	if full:point(816,852)
+	if full:await press("cockpit")
 	else:key(KEY_V)
 	check(g.camera.preset==4,"preselect cockpit from menu")
 	g.mode=1
@@ -116,7 +127,7 @@ func start():
 	key(KEY_ESCAPE)
 	await frame(4)
 	await snap("damage_menu")
-	if full:point(196,499)
+	if full:await press("inspect")
 	else:g.action("inspect")
 	var frozen=r.race_time
 	await frame(11)
@@ -133,7 +144,9 @@ func start():
 	check(g.screen=="pause" and cab.active and g.paused and d.zones==old,"return to cockpit pause")
 	key(KEY_F2)
 	await frame(2)
-	if full:point(1458,499)
+	if full:
+		await press("page_1")
+		await press("mechanical")
 	else:g.action("mechanical")
 	check(!r.mechanical and d.zones==old,"disable mechanical effect only")
 	key(KEY_F2)

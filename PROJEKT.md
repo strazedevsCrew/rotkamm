@@ -1,4 +1,4 @@
-# ROTKAMM 4.13.1 · Nürburgring Nordschleife und Silbersee
+# ROTKAMM 4.14.0 · Nürburgring Nordschleife und Silbersee
 
 Dieses Projekt enthält das Rennspiel für Godot 4.8, fünfzehn Blender-Arbeitsdateien und die Skripte für den Modellbau. Die getestete Blender-Version ist 4.5.9 LTS. Zum Spielen entpackst du das separate Paket `Rotkamm-Windows.zip` und startest `Rotkamm.exe`. Lass `RotkammLenkrad.dll` und den Unterordner `Online` neben dem Spiel.
 
@@ -8,7 +8,7 @@ Dieses Projekt enthält das Rennspiel für Godot 4.8, fünfzehn Blender-Arbeitsd
 2. Drücke F5. Die Strecke und die Benutzeroberfläche entstehen beim Start aus den Dateien in `game/assets`. Die 3D-Ansicht der Hauptszene ist im Editor anfangs leer.
 3. Der **Vanta 63** ist bei einer neuen Konfiguration vorausgewählt. **Tab** wechselt das Fahrzeug. **V** wählt das Cockpit vor. Mit **I** siehst du dir den Innenraum im Menü aus der Nähe an. **Enter** startet den Lauf, **W** gibt Gas.
 4. Die Nordschleife ist bei der ersten Fahrt vorausgewählt. **K** wechselt zum Silbersee und zurück. Beide Strecken haben eigene Bestzeiten und Rundenzahlen.
-5. Über **F2** stellst du die Auflösung, die Kopfbewegung, den volumetrischen Nebel, die Kurvenbremse, ABS, TC, ESC, das Getriebe und die mechanischen Schäden ein. **F3** öffnet die Lenkradkalibrierung. Alle Tasten stehen in `Spielanleitung.txt`.
+5. Über **F2** stellst du die Auflösung, die gehaltene Bildrate, die Kopfbewegung, den volumetrischen Nebel, die Kurvenbremse, ABS, TC, ESC, das Getriebe und die mechanischen Schäden ein. **F3** öffnet die Lenkradkalibrierung. Alle Tasten stehen in `Spielanleitung.txt`.
 
 Für einen eigenen Windows-Export installiere die Godot-4.8-Exportvorlagen und verwende das Profil „Windows Desktop“. Die PCK-Datei wird eingebettet. Für das Eintragen der Windows-Symbole und Versionsdaten kann Godot einen eingerichteten `rcedit` verwenden. Der Zielordner `release` muss existieren. Behalte die Hinweise zu den Quellen und Lizenzen beim Projekt.
 
