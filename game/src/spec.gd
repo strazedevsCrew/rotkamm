@@ -2,7 +2,7 @@ extends RefCounted
 # Game tuning data in SI units. The six body shells use distinct underpinnings.
 const NAMES=["Vela GT","Orsa 8","Kiro RS","MIXAR Vanta 63","LC-GT3","E-Klasse"]
 const FILES=["vela","orsa","kiro","vanta","lcgt3","eklasse"]
-const LAYOUT=["Mittelmotor   /   Heckantrieb","Frontmotor   /   Heckantrieb","Turbo   /   Allradantrieb","V6 Biturbo   /   Heckantrieb","V8 Frontmotor   /   Heckantrieb","Sechszylinder Turbo   /   4MATIC"]
+const LAYOUT=["Mittelmotor   /   Heckantrieb","Frontmotor   /   Heckantrieb","Turbo   /   Allradantrieb","V6 Biturbo   /   Heckantrieb","V8 Frontmotor   /   Heckantrieb","E 220 d Limousine   /   Allradantrieb"]
 const TITLE=["VELA  GT","ORSA  8","KIRO  RS","VANTA  63","LC-GT3","E-KLASSE"]
 const LC=4
 const ROAD=5

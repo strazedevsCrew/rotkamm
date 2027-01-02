@@ -5,7 +5,7 @@ from haut import I
 S=.17
 def at(view,u,v):
     """Point and normal on the skin behind a photo pixel, in car coordinates."""
-    p=ko.hit(view,[(u,v)],fl.body);n=fl.grad(fl.body,p)[0];return Vector(p[0])+Vector((0,S,0)),Vector(n).normalized()
+    p=ko.straight([(u,v)],fl.body) if view=='E' else ko.hit(view,[(u,v)],fl.body);n=fl.grad(fl.body,p)[0];return Vector(p[0])+Vector((0,S,0)),Vector(n).normalized()
 def frame(n,up=(0,0,1)):
     n=Vector(n).normalized();r=Vector(up).cross(n).normalized();return r,n.cross(r),n
 def star(c,n,R,m,h=.18,slim=.17,up=(0,0,1)):
@@ -22,26 +22,7 @@ def ring(c,n,R,w,m,seg=48,sec=8,up=(0,0,1)):
 def disc(c,n,R,m,seg=40,up=(0,0,1)):
     r,u,n=frame(n,up);return geo('Scheibe',[Vector(c)+(r*cos(a)+u*sin(a))*R for a in [2*pi*i/seg for i in range(seg)]],[tuple(range(seg))],m)
 def grille():
-    group('SchuerzeV');inn=ko.Line('E',ko.GRILLE_IN);pts=[];row=0;v=282.5
-    while v<370:
-        for k in range(-16,17):pts.append((328.5+k*10.7+(5.35 if row%2 else 0),v))
-        row+=1;v+=6.2
-    P=ko.hit('F',pts,fl.body);ok=~np.isnan(P[:,0]);g=np.full(len(P),9.);g[ok]=inn(np.stack((-np.abs(P[ok][:,0]),P[ok][:,1],P[ok][:,2]),1));vs=[];fs=[]
-    for (u,v),p,d in zip(pts,P,g):
-        if d>-.008 or (u-329)**2+(v-322.5)**2<30.5**2 or abs(v-321.5)<3.2 and abs(u-328.5)>27 or (u-329)**2+(v-284)**2<8**2:continue
-        n=Vector(fl.grad(fl.body,p[None])[0]).normalized();c=Vector(p)+Vector((0,S-.0235,0));r,w,n=frame(n);o=len(vs);R=.0075
-        q=lambda a,l,z=0:c+(r*sin(a)+w*cos(a))*l+n*z
-        vs.append(q(0,0,.0026))
-        for k in range(3):vs+=[q(2*pi*k/3,R),q(2*pi*k/3+pi/3,R*.26)]
-        for k in range(3):fs+=[(o,o+2+2*k,o+1+2*k),(o,o+1+2*k,o+1+(2*k-1)%6)]
-    geo('Sterngitter',vs,fs,'E Stern')
-    c,n=at('F',329,322.5);c.x=0;n.x=0;n.normalize();c=c-Vector((0,.006,0));ring(c,n,.0880,.0066,'E Chrom',64,10);star(c,n,.0880,'E Stern',.20,.19);disc(c-n*.004,n,.084,'E Schwarzglanz',48)
-    for sx in (-1,1):
-        rows=[]
-        for t in np.linspace(0,1,15):
-            p,n=at('F',328.5+(28.5+t*112.5),322.8-t*5.2);p.x*=-sx if sx>0 else 1;p=p-Vector((0,.014,0));h=.0062*(1-.45*t);rows.append([p+Vector((0,.006*cos(a),h*sin(a))) for a in [2*pi*j/10 for j in range(10)]])
-        grid('Spange',rows,'E Chrom',True,True,flip=sx<0)
-    c,n=at('F',329,284);c.x=0;beam(c-Vector((0,.02,0)),c+Vector((0,.001,0)),.014,'E Schwarzglanz',20);ring(c+Vector((0,.001,0)),(0,1,0),.0125,.0018,'E Kunststoff',24,6);beam(c,c+Vector((0,.0025,0)),.007,'Optik',16)
+    import gitter;gitter.build()
     # lamellas of the lower intake
     for v in (409,418):
         rows=[]
@@ -92,8 +73,8 @@ def plates():
         ax=(r,t,n);caption('D',at_(-w/2+.023,-.030,.0048),.034,'E Kennzeichen',ax,1.,2)
         for j in range(12):
             a=2*pi*j/12;disc(at_(-w/2+.023+.0125*sin(a),.018+.0125*cos(a),.0049),n,.0019,'E Sterne',6)
-        caption('RK  E 450',at_(.022,-.001,.0045),.108,'E Schrift',ax,1.12,3)
-    plate('F',246,411,393,.52,.11,.001,'SchuerzeV');plate('R',272,436,277,.52,.11,.000,'Heckklappe')
+        caption('RK  E 220',at_(.022,-.001,.0045),.108,'E Schrift',ax,1.12,3)
+    plate('E',-.26,.26,.3585,.52,.11,.001,'SchuerzeV');plate('R',272,436,277,.52,.11,.000,'Heckklappe')
     # lights above the number plate, and the sensors in the rear bumper
     for u in (311,397):c,n=at('R',u,246.5);beam(c+Vector((-.024,.004,0)),c+Vector((.024,.004,0)),.0032,'E Kennzeichen',8)
     group('SchuerzeH')
@@ -101,7 +82,7 @@ def plates():
 def emblems():
     group('Haube');c,n=at('F',328.5,236.5);c.x=0;n.x=0;n.normalize();up=(0,0,1);disc(c+n*.0008,n,.0235,'E Schwarzglanz',40,up);ring(c+n*.001,n,.0235,.0019,'E Chrom',40,6,up);star(c+n*.001,n,.0225,'E Chrom',.12,.16,up)
     group('Heckklappe');c,n=at('R',354,216.5);c.x=0;n.x=0;n.normalize();ring(c+n*.002,n,.0365,.0029,'E Chrom',48,8);star(c+n*.002,n,.0365,'E Chrom',.15,.155)
-    for t,u,w in (('E 450',206,1.35),('4MATIC',503,1.12)):
+    for t,u,w in (('E 220 d',206,1.35),):
         c,n=at('R',u,221.5);r,v,n=frame(n);caption(t,c+n*.0012,.036 if t[0]=='E' else .030,'E Chrom',(r,v,n),w,2)
 def mirror(sx,housing,glass,lower='E Schwarzglanz'):
     """Door mirror. sx -1 left. Names of groups for the shell and the glass."""

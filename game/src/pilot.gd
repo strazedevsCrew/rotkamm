@@ -8,7 +8,7 @@ const GT={"hip":Vector3(-.338,.365,.18),"lean":.42,"in":Vector3(-.338,.405,.31),
 const SEATS=[GT,GT,GT,
 	{"hip":Vector3(-.122,.235,-.10),"lean":.62,"in":Vector3(-.122,.27,.05),"in_lean":.5,"wheel":Vector3(-.12,.50,-.22),"tilt":-.093,"rim":.159,"foot":Vector3(.105,.27,-.76),"wide":.09},
 	{"hip":Vector3(-.365,.325,.22),"lean":.32,"in":Vector3(-.365,.46,.36),"in_lean":.24,"wheel":Vector3(-.37,.76,.03),"tilt":-.262,"rim":.139,"foot":Vector3(.125,.27,-.40),"wide":.12},
-	{"hip":Vector3(-.381,.57,-.005),"lean":.37,"in":Vector3(-.381,.60,.10),"in_lean":.28,"wheel":Vector3(-.381,.935,-.405),"tilt":-.4014,"rim":.172,"foot":Vector3(.103,.44,-.775),"brake":Vector3(.008,.455,-.775),"rest":Vector3(-.165,.43,-.74),"wide":.10}]
+	{"hip":Vector3(-.381,.57,-.005),"lean":.37,"in":Vector3(-.381,.60,.10),"in_lean":.28,"wheel":Vector3(-.381,.903,-.444),"tilt":-.3491,"rim":.172,"foot":Vector3(.103,.44,-.775),"brake":Vector3(.008,.455,-.775),"rest":Vector3(-.165,.43,-.74),"wide":.10}]
 # A racing driver is a little smaller than the crew. The helmet fits the roof.
 const HEIGHT=.93
 const LEGS=["Becken","Anzug","Schenkel0","Schenkel1","Wade0","Wade1","Schuh0","Schuh1"]

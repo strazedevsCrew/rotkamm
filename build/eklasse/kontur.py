@@ -158,6 +158,12 @@ def hit(view,pts,f,near=.5,far=20.,n=900):
     for _ in range(30):
         m=(a+b)/2;w=f(o+d*m[:,None])<0;b=np.where(w,m,b);a=np.where(w,a,m)
     r=o+d*b[:,None];r[~ok]=np.nan;return r
+def straight(pts,f,far=3.2,n=260):
+    """Where points of the front drawing, metres from the middle and height, meet the surface f=0."""
+    p=np.array(pts,float);t=np.linspace(far,1.5,n);P=np.stack([np.repeat(p[:,:1],n,1),np.broadcast_to(t,(len(p),n)),np.repeat(p[:,1:],n,1)],-1);v=f(P.reshape(-1,3)).reshape(len(p),n);i=np.argmax(v<0,1);ok=i>0
+    a=t[np.maximum(i-1,0)];b=t[i];at=lambda y:np.stack([p[:,0],y,p[:,1]],1)
+    for _ in range(26):m=(a+b)/2;w=f(at(m))<0;b=np.where(w,m,b);a=np.where(w,a,m)
+    r=at(b);r[~ok]=np.nan;return r
 # ---------------------------------------------------------------- solved in space
 # The sides of the bonnet come from the side and the front photograph together.
 HOOD_SIDE=[(.806,1.72),(.810,1.66),(.814,1.6),(.818,1.5),(.821,1.4),(.823,1.3),(.824,1.2),(.823,1.1),(.813,1.0),(.799,.95),(.778,.885),(.748,.837)]

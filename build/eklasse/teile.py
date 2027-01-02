@@ -109,7 +109,7 @@ def build(file):
     corner=scoop();add('SchuerzeV','Lack',corner['luft'],corner['fang']);g=corner['gitter'];add('SchuerzeV','E Gitter',g);add('SchuerzeV','E Dunkel',flange(g,.006))
     p=thin(s.get('panel'),0.6);add('SchuerzeV','E Schwarzglanz',p,flange(p,.008))
     p=thin(s.get('rahmen'),0.8);add('SchuerzeV','E Chrom',lift(p,.005,1.1,.03))
-    p=thin(s.get('grill'),0.5);add('SchuerzeV','E Gitter',sink(p,.024,(0,-1,0)));add('SchuerzeV','E Dunkel',reveal(p,.026,(0,-1,0)))
+    p=thin(s.get('grill'),0.5);add('SchuerzeV','E Dunkel',reveal(p,.030,(0,-1,0)))
     p=thin(s.get('einlass'),0.5);add('SchuerzeV','E Dunkel',sink(p,.075,(0,-1,0)),reveal(p,.076,(0,-1,0)))
     p=thin(s.get('lippe'),0.8);add('Splitter','E Chrom',lift(p,.003,1.2))
     p=thin(s.get('wasserkasten'),0.4);add('Haubenrand','E Kunststoff',sink(p,.016,(0,0,-1)),reveal(p,.03,(0,0,-1)))

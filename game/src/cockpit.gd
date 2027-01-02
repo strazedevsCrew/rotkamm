@@ -361,10 +361,12 @@ func turn_wheel(p,target:float,dt:float):
 	var count=maxi(1,ceili(time*240.))
 	var h=time/float(count)
 	# Two arms start and stop a wheel softly. In the saloon they also have to take new holds.
-	var most=9.5 if road else 13.
+	var most=15. if road else 13.
+	var pull=330. if road else 1500.
+	var drag=29. if road else 74.
 	for i in count:
 		aim=lerpf(aim,target,1.-exp(-h*80.))
-		angle_v+=((aim-angle)*1500.-angle_v*74.)*h
+		angle_v+=((aim-angle)*pull-angle_v*drag)*h
 		angle_v=clampf(angle_v,-most,most)
 		angle+=angle_v*h
 
@@ -458,7 +460,11 @@ func animate_car(game,dt:float):
 		turn_wheel(p,wheel_target,dt)
 		var rough=clampf(absf(p.wobble),0.,1.)*smoothstep(2.,14.,p.speed)
 		shown=angle+(rough*.021*sin(driver.travel)+rough*.011*sin(driver.travel*.63)+smoothstep(5.,40.,p.speed)*(.0030*sin(driver.travel*.11)+.0022*sin(driver.travel*.047+1.3))) if moving else angle
-	var tilt=-PI/12. if lc else (-.093 if prototype else (-.4014 if road else -.149))
+	if road and moving and !p.direct_wheel:
+		# Nobody holds a loaded wheel still: small corrections, more of them in a fast bend.
+		var work=smoothstep(2.,9.,absf(p.lateral))*smoothstep(4.,14.,p.speed)
+		shown+=work*(.026*sin(clock*5.1)+.015*sin(clock*8.7+1.1)+.008*sin(clock*13.9+.4))
+	var tilt=-PI/12. if lc else (-.093 if prototype else (-.3491 if road else -.149))
 	var size=SIZE_LC if lc else (SIZE_ROAD if road else SIZE)
 	steering.basis=(Basis(Vector3.RIGHT,tilt)*Basis(Vector3.BACK,shown)).scaled(Vector3.ONE*size)
 	var hands=(!p.direct_wheel or game.wheel_hands) and game.screen!="cabin"

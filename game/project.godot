@@ -3,7 +3,7 @@ config_version=5
 [application]
 
 config/name="ROTKAMM"
-config/version="4.15.0"
+config/version="4.16.0"
 config/repository="strazedevsCrew/rotkamm"
 config/icon="res://assets/icon.png"
 config/description="Nürburgring Nordschleife und Silbersee"

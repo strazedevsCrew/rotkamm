@@ -1,17 +1,19 @@
 extends RefCounted
 
-# How two hands turn a round rim. Each hand carries the wheel through a comfortable
+# How two hands turn the wheel of the saloon. Each hand carries the wheel through a comfortable
 # range on its own side. Then it lets go, swings back and takes a new hold while the
 # other one keeps turning. Back at the centre both return to the spokes. Every hand
 # is seen as a right hand: positive angles carry it up and over the wheel.
 const UP=1.42
 const DOWN=-1.02
 # Further than this the rim slips through a loosened hand.
-const LAST_UP=2.15
+const LAST_UP=1.72
 const LAST_DOWN=-1.60
+const SALOON_RATIO=16.4
 var hands:=[]
 var last:=0.
 var speed:=0.
+var count_taken:=0
 
 func _init():
 	for i in 2:hands.append({})
@@ -21,7 +23,7 @@ func reset(angle:=0.):
 	last=angle
 	speed=0.
 	for i in 2:
-		hands[i]={"at":angle*(-1. if i==0 else 1.),"mark":0.,"lift":0.,"time":1.,"span":.2,"from":0.,"way":0.,"slip":0.,"calm":0.,"squeeze":0.}
+		hands[i]={"at":angle*(-1. if i==0 else 1.),"mark":0.,"lift":0.,"time":1.,"span":.2,"from":0.,"way":0.,"slip":0.,"calm":0.,"squeeze":0.,"mood":0.}
 
 func advance(angle:float,dt:float):
 	if dt<=0.:return
@@ -51,7 +53,8 @@ func step(a:Dictionary,other:Dictionary,turn:float,v:float,dt:float):
 		var goal=turn-a.mark
 		if goal>UP-.12 or goal<DOWN+.12:a.mark=turn-clampf(goal,DOWN+.12,UP-.12)
 		a.at=lerpf(a.from,turn-a.mark,k)
-		a.lift=pow(sin(PI*pow(a.time,.85)),1.15)*a.way
+		# The hand peels off quickly and settles slowly.
+		a.lift=pow(sin(PI*pow(a.time,.74)),1.25)*a.way
 		if a.time>=1.:
 			a.lift=0.
 			a.squeeze=1.
@@ -71,13 +74,16 @@ func step(a:Dictionary,other:Dictionary,turn:float,v:float,dt:float):
 		if home or out and absf(v)>.25:take(a,turn,v,home or near)
 
 func take(a:Dictionary,turn:float,v:float,home:bool):
-	a.span=clampf(.39-.016*absf(v),.245,.38)
+	# No two changes are alike: reach and pace vary a little from one to the next.
+	count_taken+=1
+	a.mood=fposmod(sin(count_taken*12.9898)*43758.5453,1.)*2.-1.
+	a.span=clampf((.42-.016*absf(v))*(1.+.13*a.mood),.245,.44)
 	a.from=a.at
 	a.time=0.
 	if home:a.mark=0.
 	else:
 		# A hand going over the top takes the rim low again, one going down takes it high.
-		var goal=-.42 if a.at>0. else .86
+		var goal=(-.42 if a.at>0. else .86)+.11*a.mood
 		a.mark=turn+v*a.span-goal
 	a.way=clampf(.38+.45*absf(turn-a.mark-a.from),.38,1.)
 
@@ -86,10 +92,12 @@ func held(i:int)->bool:return hands[i].time>=1.
 func home(i:int)->bool:return hands[i].mark==0. and hands[i].time>=1.
 
 # How far the steering wheel is turned. A short race yoke has less travel at large
-# road-wheel angles, the saloon shows its real ratio except near the stop.
+# road-wheel angles, the saloon shows its full travel up to the stop.
 static func turn_of(p)->float:
 	if p.direct_wheel:return -p.steer*p.rack_limit*p.spec.steering_ratio
-	var a:float=-p.wheel_angle*p.spec.steering_ratio
-	var free=2.4 if p.spec.id==5 else .961
-	var more=2.2 if p.spec.id==5 else .865
+	# The saloon turns its wheel like the real car, almost one and a half times round to each side.
+	var saloon=p.spec.id==5
+	var a:float=-p.wheel_angle*(SALOON_RATIO if saloon else p.spec.steering_ratio)
+	var free=6.4 if saloon else .961
+	var more=2.3 if saloon else .865
 	return a if absf(a)<=free else signf(a)*(free+more*tanh((absf(a)-free)/more))

@@ -1,4 +1,4 @@
-ROTKAMM  4.15.0
+ROTKAMM  4.16.0
 Nürburgring Nordschleife  ·  Silbersee
 
 DEINE ERSTE FAHRT
@@ -186,8 +186,8 @@ Vela GT          Mittelmotor, Heckantrieb und schnelle Richtungswechsel.
 Orsa 8           Frontmotor, Heckantrieb und ein längerer Radstand.
 Kiro RS          Kompakter Allradwagen mit Turbo und guter Traktion.
 LC-GT3           V8-Frontmotor, Heckantrieb und Originalcockpit von LibreCorsa.
-E-Klasse         Limousine mit Sechszylinder-Turbo, 4MATIC und Serien-Innenraum.
-                 Motor, Gewicht und Grip sind für Rennen gegen die GT-Wagen
+E-Klasse         E 220 d Limousine mit AMG-Line-Innenraum. Der Antrieb ist im
+                 Spiel ein Sechszylinder-Turbo mit Allrad. Motor, Gewicht und Grip sind für Rennen gegen die GT-Wagen
                  abgestimmt.
 
 ZWEI STRECKEN
@@ -237,7 +237,9 @@ Lenkrad siehst du seine Beine, die Füße treten Gas und Bremse. Beim Hochschalt
 zieht der rechte Zeigefinger die Wippe, beim Herunterschalten der linke.
 Der rechte Monitor und die Spiegel nutzen die gemeinsame Heckkamera.
 
-Die E-Klasse hat den Innenraum des Serienautos. Das Display hinter dem
+Die E-Klasse hat den Innenraum der AMG Line mit dem unten abgeflachten
+Sportlenkrad. Es dreht wie im Serienauto weiter als bei den Rennwagen.
+Mit eigenem Lenkrad bestimmt der Drehbereich in F3, wie weit. Das Display hinter dem
 Lenkrad zeigt Tempo, Drehzahl, Gang und Rundenzeit. Auf dem Bildschirm
 in der Mitte siehst du beim Fahren die Strecke mit allen Autos und deine
 Rundenzeiten. Im Regen laufen zwei Wischer.

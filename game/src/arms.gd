@@ -36,7 +36,10 @@ const Greifen=preload("res://src/greifen.gd")
 var shuffle=Greifen.new()
 var roam:=false
 # Centre of the rim tube at three o'clock. The palm gives way around it.
-const TUBE={"A":Vector3(.1590,0.,.0050),"B":Vector3(.1392,0.,-.0006),"C":Vector3(.1719,0.,0.)}
+const TUBE={"A":Vector3(.1590,0.,.0050),"B":Vector3(.1392,0.,-.0006),"C":Vector3(0.1698,0.,0.)}
+# The rim of the saloon is flat below and its hub sits low. Distance of its centre line from
+# the axis every ten degrees, from the top of the wheel down (build/eklasse/lenkrad.py).
+const RIM=[0.1787,0.1787,0.1784,0.1780,0.1773,0.1763,0.1752,0.1739,0.1721,0.1698,0.1669,0.1640,0.1615,0.1588,0.1536,0.1458,0.1390,0.1355,0.1343]
 const YIELD=.24
 var rolls:=PackedFloat32Array()
 
@@ -81,7 +84,7 @@ func _ready():
 		for f in FINGERS:
 			for k in 3:digits.append(skeleton.find_bone(f+str(k)))
 		sides.append({"root":root,"skeleton":skeleton,"bones":bones,"rest":rest,"digits":digits,
-			"pull":0.,"pull_v":0.,"shift":0.,"curl":[.3,.3,.3,.3,.3],"swing":0.,"swing_v":0.,"paddle":null,
+			"pull":0.,"pull_v":0.,"shift":0.,"curl":[.3,.3,.3,.3,.3],"swing":0.,"swing_v":0.,"push":0.,"push_v":0.,"give":0.,"give_v":0.,"paddle":null,
 			"hand":Transform3D.IDENTITY,"elbow":Vector3.ZERO,"twist":0.,"stretch":0.,"left":i==0,"slot":0,"held":true,"at":0.,"from":0.,"lift":0.,"lift_from":0.,"time":1.,"span":.2,"wait":0.,"roll":0.,"grasp":0.,"loose":0.,"cap":cap(root,skeleton)})
 
 # A true left arm: geometry, bind poses and bones reflected at the middle plane.
@@ -152,7 +155,7 @@ func seat(prototype:bool,gt3:bool,road:=false):
 	turned=0
 	# Shoulders sit under the eye point of each car, relative to the wheel.
 	shoulder=Vector3(.196,.0,.452) if gt3 else (Vector3(.192,.122,.520) if prototype else vec(Grip.SHOULDER))
-	if road:shoulder=Vector3(.198,.02,.545)
+	if road:shoulder=Vector3(.198,.047,.548)
 	rolls.clear()
 	for a in sides:
 		a.roll=0.
@@ -161,6 +164,10 @@ func seat(prototype:bool,gt3:bool,road:=false):
 		a.shift=0.
 		a.swing=0.
 		a.swing_v=0.
+		a.push=0.
+		a.push_v=0.
+		a.give=0.
+		a.give_v=0.
 		a.paddle=null
 		a.slot=0
 		a.held=true
@@ -257,12 +264,22 @@ func advance(p,wheel:Node3D,tilt:float,angle:float,dt:float,driving:bool):
 			a.lift=shuffle.hands[i].lift
 			a.held=shuffle.held(i)
 		else:change_grip(a,sides[1-i],turn,int(s)*turned,dt)
-		var want=a.at*.30+load_side*s*.05+(0.06 if driving else 0.)*sin(breath*.5+i)
+		var want=a.at*(.44 if roam else .30)+load_side*s*.05+(0.06 if driving else 0.)*sin(breath*.5+i)
+		# In the saloon elbow, shoulder and wrist follow the hand one after the other.
+		var loose_k=120. if roam else 230.
+		var loose_d=15. if roam else 25.
 		for j in count:
 			a.pull_v+=((goal-a.pull)*(4200. if goal>0. else 900.)-a.pull_v*(118. if goal>0. else 52.))*h
 			a.pull=clampf(a.pull+a.pull_v*h,0.,1.)
-			a.swing_v+=((want-a.swing)*230.-a.swing_v*25.)*h
+			a.swing_v+=((want-a.swing)*loose_k-a.swing_v*loose_d)*h
 			a.swing+=a.swing_v*h
+			if roam:
+				a.push_v+=((clampf(a.at,-1.3,1.6)-a.push)*95.-a.push_v*14.5)*h
+				a.push+=a.push_v*h
+				# The wrist stays behind the rim while it turns and lines up again when it rests.
+				var lag=clampf(-a.at*.20-shuffle.speed*s*.030*(1.-a.lift),-.34,.34)
+				a.give_v+=((lag-a.give)*210.-a.give_v*22.)*h
+				a.give+=a.give_v*h
 		a.root.position=wheel.position
 		if a.paddle:a.paddle.position=Vector3(0.,0.,.0038*a.pull)
 	for i in 2:
@@ -342,6 +359,12 @@ func solve_rolls(tilt:float):
 		for i in range(1,60):smooth[i]=(rolls[i-1]+2.*rolls[i]+rolls[i+1])*.25
 		rolls=smooth.duplicate()
 
+static func rim_at(place:float)->float:
+	# place: angle on the wheel from three o'clock, upwards positive
+	var k=clampf(absf(wrapf(PI*.5-place,-PI,PI))*18./PI,0.,17.999)
+	var i=int(k)
+	return cubic_interpolate(RIM[i],RIM[i+1],RIM[absi(i-1)],RIM[i+2] if i<17 else RIM[17],k-i)
+
 func pose(a,tilt:float,shift:Vector3,finger:float,dt:float):
 	var turn:float=a.at
 	var rim=Basis(Vector3.RIGHT,tilt)*Basis(Vector3.BACK,turn)
@@ -354,11 +377,23 @@ func pose(a,tilt:float,shift:Vector3,finger:float,dt:float):
 	var want=lerpf(rolls[int(place_at)],rolls[int(place_at)+1],fposmod(place_at,1.))
 	a.roll=lerpf(a.roll,want*(1.-.6*a.lift),1.-exp(-dt*15.))
 	var palm=rolled(hold,a.roll)
+	if roam:
+		# The palm pivots a little on the rim instead of being screwed to it.
+		var place=turn-shuffle.last*(-1. if a.left else 1.)
+		var here=rim_at(place)
+		away.x+=here-TUBE[grip].x
+		# and it lies along the rim where this runs flat
+		var along_rim=-atan((rim_at(place+.05)-rim_at(place-.05))/(.1*here))
+		var pivot=Basis(Vector3.BACK,a.give+along_rim*(1.-.7*a.lift))
+		var tube:Vector3=TUBE[grip]
+		palm=Transform3D(pivot*palm.basis,tube+pivot*(palm.origin-tube))
 	var hand=Transform3D(rim*palm.basis,rim*(palm.origin+away))
 	a.hand=hand
 	var skeleton:Skeleton3D=a.skeleton
 	var wrist=hand.origin
 	var start=shoulder+shift+carry(turn)
+	# The pushing shoulder comes forward, the other one goes back with the upper body.
+	if roam:start+=Vector3(.006*a.push,-.022*maxf(0.,a.push),-.010*a.push)
 	# A shoulder blade slides forward before the arm is ever fully stretched.
 	var line=wrist-start
 	var reach=UPPER+LOWER-.022
