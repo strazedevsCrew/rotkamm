@@ -80,9 +80,12 @@ void main(){
 		Hit h=trace(start,r,3.8,1u);
 		if(h.t>0.){
 			float fade=1.-smoothstep(33.,55.,z);
-			float occ=fade*(1.-smoothstep(.04,1.89,h.t));
+			// Seen from the driver's seat every surface is surrounded by the cabin. The sky
+			// through all the windows still reaches it, so only creases may darken there.
+			float cabin=f.weather.w*(1.-smoothstep(1.5,2.7,z));
+			float occ=fade*(1.-smoothstep(.04,mix(1.89,.30,cabin),h.t))*(1.-.55*cabin);
 			vec3 b=min(vec3(.94),shade(h,start,r,true));
-			val=vec4(b*(.31*fade/(1.+h.t*h.t*.73)),occ);
+			val=vec4(b*((.31+.45*cabin)*fade/(1.+h.t*h.t*.73)),occ);
 		}
 	}
 #endif

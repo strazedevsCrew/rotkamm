@@ -1,4 +1,4 @@
-# ROTKAMM 4.12.0 · Nürburgring Nordschleife und Silbersee
+# ROTKAMM 4.13.0 · Nürburgring Nordschleife und Silbersee
 
 Dieses Projekt enthält das Rennspiel für Godot 4.8, fünfzehn Blender-Arbeitsdateien und die Skripte für den Modellbau. Die getestete Blender-Version ist 4.5.9 LTS. Zum Spielen entpackst du das separate Paket `Rotkamm-Windows.zip` und startest `Rotkamm.exe`. Lass `RotkammLenkrad.dll` und den Unterordner `Online` neben dem Spiel.
 
@@ -104,6 +104,7 @@ Die vier Räder haben eigene Drehzahlen und Schlupfwerte. Längs- und Querkräft
 | src/update.gd | Abfrage, Download und Einbau neuer Versionen |
 | src/pilot.gd | Fahrerfigur im Sitz und Beine im Cockpit |
 | src/gras.gd, shaders/gras.gdshader, shaders/wiese.gdshaderinc | Grashalme rund um die Kamera und gemeinsame Wiesenfarbe |
+| shaders/boden.gdshaderinc, assets/boden | Fotoscans für Wiese, Waldboden, Fels, Beton und Asphalt als Texturstapel |
 | src/pit.gd, src/paddock.gd, src/crew.gd | Boxengasse, Verschleiß, Hilfslenkung, Wagenheber und animierte Radwechsel |
 | src/room.gd, src/session.gd, src/network_car.gd | Räume, Spieler, Bots, Startfreigabe, Zielzeiten und Darstellung fremder Fahrzeuge |
 | src/traffic.gd | Positionsvorhersage, Kontaktbestätigung, Impulsübertragung und seitliche Warnungen |
@@ -186,6 +187,20 @@ godot --headless --path game --script ../build/gras.gd
 ```
 
 `build/gras.gd` misst den Boden neben beiden Strecken und speichert ihn in `game/assets/gras0.dat` und `gras1.dat`. Starte es nach jeder Änderung an Asphalt, Boxengasse oder Gelände neu. `fahrer_farbe.py` färbt den Anzug der Mechaniker für den Fahrer um.
+
+### Oberflächen neu erzeugen
+
+Zehn Fotoscans in 4096 Pixeln bilden Wiese, Laub, Moos, Schotter, Acker, Fels, Beton, Asphalt, alten Asphalt und Granit. `scans_holen.py` lädt sie von Poly Haven und ambientCG, `scans_packen.py` fasst je Scan zwei Bilder zusammen und `scans_packen.gd` speichert sie mit BC7 in `game/assets/boden`. Die Reihenfolge steht in `weather.gd` und `boden.gdshaderinc` und muss übereinstimmen.
+
+`oberflaechen.py` berechnet Leder, Mikrofaser, Lack, Metall und Carbon, `eklasse/esche.py` das Eschenholz. Alle Autos teilen sich diese Bilder aus `game/assets/surface`. Blender bettet sie beim Export wieder ein. Starte deshalb nach jedem GLB-Export `texturen_teilen.py`.
+
+```text
+python build/scans_holen.py geo/scans
+python build/scans_packen.py geo/scans geo/scans/pack
+godot --headless --path game --script ../build/scans_packen.gd -- ABSOLUTER_PFAD/geo/scans/pack
+python build/oberflaechen.py
+python build/texturen_teilen.py
+```
 
 ### Boxenteam und Reifenwechsel neu erzeugen
 
@@ -349,6 +364,6 @@ Die Nordschleife ist eine freie Nachbildung. Der Straßenverlauf basiert auf [Op
 
 ©GeoBasis-DE / LVermGeoRP 2026, dl-de/by-2-0, www.lvermgeo.rlp.de [Daten bearbeitet]
 
-Die Requisiten der Werkstatt stammen von [Poly Haven](https://polyhaven.com), der Grundkörper der Mechaniker aus den [Human Base Meshes von Blender Studio](https://www.blender.org/download/demo-files/). Beides steht unter CC0. Die Liste steht in `game/licenses/Box-CC0.txt`.
+Die Requisiten der Werkstatt und die Fotoscans der Böden stammen von [Poly Haven](https://polyhaven.com) und [ambientCG](https://ambientcg.com), der Grundkörper der Mechaniker aus den [Human Base Meshes von Blender Studio](https://www.blender.org/download/demo-files/). Alles davon steht unter CC0. Die Liste steht in `game/licenses/Box-CC0.txt`.
 
 Die Godot- und Barlow-Lizenztexte befinden sich ebenfalls in `game/licenses`. Vela, Orsa, Kiro und E-Klasse, der Silbersee, die Spielgeräusche und die Spiellogik wurden für ROTKAMM erstellt.

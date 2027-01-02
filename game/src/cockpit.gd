@@ -512,7 +512,6 @@ func animate_car(game,dt:float):
 		mirror_env.ssao_enabled=false
 		mirror_env.ssil_enabled=false
 		mirror_env.glow_enabled=false
-		mirror_env.tonemap_exposure=1.07
 		mirror_cam.environment=mirror_env
 	interval-=dt
 	dash_rate-=dt
@@ -524,6 +523,8 @@ func animate_car(game,dt:float):
 		mirror_env.fog_density=w.env.fog_density
 		mirror_env.fog_light_color=w.env.fog_light_color
 		mirror_env.ambient_light_energy=w.env.ambient_light_energy
+		mirror_env.tonemap_exposure=w.env.tonemap_exposure*.82
+		mirror_env.adjustment_saturation=w.env.adjustment_saturation
 		mirror.render_target_update_mode=SubViewport.UPDATE_ONCE
 	if dash_rate<=.0:
 		dash_rate=1./58.

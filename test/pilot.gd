@@ -79,8 +79,9 @@ func run():
 	check(cab.prototype and car.pilot!=null and !("Fahrer" in car.pieces) and cab.legs!=null and cab.cabin.has_node("Raddisplay"),"prototype driver, cell and second telemetry display")
 	check(car.wheel_base[0].distance_to(Vector3(-.85,.355,-1.35))<.001,"front contact location")
 	check(car.wheel_base[2].distance_to(Vector3(-.83,.355,1.6))<.001,"rear contact location")
-	check(g.weather.banks.size()==13 and g.weather.env.volumetric_fog_enabled and g.weather.banks[0].visible,"local fog banks and light volume")
+	check(g.weather.fog_level==1 and !g.weather.env.volumetric_fog_enabled and !g.weather.banks[0].visible,"sunshine is clear, no fog at all")
 	g.action("fog")
+	check(g.weather.banks.size()==13 and g.weather.env.volumetric_fog_enabled and g.weather.banks[0].visible,"local fog banks and light volume")
 	var l=g.weather.env.volumetric_fog_density
 	g.action("fog")
 	check(g.weather.env.volumetric_fog_density>l,"dense fog increases extinction")

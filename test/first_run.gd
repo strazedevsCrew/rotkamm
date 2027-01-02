@@ -30,10 +30,10 @@ func test():
 	verify(g.model_choice==3 and g.paint_choice==0 and g.cars[0].cockpit.prototype,"Works Vanta 63")
 	verify(g.camera.movement==2 and !g.race.brake_help and g.race.mechanical,"Normal head motion, brake assistance off, damage on")
 	if !resume:
-		verify(g.camera.preset==0 and g.weather.fog_level==1 and g.weather.weather==0,"Default exterior view, Auto fog and sun")
+		verify(g.camera.preset==0 and g.weather.fog_level==1 and g.weather.weather==0,"Default exterior view, fog by weather and sun")
 		tap(KEY_V)
 		tap(KEY_T)
-		tap(KEY_N)
+		g.action("fog")
 	verify(g.camera.preset==4 and g.weather.fog_level==2 and g.weather.weather==1,"Light fog, rain and cockpit")
 	tap(KEY_ENTER)
 	for i in 4:await process_frame

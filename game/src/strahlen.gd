@@ -33,6 +33,14 @@ static func supported()->bool:
 	var rd=RenderingServer.get_rendering_device()
 	return rd!=null and rd.has_feature(RenderingDevice.SUPPORTS_RAY_QUERY)
 
+# 1 while the picture is taken from inside a car.
+func seated()->float:
+	var cars=scene.root.get("cars") if scene.root else null
+	if cars is Array:
+		for c in cars:
+			if is_instance_valid(c) and c.cockpit and c.cockpit.active:return 1.
+	return 0.
+
 func setup(root:Node3D,env:Environment,sunlight:DirectionalLight3D,world_env:WorldEnvironment):
 	if gpu:shutdown()
 	scene.root=root
@@ -247,4 +255,4 @@ func _process(_delta:float):
 			steps=clampi(int(m.get_shader_parameter("steps")),8,56)
 	var packet=scene.frame(camera,quality)
 	if bits&1:coat()
-	RenderingServer.call_on_render_thread(gpu.queue.bind(packet,PackedFloat32Array([v.x,v.y,v.z,wet,c.r,c.g,c.b,sun.shadow_opacity]),field,wind,steps))
+	RenderingServer.call_on_render_thread(gpu.queue.bind(packet,PackedFloat32Array([v.x,v.y,v.z,wet,c.r,c.g,c.b,sun.shadow_opacity]),field,wind,steps,seated()))

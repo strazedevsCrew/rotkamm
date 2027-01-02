@@ -27,7 +27,7 @@ func material(shader: Shader, textures: Array) -> ShaderMaterial:
 	mat.shader = shader
 	for tex in textures:
 		var img = load("res://assets/surface/wald_"+tex+".png")
-		var size := 4096 if tex.begins_with("fern") else 2048
+		var size := 4096
 		check(img != null and img.get_size() == Vector2(size,size),tex)
 		mat.set_shader_parameter(tex,img)
 	return mat
@@ -57,7 +57,7 @@ func start():
 	check(meshes.size()==40 and meta.size()==10,"Anzahl Modelle")
 	for i in NAMEN.size():
 		var typ = NAMEN[i]
-		var limits = [900,200,2,60] if i>=8 else [4500,700,2,60]
+		var limits = [2600,200,2,60] if i>=8 else [14500,700,2,60]
 		check(meta[typ].atlas==i,typ+" Atlas")
 		var counts = []
 		for j in 4:
@@ -95,7 +95,7 @@ func start():
 		if tex.ends_with("_c"):
 			check(cfg.get_value("params","mipmaps/preserve_alpha_test_coverage",false),file+" Deckung")
 	print("PNG gesamt ",bytes," Bytes")
-	check(bytes<45000000,"Texturgröße")
+	check(bytes<95000000,"Texturgröße")
 	mats.fern = material(load("res://shaders/wald_fern.gdshader"),["fern_c","fern_n"])
 	mats.schatten = material(load("res://shaders/wald_schatten.gdshader"),["fern_c"])
 	await pruefen()
@@ -292,7 +292,7 @@ func grasrand():
 	grass.vertex_color_is_srgb = true
 	st.set_material(grass)
 	seed(5431)
-	for i in 14500:
+	for i in 114500:
 		var s = -1. if i%2 else 1.
 		var z = randf_range(-39.,3.)
 		var x = s*randf_range(4.21,11.)

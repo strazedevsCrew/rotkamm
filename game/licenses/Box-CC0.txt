@@ -1,5 +1,5 @@
-ROTKAMM   /   BOX, WERKSTATT UND MECHANIKER
-Stand der Downloads: 01.01.2027
+ROTKAMM   /   BOX, WERKSTATT, MECHANIKER UND OBERFLÄCHEN
+Stand der Downloads: 02.01.2027
 
 Alle hier genannten Vorlagen stehen unter CC0 1.0 (Public Domain).
 https://creativecommons.org/publicdomain/zero/1.0/deed.de
@@ -13,9 +13,17 @@ metal_stool_01, metal_tool_chest, modular_airduct_rectangular_01,
 plastic_crate_02, plastic_jerrycan, power_box_01, ratchet_wrench,
 security_camera_01, tool_cart, wall_clock
 
+Fotoscans der Böden, Felsen und Fahrbahnen (4K, farblich angepasst):
+Asphalt Track, Concrete Floor Worn 001   Dimitrios Savva, Rico Cilliers
+Asphalt 02, Mossy Rock   Rob Tuytel
+Leaves Forest Ground   Dario Barresi, Dimitrios Savva
+Rock Face 03   Dario Barresi, Rico Cilliers
+Gravel Floor 02   Jenelle van Heerden, Dimitrios Savva
+Farm Soil   Amal Kumar
+
 ambientCG   https://ambientcg.com   Lizenz: https://docs.ambientcg.com/license/
 
-Grass004, verkleinert, als Bodentextur der Wiesen
+Grass004 und Ground037 (4K, farblich angepasst) für Wiesen und Moos
 
 Blender Studio, Human Base Meshes 1.4.1
 https://www.blender.org/download/demo-files/

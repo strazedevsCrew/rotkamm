@@ -24,7 +24,7 @@ func test():
 	root.add_child(g)
 	for i in 4:await process_frame
 	verify(g.started and !g.testing and g.model_choice==2 and g.race.brake_help,"original model and brake settings")
-	verify(g.weather.weather==1 and g.weather.fog_level==2,"weather and fog")
+	verify(g.weather.weather==1 and g.weather.fog_level==1,"weather, and the fog of old versions is reset")
 	verify(g.resolution==(1080 if resume else 0) and g.weather.render_height==g.resolution,"resolution from profile")
 	if !resume:
 		verify(g.course.ring and g.lap_count==1 and g.record==999999.,"new ring is default with its own record")

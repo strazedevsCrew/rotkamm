@@ -651,7 +651,7 @@ func options_menu():
 		"ssr":["Spiegelungen","Nasser Asphalt spiegelt die Fahrzeuge","und die Umgebung im Sichtfeld."],
 		"shadows":["Schatten","Sonne, Autos und Objekte erzeugen","dynamische Schatten auf der Fahrbahn."],
 		"clouds":["Wolken","Der Himmel berechnet das Licht in","einer beweglichen Wolkenschicht."],
-		"fog":["Nebel","Licht und Schatten fallen in den Nebel.","Mit N änderst du die Dichte unterwegs."],
+		"fog":["Nebel","Licht und Schatten fallen in den Nebel.","Wetter: klare Sicht bei Sonne, Dunst nur bei Regen."],
 		"motion":["Kopfbewegung","Die Kamera folgt den Kräften beim Bremsen,","Einlenken und Überfahren von Randsteinen."],
 		"hands":["Fahrerhände","Zeigt Arme und Hände auch, wenn du mit einem","angeschlossenen Lenkrad fährst."],
 		"updates":["Automatische Updates","Lädt neue Versionen im Hintergrund und baut","sie beim Beenden ein. So passt es auch online."],
@@ -791,7 +791,6 @@ func help_menu():
 		["Boxenstopp vormerken","B","Back"],
 		["Multiplayer im Menü","F4","Menüauswahl"],
 		["Wetter wechseln","T","RB"],
-		["Nebel wechseln","N","Einstellungen"],
 		["Pause und Wettermenü","Esc   /   P","Start"],
 		["Ton an / aus","M","–"],
 		["Auto im Menü wechseln","Tab   /   Umschalt + Tab","Rechter Stick drücken"]]

@@ -1,4 +1,4 @@
-ROTKAMM  4.12.0
+ROTKAMM  4.13.0
 Nürburgring Nordschleife  ·  Silbersee
 
 DEINE ERSTE FAHRT
@@ -256,10 +256,11 @@ der Pause kannst du die Pfeile neben „Wetter“ anklicken. Die Strecke
 wird allmählich nass und trocknet bei Sonne wieder ab. Der Wischer
 startet automatisch. Im Regen ziehen die Räder Gischt hinter sich her.
 
-N schaltet den volumetrischen Nebel um. Die vier Stufen sind Aus, Auto,
-Leicht und Dicht. „Auto“ passt die Dichte dem Wetter an. Mit F2 kannst
-du den Nebel auch unabhängig vom Regen einstellen. Die Fernsicht im
-Gebirge behält bei ausgeschaltetem Volumen einen leichten Dunst.
+Den Nebel stellst du mit F2 in den Einstellungen ein. Die vier Stufen
+sind Aus, Wetter, Leicht und Dicht. Mit „Wetter“ ist die Sicht bei Sonne
+klar, Dunst kommt nur mit dem Regen. Leicht und Dicht gelten immer. Auf
+einer Taste liegt der Nebel nicht mehr, damit er beim Fahren nicht
+versehentlich umschaltet.
 
 SCHÄDEN UND REPARATUR
 
@@ -293,7 +294,6 @@ Q gedrückt halten       Nach hinten sehen
 R                       Wagen wieder auf der Strecke ausrichten
 F                       Reparieren, dauert 2,5 Sekunden
 T                       Wetter wechseln
-N                       Nebeldichte wechseln
 Esc oder P              Pause und Wettermenü
 F1                      Steuerung
 F2                      Einstellungen

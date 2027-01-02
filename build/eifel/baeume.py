@@ -28,7 +28,7 @@ O = V((0,0,0))
 def render_spray(k, scans):
     """Orthographic cutout renderer inside Blender. Project scans and curved twigs
     into a common depth buffer. MRT layout = sRGB, coverage, normal XY, transmission."""
-    N = 1024
+    N = 2048
     R.seed(794+k)
     fir = k < 4 or k == 10
     dense = k >= 10
@@ -246,13 +246,14 @@ def tree(index,name,h,rad,trunk,base):
             thick = trunk*.176*(1.16-t)**.75
             wood([(root,thick),(knee,thick*.60),(tip,thick*.065)])
             span = min(1.27,rad*.375)*(.12+.97*(1-t)**.51)
-            for s in range(15):
-                along = .09+.88*s/15
+            # Many small sprays near the eye: the outline breaks up into single shoots.
+            for s in range(38):
+                along = .07+.91*s/38
                 p = root.lerp(knee,along/.55) if along<.55 else knee.lerp(tip,(along-.55)/.45)
                 sign = (-1)**s
                 direction = (forward*(along+u(.04,.54))+side*(sign*u(.3,.96))+
                              Z*(u(-1.14,.36)+t*.59)).normalized()
-                size = span*u(.68,1.31)
+                size = span*u(.40,.86)
                 light = (.48+.39*along+.26*t)
                 spread(p,direction*size,size*u(.7,1.15),R.choice([0,1,2,10]),light,near)
             for sign in (-1,1,0):
@@ -315,11 +316,11 @@ def tree(index,name,h,rad,trunk,base):
                         near.point(b+branch*y+w*(2*x-1)*(1-.8*y),Z,((bark+.4+.1*x)/4,1+y),(.53,.13))
                     near.quad()
                     light = .43+.27*along+.23*t+u(-.13,.16)
-                    for m in range(4 if scrub or (pine and l<2) or l==0 else 5):
+                    for m in range(9 if scrub or (pine and l<2) or l==0 else 15):
                         d = (axis(a+m*2.39+u(-.9,.9))+Z*u(-1.32,1.44)+direction*.64).normalized()
-                        size = span*u(.67,1.13)
+                        size = span*u(.36,.74)
                         tile = 3 if pine else 7 if oak else index if scrub else R.choice([4,5,6])
-                        spread(bud.lerp(b,u(0,.52)),d*size,size*u(.82,1.17),tile,light,near)
+                        spread(bud.lerp(b,u(-.25,.62))+d*size*u(0,.55),d*size,size*u(.82,1.17),tile,light,near)
                     if not scrub and l==0: continue
                     size = span*(1.73 if pine else 1.36 if index==9 else 1.61)
                     spread(b-direction*size*.18,direction*size,size*1.31,3 if pine else 11,light*.96,mid)
@@ -343,9 +344,9 @@ def tree(index,name,h,rad,trunk,base):
                 uv = (x,1-y) if m is far else ((8+408*index+400*x)/4096,(8+408*view+400*(1-y))/4096)
                 m.point(pos,right.cross(up),uv,(index,h))
             m.quad()
-    data = dict(hoehe=h,radius=round(radius,3),stamm=trunk,dreiecke={},atlas=index)
+    data = dict(hoehe=h,radius=round(radius,3),stamm=trunk,dreiecke={},atlas=index,karte=round(length,4))
     for lod,m,limit in zip(('nah','mittel','fern','schatten'),(near,mid,far,shadow),
-                           (900 if scrub else 4500,200 if scrub else 700,2,60)):
+                           (2600 if scrub else 14500,200 if scrub else 700,2,60)):
         print(name,lod,len(m.f),flush=True)
         assert len(m.f)<=limit
         data['dreiecke'][lod] = len(m.f)

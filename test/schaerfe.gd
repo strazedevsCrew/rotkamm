@@ -52,7 +52,7 @@ func begin():
 		quit(1)
 		return
 	print("DISPLAY ",DisplayServer.screen_get_size()," window ",root.size," at ",root.position," settings ",OS.get_user_data_dir())
-	for key in ["meadow","meadow_n","normal_map","wave"]:
+	for key in ["scan_c","scan_n","wave"]:
 		var im=w.asphalt.get_shader_parameter(key).get_image()
 		print(key," ",im.get_size()," mips ",im.get_mipmap_count()," format ",im.get_format())
 	for key in ["meadow","meadow_n"]:

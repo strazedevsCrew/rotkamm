@@ -40,7 +40,7 @@ func test():
 	verify(g.model_choice==posmod(model_before+1,preload("res://src/spec.gd").NAMES.size()),"Tab picks next car")
 	var initial_fog=g.weather.fog_level
 	tap(KEY_N)
-	verify(g.weather.fog_level==posmod(initial_fog+1,4),"N changes the fog preset")
+	verify(g.weather.fog_level==initial_fog,"N no longer touches the fog")
 	tap(KEY_ENTER)
 	await process_frame
 	verify(g.screen=="countdown","Enter starts race")

@@ -31,12 +31,14 @@ var gi:=true
 var bloom:=true
 var clouds:=true
 var shadows:=true
-const FOG=["Aus","Auto","Leicht","Dicht"]
+# "Wetter": clear air in the sun, mist only with rain.
+const FOG=["Aus","Wetter","Leicht","Dicht"]
 const Strahlen=preload("res://src/strahlen.gd")
 const RAYS=["Aus","Spiegelungen","+ Schatten","Alles"]
 var rays:=0
 var tracer:Node
 var fog_level:=1
+var fog_shown:=false
 var banks:Array=[]
 var mist:=ShaderMaterial.new()
 var mist_flow:=Vector3.ZERO
@@ -45,6 +47,19 @@ var _last_light := -1.0
 
 func tex(id:String):
 	return load("res://assets/surface/"+id+".png")
+
+# Photo scans in the order of boden.gdshaderinc, packed by build/scans_packen.py.
+const SCANS=["wiese","laub","moos","schotter","acker","fels","beton","asphalt","altasphalt","granit"]
+static var scans:=[]
+static func load_scans()->Array:
+	if scans.is_empty():
+		for kind in ["_c","_n"]:
+			var images:Array[Image]=[]
+			for id in SCANS:images.append(load("res://assets/boden/"+id+kind+".res"))
+			var set_=Texture2DArray.new()
+			set_.create_from_images(images)
+			scans.append(set_)
+	return scans
 
 func init():
 	var voxels=FileAccess.get_file_as_bytes("res://assets/clouds.dat")
@@ -57,15 +72,14 @@ func init():
 	landscape.shader=load("res://shaders/landscape.gdshader")
 	lake.shader=load("res://shaders/lake.gdshader")
 	lake.set_shader_parameter("wave",tex("wave_n"))
-	for pair in [["diffuse_map","asphalt_c"],["rough_map","asphalt_r"],["normal_map","asphalt_n"],["grime","weather"],["wave","wave_n"]]:
+	for pair in [["grime","weather"],["wave","wave_n"]]:
 		asphalt.set_shader_parameter(pair[0],tex(pair[1]))
-	for pair in [["rock","granite_c"],["rock_n","granite_n"],["pattern","weather"]]:
-		landscape.set_shader_parameter(pair[0],tex(pair[1]))
-	landscape.set_shader_parameter("tar",tex("asphalt_c"))
+	landscape.set_shader_parameter("pattern",tex("weather"))
+	load_scans()
 	asphalt.set_shader_parameter("stencils",tex("ring_kreide"))
 	for m in [asphalt,landscape]:
-		m.set_shader_parameter("meadow",load("res://assets/surface/wiese_c.jpg"))
-		m.set_shader_parameter("meadow_n",load("res://assets/surface/wiese_n.jpg"))
+		m.set_shader_parameter("scan_c",scans[0])
+		m.set_shader_parameter("scan_n",scans[1])
 	apron=asphalt.duplicate()
 	apron.set_shader_parameter("is_pit",true)
 	cloud_mats=[sky_mat,asphalt,landscape,apron]
@@ -81,18 +95,18 @@ func init():
 	env.ambient_light_sky_contribution=.64
 	env.ambient_light_color=Color("abbfd9")
 	env.reflected_light_source=Environment.REFLECTION_SOURCE_SKY
-	env.tonemap_mode=Environment.TONE_MAPPER_FILMIC
-	env.tonemap_white=6.2
-	env.tonemap_exposure=1.07
+	# AgX keeps the colour in bright and dark places like a photo does.
+	env.tonemap_mode=Environment.TONE_MAPPER_AGX
+	env.tonemap_exposure=1.8
 	env.adjustment_enabled=true
 	env.adjustment_saturation=1.075
-	env.adjustment_contrast=1.018
+	env.adjustment_contrast=1.06
 	env.sdfgi_cascades=4
 	env.sdfgi_min_cell_size=.49
 	env.sdfgi_use_occlusion=true
 	env.sdfgi_bounce_feedback=.564
 	env.sdfgi_read_sky_light=true
-	env.sdfgi_energy=.968
+	env.sdfgi_energy=2.5
 	env.ssil_radius=2.731
 	env.ssil_intensity=1.193
 	env.ssil_sharpness=.746
@@ -105,7 +119,7 @@ func init():
 	env.ssao_radius=1.22
 	env.ssao_intensity=2.23
 	env.ssao_power=1.44
-	env.ssao_light_affect=.26
+	env.ssao_light_affect=.04
 	env.glow_blend_mode=Environment.GLOW_BLEND_MODE_ADDITIVE
 	env.glow_bloom=.012
 	env.glow_hdr_threshold=1.34
@@ -209,7 +223,7 @@ func place_fog(course):
 	configure_fog()
 
 func configure_fog():
-	var enabled=fog_level>0
+	var enabled=fog_level>1 or fog_level==1 and rain>.004
 	env.volumetric_fog_enabled=enabled
 	env.volumetric_fog_length=[99.,146.,191.][quality]
 	env.volumetric_fog_detail_spread=1.617
@@ -222,21 +236,22 @@ func configure_fog():
 	env.volumetric_fog_emission=Color("cadbec")
 	sun.light_volumetric_fog_energy=.734
 	for patch in banks:patch.visible=enabled
+	fog_shown=enabled
 	fog_light(rain)
 	probe_valid=false
 
 func fog_light(wetness:float):
 	var storm=smoothstep(.0,.92,wetness)
-	var global_density=[.0,.000512+.00218*storm,.0049+.00137*storm,.0129+.00154*storm][fog_level]
+	var global_density=[.0,.0027*storm,.0049+.00137*storm,.0129+.00154*storm][fog_level]
 	env.volumetric_fog_density=global_density
 	env.volumetric_fog_albedo=Color("d9e7f1").lerp(Color("becfdc"),storm)
-	env.volumetric_fog_emission_energy=.061+storm*.121
-	var local_density=[.0,.00161+.0054*storm,.0112+.0038*storm,.0244+.0057*storm][fog_level]
+	env.volumetric_fog_emission_energy=.02+storm*.06
+	var local_density=[.0,.0070*storm,.0112+.0038*storm,.0244+.0057*storm][fog_level]
 	if mist.shader:
 		mist.set_shader_parameter("mist",local_density)
 		mist.set_shader_parameter("color",Color("d6e5f1").lerp(Color("b1c8da"),storm))
 	# Existing distance haze continues beyond the finite light volume.
-	env.fog_density=lerpf(.00029,.00204,wetness)+[.0,.0,.00169,.00428][fog_level]
+	env.fog_density=lerpf(.00013,.00204,wetness)+[.0,.0,.00169,.00428][fog_level]
 
 func configure():
 	# The rays borrow the sun's own shadow settings. Hand them back before they change.
@@ -248,7 +263,10 @@ func configure():
 	sun.shadow_enabled=shadows
 	sky_mat.set_shader_parameter("steps",[13,25,40][quality])
 	sky_mat.set_shader_parameter("clouds",clouds)
-	sun.directional_shadow_max_distance=[102.,178.,245.][quality]
+	sun.directional_shadow_max_distance=[130.,230.,340.][quality]
+	RenderingServer.directional_shadow_atlas_set_size([4096,8192,8192][quality],false)
+	RenderingServer.directional_soft_shadow_filter_set_quality([2,4,5][quality])
+	RenderingServer.environment_set_ssao_quality([2,3,4][quality],quality<1,.5,2,50.,300.)
 	env.ssr_max_steps=[40,72,100][quality]
 	env.ssao_enabled=quality>0
 	env.ssil_enabled=gi and quality>=2
@@ -359,15 +377,17 @@ func refresh():
 	var storm=clampf(r*1.35,0.,1.)
 	if absf(_last_light-r)>.0005:
 		_last_light=r
-		sun.light_energy=lerpf(1.86,.22,storm)
+		sun.light_energy=lerpf(2.1,.22,storm)
 		sun.light_color=Color("ffe0b6").lerp(Color("becdea"),storm)
 		sun.shadow_opacity=lerpf(.94,.48,storm)
-		env.ambient_light_energy=lerpf(.865,.875,storm)
+		# Without the indirect light of the scene the sky has to fill the shadows alone.
+		env.ambient_light_energy=lerpf(1.45,1.2,storm)
 		env.fog_light_color=Color("aec6df").lerp(Color("a0b4c6"),storm)
 		env.fog_light_energy=lerpf(.687,.53,storm)
+		if (fog_level>1 or fog_level==1 and r>.004)!=fog_shown:configure_fog()
 		fog_light(r)
-		env.tonemap_exposure=lerpf(.985,1.064,storm)
-		env.adjustment_saturation=lerpf(1.06,.955,storm)
+		env.tonemap_exposure=lerpf(1.8,2.0,storm)
+		env.adjustment_saturation=lerpf(1.2,1.08,storm)
 		sky_mat.set_shader_parameter("wet",storm)
 		landscape.set_shader_parameter("wet",r)
 		lake.set_shader_parameter("wet",r)

@@ -14,7 +14,7 @@ var banner_data:Dictionary={}
 var probe:ReflectionProbe
 var rng:=RandomNumberGenerator.new()
 var clock:=0.0
-const OBJECTS=["Fichte","Larch","SteinA","SteinB","Bueschel"]
+const OBJECTS=["Fichte","Larch","SteinA","SteinB"]
 const CORNERS=[[421,1],[851,1],[1160,-1],[1440,1],[1705,-1],[2275,1],[2545,-1],[2822,1]]
 const T_SIGN=Vector3(0,0,1)
 
@@ -75,6 +75,8 @@ func tick(delta:float):
 	for item in balloons:
 		item[0].position.y=item[1].y+sin(clock*.16+item[1].x)*2.71
 		item[0].rotate_y(delta*.026)
+	wood_weather()
+	update_wood()
 
 func place(kind:String,s:float,x:float,h:float=0.,yaw:float=0.,size:float=1.):
 	var tf=course.frame(s,x,h)
@@ -82,11 +84,14 @@ func place(kind:String,s:float,x:float,h:float=0.,yaw:float=0.,size:float=1.):
 	add_item(kind,tf)
 
 func build_safety():
-	var chrome=mat("a5adb0",.39,.6)
-	var edge=mat("717e87",.4,.51)
-	var black=mat("202833",.44,.27)
-	var cream=mat("eae4d7",.61,.12)
-	var yellow=mat("e3ff35",.32,.06,.12)
+	var zinc=ShaderMaterial.new()
+	zinc.shader=preload("res://shaders/planke.gdshader")
+	zinc.set_shader_parameter("dirt",weather.tex("weather"))
+	zinc.set_shader_parameter("valley",true)
+	var edge=mat("5f686d",.58,.4)
+	var black=mat("202833",.6,.1)
+	var cream=mat("c9c4b6",.72,.0)
+	var yellow=mat("b9cc35",.55,.0,.02)
 	for sig in [-1,1]:
 		var num=21
 		for i in num:
@@ -97,7 +102,7 @@ func build_safety():
 			for p in [[8.38,.208],[8.238,.247],[8.212,.301],[8.372,.397],[8.381,.425],[8.204,.53],[8.201,.609],[8.38,.679],[8.4,.705],[8.219,.779],[8.219,.833],[8.407,.88]]:
 				profile.append([p[0]*sig,p[1]])
 			if sig<0:profile.reverse()
-			ribbon("Schutzplanke",start,stop,profile,chrome,2.4)
+			ribbon("Schutzplanke",start,stop,profile,zinc,2.4)
 			var rail=[[8.43*sig,.243],[8.43*sig,.84]]
 			if sig<0:rail.reverse()
 			ribbon("Handlauf",start,stop,rail,edge,2.75)
@@ -152,10 +157,11 @@ func board(tex_name:String,tf:Transform3D,w:float,h:float,ang:float=0.):
 		m.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		m.cull_mode=BaseMaterial3D.CULL_DISABLED
 		m.metallic=.138
-		m.roughness=.417
+		m.roughness=.55
 		m.emission_enabled=true
 		m.emission_texture=m.albedo_texture
-		m.emission_energy_multiplier=.221
+		m.emission_energy_multiplier=.05
+		m.albedo_color=Color(.72,.72,.72)
 		signs[tex_name]=m
 	var kind="Tafel_"+tex_name+"_"+str(w)
 	if !meshes.has(kind):
@@ -246,6 +252,7 @@ func init(info,weather_controller):
 	build_terrain()
 	build_asphalt()
 	load_modules("module")
+	if !course.ring:rocks()
 	assemble()
 	paddock=preload("res://src/paddock.gd").new()
 	add_child(paddock)
@@ -411,7 +418,7 @@ func flush_batch():
 		var kind=item[0]
 		var data=item[1]
 		var colors=item[2]
-		var plant=kind in OBJECTS or kind in ["LarchFern","FichteFern"] or kind.ends_with("Detail")
+		var plant=kind.begins_with("Stein")
 		var mm=MultiMesh.new()
 		mm.transform_format=MultiMesh.TRANSFORM_3D
 		mm.use_colors=plant
@@ -436,7 +443,7 @@ func flush_batch():
 		elif kind=="Bueschel":
 			node.visibility_range_end=177.
 			node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		elif kind in ["SteinA","SteinB"]:
+		elif kind.begins_with("Stein"):
 			node.visibility_range_end=694.
 		elif kind in ["Pfosten","Leitpfahl","Kegel"]:
 			node.visibility_range_end=327.
@@ -445,26 +452,281 @@ func flush_batch():
 		add_child(node)
 	batches.clear()
 
+# The valley was planted once (scatter.dat): every old fir or larch becomes a tree of the new
+# wood, some of the tufts become shrubs and young trees along its edge.
 func forest():
+	wood_setup()
+	var facts=JSON.parse_string(FileAccess.get_file_as_string("res://assets/eifel/wald.json"))
+	var near_road={}
+	for i in int(course.length_m/3.):
+		var p=course.pos(i*3.)
+		var key=Vector2i(floori(p.x/24.),floori(p.z/24.))
+		if !near_road.has(key):near_road[key]=[]
+		near_road[key].append(Vector2(p.x,p.z))
+	var far={}
 	var v=FileAccess.get_file_as_bytes("res://assets/scatter.dat").to_float32_array()
+	rng.seed=90211
 	for i in range(0,v.size(),7):
 		var type=int(v[i])
+		var at=Vector3(v[i+1],v[i+2],v[i+3])
 		var sz=v[i+4]
-		var tf=Transform3D(Basis(Vector3.UP,v[i+5]).scaled(Vector3(sz,sz,sz)),Vector3(v[i+1],v[i+2],v[i+3]))
-		var c=v[i+6]
+		var luck=rng.randf()
+		var mix_=rng.randf()
 		if type<4:
 			var blocked=false
 			for town in VILLAGE:
-				if tf.origin.distance_squared_to(town)<77.:
-					blocked=true
-					break
+				if at.distance_squared_to(town)<77.:blocked=true
 			if blocked:continue
-		var color=Color(c,c,c)
-		if type==0:color=Color(.9*c,c,1.03*c)
-		if type==1:color=Color(c,c*rng.randf_range(.62,1.11),c*.76)
-		if type==4:color=Color(c,c*.93,c*.75)
-		add_item(OBJECTS[type],tf,color,126.)
-		if type<2:
-			add_item(OBJECTS[type]+"Fern",tf,color,126.)
-			add_item(OBJECTS[type]+"Detail",tf,color,126.)
+		if type in [2,3]:
+			var tf=Transform3D(Basis(Vector3.UP,v[i+5]).scaled(Vector3(sz,sz,sz)),at)
+			add_item(OBJECTS[type]+str(i%4),tf,Color.WHITE*lerpf(.82,1.1,luck),126.)
+			continue
+		# Distance to the middle of the road
+		var road=99.
+		var cell=Vector2i(floori(at.x/24.),floori(at.z/24.))
+		for x in range(-1,2):
+			for z in range(-1,2):
+				for p in near_road.get(cell+Vector2i(x,z),[]):road=minf(road,p.distance_to(Vector2(at.x,at.z)))
+		var kind=0
+		var size=1.
+		if type==4:
+			if luck>.10 or road<11.5:continue
+			kind=8 if mix_<.5 else (9 if mix_<.85 else 2)
+			size=rng.randf_range(.55,1.2) if kind>7 else rng.randf_range(.22,.5)
+		else:
+			# Spruce and pine on the slopes, beech and oak low above the lake.
+			var low=1.-smoothstep(18.,62.,at.y)
+			if luck<.30*low+(.16*low if type==1 else 0.):kind=4+int(mix_*3.99)
+			elif type==1 or luck>.86:kind=3
+			else:kind=0 if mix_<.45 else (1 if mix_<.8 else 2)
+			size=lerpf(.60,1.12,rng.randf())*lerpf(1.,.72,smoothstep(90.,210.,at.y))
+		var f=facts[WOOD[kind]]
+		# A crown may hang over the rail but not over the road.
+		var room=road-9.4
+		if kind<8 and room<f.radius*size:size=maxf(.3,room/f.radius)
+		if room<.8:continue
+		var b=Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3(size*rng.randf_range(.88,1.12),size,size*rng.randf_range(.88,1.12)))
+		var c=rng.randf_range(.82,1.16)
+		var tint=Color(c*rng.randf_range(.94,1.1),c,c*rng.randf_range(.9,1.04))
+		var row=[b.x.x,b.y.x,b.z.x,at.x,b.x.y,b.y.y,b.z.y,at.y-.12,b.x.z,b.y.z,b.z.z,at.z,tint.r,tint.g,tint.b,1.]
+		var spot=Vector2i(floori(at.x/32.),floori(at.z/32.))
+		if !wood_cells.has(spot):wood_cells[spot]={}
+		if !wood_cells[spot].has(kind):wood_cells[spot][kind]=PackedFloat32Array()
+		wood_cells[spot][kind].append_array(PackedFloat32Array(row))
+		spot=Vector2i(floori(at.x/256.),floori(at.z/256.))
+		if !far.has(spot):far[spot]=PackedFloat32Array()
+		far[spot].append_array(PackedFloat32Array(row+[kind,f.hoehe,f.karte,1.]))
+	for spot in wood_cells:
+		var list=[]
+		for k in wood_cells[spot]:list.append([k,wood_cells[spot][k]])
+		wood_cells[spot]=list
+	for spot in far:far_cards(far[spot])
+	rng.seed=74326
+
+# Boulders: a ball pushed in and out by three layers of noise and cut flat by cracks.
+func boulder(seed_:int,flat:float)->ArrayMesh:
+	var noise=FastNoiseLite.new()
+	noise.seed=seed_
+	noise.frequency=.55
+	noise.fractal_octaves=5
+	var cells=FastNoiseLite.new()
+	cells.seed=seed_+50
+	cells.noise_type=FastNoiseLite.TYPE_CELLULAR
+	cells.cellular_return_type=FastNoiseLite.RETURN_CELL_VALUE
+	cells.frequency=.9
+	var ball=SphereMesh.new()
+	ball.radial_segments=56
+	ball.rings=34
+	ball.radius=1.
+	ball.height=2.
+	var a=ball.get_mesh_arrays()
+	var p:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+	for i in p.size():
+		var d=p[i]
+		var r=1.+.42*noise.get_noise_3dv(d*1.6)+.13*cells.get_noise_3dv(d*1.5)+.10*noise.get_noise_3dv(d*6.5)
+		p[i]=Vector3(d.x*r,d.y*r*flat,d.z*r)
+	a[Mesh.ARRAY_VERTEX]=p
+	var st=SurfaceTool.new()
+	var raw=ArrayMesh.new()
+	raw.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
+	st.create_from(raw,0)
+	st.generate_normals()
+	return st.commit()
+
+func rocks():
+	var stone=ShaderMaterial.new()
+	stone.shader=load("res://shaders/fels.gdshader")
+	stone.set_shader_parameter("pattern",weather.tex("weather"))
+	stone.set_shader_parameter("scan_c",weather.load_scans()[0])
+	stone.set_shader_parameter("scan_n",weather.load_scans()[1])
+	for kind in ["SteinA","SteinB"]:
+		var old:AABB=meshes[kind].get_aabb()
+		for k in 4:
+			var m=boulder(k*7+(3 if kind=="SteinA" else 40),[.72,.9,.6,1.05][k])
+			var box_=m.get_aabb()
+			var st=SurfaceTool.new()
+			st.append_from(m,0,Transform3D(Basis().scaled(old.size/box_.size),old.position-box_.position*(old.size/box_.size)))
+			var done=st.commit()
+			done.surface_set_material(0,stone)
+			meshes[kind+str(k)]=done
+
+# ---- Wood ---------------------------------------------------------------
+# Both tracks use it. Far trees are cards in fixed chunks. Around
+# the camera the 32 m cells are joined into one MultiMesh per species and level, so a whole
+# forest needs about forty draw calls. The shaders blend the levels tree by tree.
+const WOOD=["Fichte0","Fichte1","Fichte2","Kiefer0","Buche0","Buche1","Buche2","Eiche0","Strauch0","Strauch1"]
+const REACH=[[38.,125.,80.],[60.,190.,125.],[105.,300.,230.]]
+var wood_mats:=[]
+var wood_cells:={}
+var wood_sets:=[]
+var wood_at:=Vector2i(99999,0)
+var wood_queue:=[]
+var wood_level:=-1
+var wood_near
+var wood_mid
+var wood_far
+var wood_mirror
+var wood_card
+var wood_chunks:=0
+
+func wood_material(file:String,textures:Array,from:float,to:float):
+	var m=ShaderMaterial.new()
+	m.shader=load("res://shaders/"+file+".gdshader")
+	for t in textures:m.set_shader_parameter(t,load("res://assets/surface/wald_"+t+".png"))
+	m.set_shader_parameter("weich_von",from)
+	m.set_shader_parameter("weich_bis",to)
+	wood_mats.append(m)
+	return m
+
+# The shadow cards are as wide as the tree is high. Cut the empty sides away.
+func narrow(mesh:Mesh,radius:float)->ArrayMesh:
+	var a=mesh.surface_get_arrays(0)
+	for q in range(0,a[Mesh.ARRAY_VERTEX].size(),4):
+		var v=a[Mesh.ARRAY_VERTEX].slice(q,q+4)
+		var t=a[Mesh.ARRAY_TEX_UV].slice(q,q+4)
+		# Corners: 0 left bottom, 2 right top. The import may turn the order, so find the side by its texture place.
+		for i in 4:
+			for j in 4:
+				if i!=j and is_equal_approx(t[i].y,t[j].y):
+					var half=v[i].distance_to(v[j])*.5
+					var k=clampf(.5-.5*radius/half,0.,.5)
+					a[Mesh.ARRAY_VERTEX][q+i]=v[i].lerp(v[j],k)
+					a[Mesh.ARRAY_TEX_UV][q+i]=t[i].lerp(t[j],k)
+	var out=ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
+	return out
+
+func wood_weather():
+	for m in wood_mats:
+		m.set_shader_parameter("wind_time",clock)
+		m.set_shader_parameter("wet",weather.rain)
+
+func wood_setup():
+	var source_scene=load("res://assets/models/wald.glb").instantiate()
+	var model:={}
+	for o in source_scene.find_children("*","MeshInstance3D",true,false):model[str(o.name)]=o.mesh
+	source_scene.free()
+	wood_near=wood_material("wald",["zweig_c","zweig_n"],0.,0.)
+	wood_mid=wood_material("wald",["zweig_c","zweig_n"],0.,0.)
+	wood_far=wood_material("wald_fern",["fern_c","fern_n"],0.,0.)
+	wood_mirror=wood_material("wald_fern",["fern_c","fern_n"],0.,0.)
+	var shade=wood_material("wald_schatten",["fern_c"],0.,0.)
+	shade.set_shader_parameter("sonne",weather.sun_dir)
+	var facts=JSON.parse_string(FileAccess.get_file_as_string("res://assets/eifel/wald.json"))
+	wood_card=QuadMesh.new()
+	wood_card.size=Vector2.ONE
+	for level in 3:
+		for k in WOOD.size():
+			var node=MultiMeshInstance3D.new()
+			node.name=["Waldnah","Waldmittel","Waldschatten"][level]+str(k)
+			node.multimesh=MultiMesh.new()
+			node.multimesh.transform_format=MultiMesh.TRANSFORM_3D
+			node.multimesh.use_colors=true
+			node.multimesh.mesh=model[WOOD[k]+["_nah","_mittel","_schatten"][level]]
+			if level==2:node.multimesh.mesh=narrow(node.multimesh.mesh,facts[WOOD[k]].radius*1.08+.2)
+			node.material_override=[wood_near,wood_mid,shade][level]
+			node.layers=8
+			node.lod_bias=1000.
+			node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if level==2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if level==2:node.gi_mode=GeometryInstance3D.GI_MODE_DISABLED
+			add_child(node)
+			wood_sets.append(node)
+
+# 20 floats per tree: transform, tint, atlas field, height, card width, 1.
+func far_cards(data:PackedFloat32Array):
+	var mm=MultiMesh.new()
+	mm.transform_format=MultiMesh.TRANSFORM_3D
+	mm.use_colors=true
+	mm.use_custom_data=true
+	mm.mesh=wood_card
+	mm.instance_count=data.size()/20
+	mm.buffer=data
+	for copy in 2:
+		var node=MultiMeshInstance3D.new()
+		node.name=["Wald","Reflexion"][copy]+str(wood_chunks)
+		node.multimesh=mm
+		node.material_override=[wood_far,wood_mirror][copy]
+		node.custom_aabb=wood_box(data)
+		node.layers=[8,16][copy]
+		node.visibility_range_end=[1750.,900.][copy]
+		node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(node)
+	wood_chunks+=1
+
+func wood_box(data:PackedFloat32Array)->AABB:
+	var low=INF
+	var high=-INF
+	for i in range(7,data.size(),20):
+		low=minf(low,data[i])
+		high=maxf(high,data[i])
+	var x=(floorf(data[3]/256.))*256.
+	var z=(floorf(data[11]/256.))*256.
+	return AABB(Vector3(x-9.,low-2.,z-9.),Vector3(274.,high-low+46.,274.))
+
+func update_wood(at_once:=false):
+	if wood_sets.is_empty():return
+	if wood_level!=weather.quality:
+		wood_level=weather.quality
+		var r=REACH[wood_level]
+		var a=r[0]*.16
+		var b=r[1]*.09
+		for pair in [[wood_near,r[0]-a,r[0]+a],[wood_mid,0.,0.],[wood_far,r[1]+b,r[1]-b]]:
+			pair[0].set_shader_parameter("weich_von",pair[1])
+			pair[0].set_shader_parameter("weich_bis",pair[2])
+		wood_mid.set_shader_parameter("innen",Vector2(r[0]-a,r[0]+a))
+		wood_mid.set_shader_parameter("weich_von",r[1]-b)
+		wood_mid.set_shader_parameter("weich_bis",r[1]+b)
+		wood_at=Vector2i(99999,0)
+	var camera=get_viewport().get_camera_3d()
+	if !camera:return
+	var p=camera.global_position
+	var cell=Vector2i(floori(p.x/32.),floori(p.z/32.))
+	if cell!=wood_at:
+		# A jump (start, replay, other camera) is filled at once, driving is spread over frames.
+		if (cell-wood_at).length()>3.:at_once=true
+		wood_at=cell
+		wood_queue=[0,1,2]
+	while !wood_queue.is_empty():
+		fill_wood(wood_queue.pop_front(),cell)
+		if !at_once:break
+
+func fill_wood(level:int,at:Vector2i):
+	# Half a cell of reserve on both sides: the set stays valid until the next cell.
+	var radius=REACH[wood_level][level]*[1.16,1.09,1.][level]
+	var n=ceili(radius/32.)+1
+	var parts=[]
+	for k in WOOD.size():parts.append(PackedFloat32Array())
+	for i in range(-n,n+1):
+		for j in range(-n,n+1):
+			if Vector2(maxi(absi(i)-1,0),maxi(absi(j)-1,0)).length()*32.>radius:continue
+			for entry in wood_cells.get(at+Vector2i(i,j),[]):parts[entry[0]].append_array(entry[1])
+	for k in WOOD.size():
+		var node=wood_sets[level*WOOD.size()+k]
+		var mm=node.multimesh
+		var count=parts[k].size()/16
+		node.visible=count>0
+		if !count:continue
+		mm.instance_count=count
+		mm.buffer=parts[k]
+		node.custom_aabb=AABB(Vector3((at.x-n)*32.-12.,-400.,(at.y-n)*32.-12.),Vector3((2*n+1)*32.+24.,1200.,(2*n+1)*32.+24.))
 

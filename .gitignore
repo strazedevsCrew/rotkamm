@@ -18,6 +18,7 @@
 /game/override.cfg
 /build/*
 !/build/*.py
+!/build/scans_packen.gd
 !/build/neutral.cjs
 !/build/box_moves.json
 !/build/silbersee.npz

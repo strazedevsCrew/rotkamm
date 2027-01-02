@@ -1,132 +1,132 @@
 {
- "Fichte0": {
-  "hoehe": 25.0,
-  "radius": 5.127,
-  "stamm": 0.335,
-  "dreiecke": {
-   "nah": 4394,
-   "mittel": 680,
-   "fern": 2,
-   "schatten": 10
+  "Fichte0": {
+    "hoehe": 25.0,
+    "radius": 4.665,
+    "stamm": 0.335,
+    "dreiecke": {
+      "nah": 8534,
+      "mittel": 680,
+      "fern": 2,
+      "schatten": 10
+    },
+    "atlas": 0,
+    "karte": 28.5
   },
-  "atlas": 0,
-  "karte": 28.5
- },
- "Fichte1": {
-  "hoehe": 21.0,
-  "radius": 5.918,
-  "stamm": 0.31,
-  "dreiecke": {
-   "nah": 4394,
-   "mittel": 680,
-   "fern": 2,
-   "schatten": 10
+  "Fichte1": {
+    "hoehe": 21.0,
+    "radius": 4.983,
+    "stamm": 0.31,
+    "dreiecke": {
+      "nah": 8534,
+      "mittel": 680,
+      "fern": 2,
+      "schatten": 10
+    },
+    "atlas": 1,
+    "karte": 24.1
   },
-  "atlas": 1,
-  "karte": 24.1
- },
- "Fichte2": {
-  "hoehe": 14.0,
-  "radius": 2.794,
-  "stamm": 0.159,
-  "dreiecke": {
-   "nah": 4394,
-   "mittel": 680,
-   "fern": 2,
-   "schatten": 10
+  "Fichte2": {
+    "hoehe": 14.0,
+    "radius": 2.819,
+    "stamm": 0.159,
+    "dreiecke": {
+      "nah": 8534,
+      "mittel": 680,
+      "fern": 2,
+      "schatten": 10
+    },
+    "atlas": 2,
+    "karte": 16.4
   },
-  "atlas": 2,
-  "karte": 16.4
- },
- "Kiefer0": {
-  "hoehe": 23.0,
-  "radius": 6.219,
-  "stamm": 0.32,
-  "dreiecke": {
-   "nah": 4474,
-   "mittel": 638,
-   "fern": 2,
-   "schatten": 10
+  "Kiefer0": {
+    "hoehe": 23.0,
+    "radius": 6.902,
+    "stamm": 0.32,
+    "dreiecke": {
+      "nah": 8674,
+      "mittel": 638,
+      "fern": 2,
+      "schatten": 10
+    },
+    "atlas": 3,
+    "karte": 26.3
   },
-  "atlas": 3,
-  "karte": 26.3
- },
- "Buche0": {
-  "hoehe": 23.0,
-  "radius": 7.203,
-  "stamm": 0.38,
-  "dreiecke": {
-   "nah": 4464,
-   "mittel": 638,
-   "fern": 2,
-   "schatten": 10
+  "Buche0": {
+    "hoehe": 23.0,
+    "radius": 7.741,
+    "stamm": 0.38,
+    "dreiecke": {
+      "nah": 9364,
+      "mittel": 638,
+      "fern": 2,
+      "schatten": 10
+    },
+    "atlas": 4,
+    "karte": 26.3
   },
-  "atlas": 4,
-  "karte": 26.3
- },
- "Buche1": {
-  "hoehe": 19.0,
-  "radius": 8.301,
-  "stamm": 0.414,
-  "dreiecke": {
-   "nah": 4464,
-   "mittel": 638,
-   "fern": 2,
-   "schatten": 10
+  "Buche1": {
+    "hoehe": 19.0,
+    "radius": 8.766,
+    "stamm": 0.414,
+    "dreiecke": {
+      "nah": 9364,
+      "mittel": 638,
+      "fern": 2,
+      "schatten": 10
+    },
+    "atlas": 5,
+    "karte": 21.9
   },
-  "atlas": 5,
-  "karte": 21.9
- },
- "Buche2": {
-  "hoehe": 13.0,
-  "radius": 4.054,
-  "stamm": 0.158,
-  "dreiecke": {
-   "nah": 4464,
-   "mittel": 638,
-   "fern": 2,
-   "schatten": 10
+  "Buche2": {
+    "hoehe": 13.0,
+    "radius": 4.099,
+    "stamm": 0.158,
+    "dreiecke": {
+      "nah": 9364,
+      "mittel": 638,
+      "fern": 2,
+      "schatten": 10
+    },
+    "atlas": 6,
+    "karte": 15.3
   },
-  "atlas": 6,
-  "karte": 15.3
- },
- "Eiche0": {
-  "hoehe": 21.0,
-  "radius": 7.878,
-  "stamm": 0.493,
-  "dreiecke": {
-   "nah": 4464,
-   "mittel": 638,
-   "fern": 2,
-   "schatten": 10
+  "Eiche0": {
+    "hoehe": 21.0,
+    "radius": 8.005,
+    "stamm": 0.493,
+    "dreiecke": {
+      "nah": 9364,
+      "mittel": 638,
+      "fern": 2,
+      "schatten": 10
+    },
+    "atlas": 7,
+    "karte": 24.1
   },
-  "atlas": 7,
-  "karte": 24.1
- },
- "Strauch0": {
-  "hoehe": 3.65,
-  "radius": 2.332,
-  "stamm": 0.069,
-  "dreiecke": {
-   "nah": 820,
-   "mittel": 162,
-   "fern": 2,
-   "schatten": 10
+  "Strauch0": {
+    "hoehe": 3.65,
+    "radius": 2.049,
+    "stamm": 0.069,
+    "dreiecke": {
+      "nah": 1360,
+      "mittel": 162,
+      "fern": 2,
+      "schatten": 10
+    },
+    "atlas": 8,
+    "karte": 5.015
   },
-  "atlas": 8,
-  "karte": 5.0366
- },
- "Strauch1": {
-  "hoehe": 2.52,
-  "radius": 2.026,
-  "stamm": 0.056,
-  "dreiecke": {
-   "nah": 820,
-   "mittel": 162,
-   "fern": 2,
-   "schatten": 10
-  },
-  "atlas": 9,
-  "karte": 4.3768
- }
+  "Strauch1": {
+    "hoehe": 2.52,
+    "radius": 2.233,
+    "stamm": 0.056,
+    "dreiecke": {
+      "nah": 1360,
+      "mittel": 162,
+      "fern": 2,
+      "schatten": 10
+    },
+    "atlas": 9,
+    "karte": 4.8226
+  }
 }

@@ -175,7 +175,7 @@ func load_options():
 	manual_gears=bool(v("manuell",false))
 	if race.player:race.player.manual=manual_gears
 	load_times()
-	weather.fog_level=clampi(int(v("nebel",1)),0,Weather.FOG.size()-1)
+	weather.fog_level=clampi(int(v("nebelstufe",1)),0,Weather.FOG.size()-1)
 	camera.movement=clampi(int(v("kopfbewegung",2)),0,ChaseCam.MOTION.size()-1)
 	wheel_hands=bool(v("haende",true))
 	auto_update=bool(v("updates",true))
@@ -237,7 +237,7 @@ func change_course(next_track:int):
 
 func save_options():
 	if testing or !started or !net.saved.is_empty():return
-	var data={"manuell":manual_gears,"nebel":weather.fog_level,"kopfbewegung":camera.movement,"haende":wheel_hands,"updates":auto_update,"modell":model_choice,"kurvenbremse":race.brake_help,"modus":mode,"gegner":skill,"lack":paint_choice,
+	var data={"manuell":manual_gears,"nebelstufe":weather.fog_level,"kopfbewegung":camera.movement,"haende":wheel_hands,"updates":auto_update,"modell":model_choice,"kurvenbremse":race.brake_help,"modus":mode,"gegner":skill,"lack":paint_choice,
 		"strecke":track_choice,"qualitaet":weather.quality,"kamera":camera.preset,
 		"wetter":weather.weather,"lautstaerke":sfx.amount,"stumm":sfx.muted,
 		"vollbild":fullscreen,"aufloesung":resolution,"schadensfolgen":race.mechanical}
@@ -782,7 +782,6 @@ func _input(e):
 		elif code==KEY_C:action("camera")
 		elif code==KEY_V and screen in ["drive","countdown","race"]:action("cockpit")
 		elif code==KEY_F and screen in ["drive","pause","inspect"] and (sim_active() or interrupted=="drive" and race.player.damage.peak>.0):action("repair")
-		elif code==KEY_N and screen in ["drive","race","pause","countdown"]:action("fog")
 		elif code==KEY_T and screen in ["drive","race","pause","countdown"]:action("weather")
 		elif sim_active():
 			if code==KEY_R:action("recover")

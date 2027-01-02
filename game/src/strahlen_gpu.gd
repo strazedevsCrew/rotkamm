@@ -45,6 +45,7 @@ var repeat:=RID()
 var panorama:=RID()
 var cloud:=RID()
 var wind:=.0
+var cabin:=.0
 var steps:=0
 var row:=0
 var last_sun:=Vector4.ZERO
@@ -149,7 +150,8 @@ func config(mode:int,level:int,environment:Environment,sunlight:DirectionalLight
 		clear_images()
 		reset()
 
-func queue(packet:Array,lighting:PackedFloat32Array,field:RID,time:float,layers:int):
+func queue(packet:Array,lighting:PackedFloat32Array,field:RID,time:float,layers:int,inside:=0.):
+	cabin=inside
 	# Never replace a material texture while Forward+ is drawing. Its cached
 	# descriptor set may still be bound by the transparent pass.
 	if rebind:
@@ -267,7 +269,7 @@ func camera(data:RenderSceneData,half:bool):
 	var now=Vector4(light_data[0],light_data[1],light_data[2],light_data[3])
 	var fresh=!valid or now.distance_to(last_sun)>.04 or last_cloud!=cloud or last_steps!=steps
 	row=0 if fresh else frame%16*(SKY.y/16)
-	params.append_array([wind,steps,row,0.])
+	params.append_array([wind,steps,row,cabin])
 	last_cloud=cloud
 	last_sun=now
 	last_steps=steps

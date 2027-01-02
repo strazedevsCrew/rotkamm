@@ -43,7 +43,7 @@ def quellbilder():
             rgb,a,n = [v.crop(rect) for v in (rgb,a,n)]
             if kind == 19 or (kind == 'pine' and i):
                 rgb,a,n = [v.transpose(Image.Transpose.ROTATE_270 if kind==19 else Image.Transpose.ROTATE_90) for v in (rgb,a,n)]
-            size = (round(256*a.width/a.height),256)
+            size = (round(384*a.width/a.height),384)
             rgb,a,n = [np.asarray(v.resize(size,L)) for v in (rgb,a,n)]
             # Remove illumination cast, preserve leaf veins, damage and scan contrast.
             target = {14:[89,119,51],16:[91,111,46],24:[84,113,49],19:[52,79,56],
@@ -84,12 +84,12 @@ def store_pair(prefix,c,n):
 
 
 def zweige():
-    c,n = Image.new('RGBA',(2048,2048)), Image.new('RGB',(2048,2048))
+    c,n = Image.new('RGBA',(4096,4096)), Image.new('RGB',(4096,4096))
     for k,data in enumerate(np.load(TMP/'karten.npy')):
-        x,y = k%4*512,k//4*512
-        rgba,norm = reduce_pair(Image.fromarray(data[:,:,:4]),Image.fromarray(data[:,:,4:]),(512,512))
+        x,y = k%4*1024,k//4*1024
+        rgba,norm = reduce_pair(Image.fromarray(data[:,:,:4]),Image.fromarray(data[:,:,4:]),(1024,1024))
         # Ambient attenuation under overlapping shoots, with brighter edges.
-        density = np.array(rgba.getchannel('A').filter(ImageFilter.GaussianBlur(10)),dtype='f')/255.
+        density = np.array(rgba.getchannel('A').filter(ImageFilter.GaussianBlur(20)),dtype='f')/255.
         col = np.array(rgba)
         col[:,:,:3] = np.clip(col[:,:,:3]*(1.15-.36*density[:,:,None]),0,255)
         c.paste(Image.fromarray(col),(x,y))
@@ -99,7 +99,7 @@ def zweige():
         ('Bark012','*',[89,78,60]), ('pine_sapling_medium','*bark_*',[115,87,68]))):
         for normal in (False,True):
             suffix = ('NormalGL' if normal else 'Color') if folder.startswith('Bark') else ('nor_gl' if normal else 'diff')
-            im = Image.open(next((SRC/folder).rglob(pattern+suffix+'*'))).convert('RGB').resize((512,512),L)
+            im = Image.open(next((SRC/folder).rglob(pattern+suffix+'*'))).convert('RGB').resize((1024,1024),L)
             a = np.array(im).astype(float)
             if normal:
                 a[:,:,2] = 0
@@ -108,7 +108,7 @@ def zweige():
             else:
                 a = a / a.mean((0,1)) * tint
             tile = Image.fromarray(np.clip(a,0,255).astype('u1'))
-            (n if normal else c).paste(tile,(512*i,1536))
+            (n if normal else c).paste(tile,(1024*i,3072))
     store_pair('zweig',c,n)
     c.thumbnail((1024,1024))
     cover = Image.new('RGB',c.size,'#b3b3b3')
@@ -125,7 +125,7 @@ def fern():
         c.paste(rgba,xy)
         n.paste(norm,xy)
     store_pair('fern',c,n)
-    assert sum(p.stat().st_size for p in OUT.glob('wald_*.png')) < 45_000_000
+    assert sum(p.stat().st_size for p in OUT.glob('wald_*.png')) < 95_000_000
 
 
 if __name__ == '__main__':

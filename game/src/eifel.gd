@@ -66,6 +66,8 @@ func build_terrain():
 	var house=ShaderMaterial.new()
 	house.shader=preload("res://shaders/fassaden.gdshader")
 	house.set_shader_parameter("variation",weather.tex("weather"))
+	house.set_shader_parameter("scan_c",weather.load_scans()[0])
+	house.set_shader_parameter("scan_n",weather.load_scans()[1])
 	for m in [weather.landscape,weather.asphalt]:
 		m.set_shader_parameter("boden",load("res://assets/eifel/boden.webp"))
 		m.set_shader_parameter("boden_anteil",.8)
@@ -98,64 +100,14 @@ func tile(key:String,data:PackedFloat32Array,colored:bool,near:float,far:float,s
 
 func tick(delta:float):
 	clock+=delta
-	for m in wood_mats:
-		m.set_shader_parameter("wind_time",clock)
-		m.set_shader_parameter("wet",weather.rain)
+	wood_weather()
 	park_mat.set_shader_parameter("wet",weather.rain)
+	surfaces[4].set_shader_parameter("wet",weather.rain)
 	update_wood()
 
-# ---- Wood ---------------------------------------------------------------
-# Every tree of the survey stands in wald.dat. Far trees are cards in fixed chunks. Around
-# the camera the 32 m cells are joined into one MultiMesh per species and level, so a whole
-# forest needs about forty draw calls. The shaders blend the levels tree by tree.
-const WOOD=["Fichte0","Fichte1","Fichte2","Kiefer0","Buche0","Buche1","Buche2","Eiche0","Strauch0","Strauch1"]
-const REACH=[[38.,125.,80.],[55.,175.,125.],[80.,240.,170.]]
-var wood_mats:=[]
-var wood_cells:={}
-var wood_sets:=[]
-var wood_at:=Vector2i(99999,0)
-var wood_queue:=[]
-var wood_level:=-1
-var wood_near
-var wood_mid
-var wood_far
-
-func wood_material(file:String,textures:Array,from:float,to:float):
-	var m=ShaderMaterial.new()
-	m.shader=load("res://shaders/"+file+".gdshader")
-	for t in textures:m.set_shader_parameter(t,load("res://assets/surface/wald_"+t+".png"))
-	m.set_shader_parameter("weich_von",from)
-	m.set_shader_parameter("weich_bis",to)
-	wood_mats.append(m)
-	return m
-
+# ---- Wood: every tree of the survey stands in wald.dat ----
 func forest():
-	var source_scene=load("res://assets/models/wald.glb").instantiate()
-	var model:={}
-	for o in source_scene.find_children("*","MeshInstance3D",true,false):model[str(o.name)]=o.mesh
-	source_scene.free()
-	wood_near=wood_material("wald",["zweig_c","zweig_n"],0.,0.)
-	wood_mid=wood_material("wald",["zweig_c","zweig_n"],0.,0.)
-	wood_far=wood_material("wald_fern",["fern_c","fern_n"],0.,0.)
-	var mirror=wood_material("wald_fern",["fern_c","fern_n"],0.,0.)
-	var shade=wood_material("wald_schatten",["fern_c"],0.,0.)
-	var card=QuadMesh.new()
-	card.size=Vector2.ONE
-	for level in 3:
-		for k in WOOD.size():
-			var node=MultiMeshInstance3D.new()
-			node.name=["Waldnah","Waldmittel","Waldschatten"][level]+str(k)
-			node.multimesh=MultiMesh.new()
-			node.multimesh.transform_format=MultiMesh.TRANSFORM_3D
-			node.multimesh.use_colors=true
-			node.multimesh.mesh=model[WOOD[k]+["_nah","_mittel","_schatten"][level]]
-			node.material_override=[wood_near,wood_mid,shade][level]
-			node.layers=8
-			node.lod_bias=1000.
-			node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if level==2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			if level==2:node.gi_mode=GeometryInstance3D.GI_MODE_DISABLED
-			add_child(node)
-			wood_sets.append(node)
+	wood_setup()
 	var input=source("wald")
 	var f=input[0]
 	for j in input[1]:
@@ -168,24 +120,7 @@ func forest():
 			wood_cells[cell].append([variant,data])
 			continue
 		stand_count+=data.size()/20
-		var mm=MultiMesh.new()
-		mm.transform_format=MultiMesh.TRANSFORM_3D
-		mm.use_colors=true
-		mm.use_custom_data=true
-		mm.mesh=card
-		mm.instance_count=data.size()/20
-		mm.buffer=data
-		for copy in 2:
-			var node=MultiMeshInstance3D.new()
-			node.name=["Wald","Reflexion"][copy]+str(groups)
-			node.multimesh=mm
-			node.material_override=[wood_far,mirror][copy]
-			node.custom_aabb=wood_box(data)
-			node.layers=[8,16][copy]
-			node.visibility_range_end=[1750.,900.][copy]
-			node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			add_child(node)
-		groups+=1
+		far_cards(data)
 	f.close()
 	# Grass clumps, rail posts and fence posts.
 	input=source("stands")
@@ -194,6 +129,8 @@ func forest():
 		var kind=f.get_32()
 		f.get_32()
 		var data=unpack(f).to_float32_array()
+		# The old dark tufts: gras.gd grows a whole meadow now.
+		if kind==2:continue
 		stand_count+=data.size()/(16 if kind<4 else 12)
 		var details=tile(KINDS[kind],data,kind<4,0.,[0.,0.,126.,105.,339.,312.][kind],kind==4)
 		if kind<4:details.layers=8
@@ -267,63 +204,6 @@ func wires(points:PackedVector3Array):
 
 func unsigned(v:int)->int:
 	return v-4294967296 if v>2147483647 else v
-
-func wood_box(data:PackedFloat32Array)->AABB:
-	var low=INF
-	var high=-INF
-	for i in range(7,data.size(),20):
-		low=minf(low,data[i])
-		high=maxf(high,data[i])
-	var x=(floorf(data[3]/256.))*256.
-	var z=(floorf(data[11]/256.))*256.
-	return AABB(Vector3(x-9.,low-2.,z-9.),Vector3(274.,high-low+46.,274.))
-
-func update_wood(at_once:=false):
-	if wood_sets.is_empty():return
-	if wood_level!=weather.quality:
-		wood_level=weather.quality
-		var r=REACH[wood_level]
-		var a=r[0]*.16
-		var b=r[1]*.09
-		for pair in [[wood_near,r[0]-a,r[0]+a],[wood_mid,0.,0.],[wood_far,r[1]+b,r[1]-b]]:
-			pair[0].set_shader_parameter("weich_von",pair[1])
-			pair[0].set_shader_parameter("weich_bis",pair[2])
-		wood_mid.set_shader_parameter("innen",Vector2(r[0]-a,r[0]+a))
-		wood_mid.set_shader_parameter("weich_von",r[1]-b)
-		wood_mid.set_shader_parameter("weich_bis",r[1]+b)
-		wood_at=Vector2i(99999,0)
-	var camera=get_viewport().get_camera_3d()
-	if !camera:return
-	var p=camera.global_position
-	var cell=Vector2i(floori(p.x/32.),floori(p.z/32.))
-	if cell!=wood_at:
-		# A jump (start, replay, other camera) is filled at once, driving is spread over frames.
-		if (cell-wood_at).length()>3.:at_once=true
-		wood_at=cell
-		wood_queue=[0,1,2]
-	while !wood_queue.is_empty():
-		fill_wood(wood_queue.pop_front(),cell)
-		if !at_once:break
-
-func fill_wood(level:int,at:Vector2i):
-	# Half a cell of reserve on both sides: the set stays valid until the next cell.
-	var radius=REACH[wood_level][level]*[1.16,1.09,1.][level]
-	var n=ceili(radius/32.)+1
-	var parts=[]
-	for k in WOOD.size():parts.append(PackedFloat32Array())
-	for i in range(-n,n+1):
-		for j in range(-n,n+1):
-			if Vector2(maxi(absi(i)-1,0),maxi(absi(j)-1,0)).length()*32.>radius:continue
-			for entry in wood_cells.get(at+Vector2i(i,j),[]):parts[entry[0]].append_array(entry[1])
-	for k in WOOD.size():
-		var node=wood_sets[level*WOOD.size()+k]
-		var mm=node.multimesh
-		var count=parts[k].size()/16
-		node.visible=count>0
-		if !count:continue
-		mm.instance_count=count
-		mm.buffer=parts[k]
-		node.custom_aabb=AABB(Vector3((at.x-n)*32.-12.,-400.,(at.y-n)*32.-12.),Vector3((2*n+1)*32.+24.,1200.,(2*n+1)*32.+24.))
 
 func plate(index:int,s:float,side:float,distance:bool):
 	var width=1.26 if distance else 2.76
