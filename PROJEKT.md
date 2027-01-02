@@ -1,4 +1,4 @@
-# ROTKAMM 4.9.0 · Nürburgring Nordschleife und Silbersee
+# ROTKAMM 4.10.0 · Nürburgring Nordschleife und Silbersee
 
 Dieses Projekt enthält das Rennspiel für Godot 4.8, fünfzehn Blender-Arbeitsdateien und die Skripte für den Modellbau. Die getestete Blender-Version ist 4.5.9 LTS. Zum Spielen entpackst du das separate Paket `Rotkamm-Windows.zip` und startest `Rotkamm.exe`. Lass `RotkammLenkrad.dll` und den Unterordner `Online` neben dem Spiel.
 
@@ -14,7 +14,7 @@ Für einen eigenen Windows-Export installiere die Godot-4.8-Exportvorlagen und v
 
 ## Mit Freunden fahren
 
-Alle sollten dieselbe Version benutzen. Das Multiplayer-Menü fragt bei GitHub nach der neuesten Veröffentlichung und bietet sie zum Laden an (siehe „Neue Version veröffentlichen“). Ältere Versionen als 4.7.0 kennen das sechste Auto nicht und können nicht beitreten (`VERSION` 7 in `room.gd`). Auto und Lack wählst du im Hauptmenü. Als Gastgeber stellst du auch Strecke, Wetter, Rundenzahl und unter **Rennen → Gegner** die Stärke der Bots ein. Öffne **F4 → Raum erstellen**. Der Raumcode erscheint erst, wenn die neue Adresse über das Internet eine Verbindung mit dem richtigen Spielserver herstellt. Das kann bei [Cloudflare Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) mehrere Minuten dauern. Mit **Esc** kannst du den Aufbau beenden. Der temporäre Dienst ist für Tests vorgesehen und gibt keine Verfügbarkeitsgarantie.
+Alle sollten dieselbe Version benutzen. Das Multiplayer-Menü fragt bei GitHub nach der neuesten Veröffentlichung und bietet sie zum Laden an (siehe „Neue Version veröffentlichen“). Ältere Versionen als 4.10.0 rechnen mit weniger Haftung und können nicht beitreten (`VERSION` 8 in `room.gd`). Auto und Lack wählst du im Hauptmenü. Als Gastgeber stellst du auch Strecke, Wetter, Rundenzahl und unter **Rennen → Gegner** die Stärke der Bots ein. Öffne **F4 → Raum erstellen**. Der Raumcode erscheint erst, wenn die neue Adresse über das Internet eine Verbindung mit dem richtigen Spielserver herstellt. Das kann bei [Cloudflare Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) mehrere Minuten dauern. Mit **Esc** kannst du den Aufbau beenden. Der temporäre Dienst ist für Tests vorgesehen und gibt keine Verfügbarkeitsgarantie.
 
 Kopiere den kompletten Code und teile ihn privat. Die anderen öffnen **F4**, fügen den Code mit **Strg + V** ein und wählen **Beitreten** und **Ich bin bereit**. Das Startfeld hat sechs Plätze. Solange die Lobby offen ist, kann jeder neue Spieler einen Bot ersetzen. Die Vorschau zeigt **BOT** neben dem Namen. Als Gastgeber kannst du auch mit fünf Bots starten. Sobald alle Menschen bereit sind, startet der Gastgeber das Rennen. Nach der Ladebestätigung aller Spieler folgt ein gemeinsamer Countdown.
 
@@ -163,6 +163,8 @@ blender --background --factory-startup --python build/circuit.py
 Für den LC-GT3 brauchst du zusätzlich Node.js. Die neuen Blender-Arbeitsdateien landen in `blender/Szenen`, die GLB-Exporte in `game/assets/models`. Die mitgelieferten Blender-Szenen im separaten Ordner bleiben bei diesem Ablauf erhalten. Die Streckenberechnung verwendet zusätzlich `build/silbersee.npz`. Ein Blender-Umbau des Geländes ändert die Fahrphysik erst nach einem entsprechenden Abgleich der Streckendaten.
 
 ### E-Klasse neu erzeugen
+
+`build/eklasse/licht.py` baut Scheinwerfer und Rückleuchten. Jedes Teil ist in den Bildpunkten einer Nahaufnahme gezeichnet. Die Kamera der Aufnahme ist aus dem Lampenumriss berechnet, deshalb liegt jeder Punkt auf einem Strahl und sitzt in seiner Tiefe hinter dem Glas. Die Fotos liegen dem Projekt nicht bei. `build/eklasse/esche.py` zeichnet das dunkle Eschenholz der Zierteile (`esche_c.png`, `esche_n.png`).
 
 ```text
 python build/eklasse/haut.py work/haut.npz

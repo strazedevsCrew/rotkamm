@@ -9,9 +9,10 @@ def P(u,v,y):
     """Point on the plane y behind a pixel of the cockpit photograph."""
     c,s=cos(PITCH),sin(PITCH);a=(u-1276)/FOC;b=-(v-566)/FOC;d=(a,c+b*s,-s+b*c);t=(y-EYE[1])/d[1];return Vector((d[0]*t,y,EYE[2]+d[2]*t))
 def mats():
-    material('E Leder','17181a',0,.52,norm='leder',ns=.55);material('E Leder glatt','141517',0,.44,norm='leder',ns=.25);material('E Mikrofaser','1a1a1c',0,.93,norm='mikrofaser',ns=.7)
+    material('E Leder','1d1e21',0,.52,norm='leder',ns=.55);material('E Leder glatt','191a1d',0,.44,norm='leder',ns=.25);material('E Mikrofaser','1a1a1c',0,.93,norm='mikrofaser',ns=.7)
     material('E Himmel','1b1c1e',0,.95,norm='himmel',ns=.6);material('E Teppich','0d0d0f',0,1.,norm='mikrofaser',ns=1.);material('E Innenkunststoff','121315',0,.66)
-    material('E Piano','060607',0,.06,coat=1.);material('E Silber','b9bdc2',1.,.28);material('E Naht','a80f1b',0,.6);material('E Rotleder','a3101c',0,.48,norm='leder',ns=.4);material('E Gurt','b02a22',0,.72);material('E Konsole','08090a',.1,.42);material('E Lautsprecher','4a4d52',.85,.42)
+    material('E Holz','2a2a2c',0,.44,norm='esche',texture='esche_c',ns=.9);material('E Satin','4d5054',.80,.40,norm='paint',ns=.1)
+    material('E Piano','060607',0,.06,coat=1.);material('E Silber','b9bdc2',1.,.28);material('E Naht','8c1420',0,.6);material('E Rotleder','a3101c',0,.48,norm='leder',ns=.4);material('E Gurt','b02a22',0,.72);material('E Konsole','08090a',.1,.42);material('E Lautsprecher','4a4d52',.85,.42)
     material('E Symbol','dfe3e8',0,.5,glow=.55);material('E Glut','ff6a14',0,.4,glow=1.6);material('E Anzeige','000000',0,.3);material('E Pedal','c9ccd0',1.,.3);material('E Naht schwarz','060607',0,.7);material('E Naht hell','4a4c50',0,.7);material('E Wippe','5d6166',.85,.45);material('E Warnrot','d4202a',0,.4,glow=.8);material('E Blau','1a63d8',0,.4,glow=.5)
 def rbox(c,d,r,m,rot=(0,0,0),name='Rund',seg=6,pw=None):
     """Plate with rounded corners in x/z, thickness along y."""
@@ -27,7 +28,7 @@ LITE=False
 _caption=caption
 def caption(*a,**k):
     if not LITE:return _caption(*a,**k)
-def stitch(path,m='E Naht',r=.0009,gap=.0055,lift=0):
+def stitch(path,m='E Naht',r=.00062,gap=.0050,lift=0):
     """Single stitches along a line."""
     if LITE:return
     p=[Vector(q) for q in path];L=[0]
@@ -43,16 +44,20 @@ def ip(k,x):return interp(k,x)
 ZE=[(0,1.045),(.2,1.043),(.34,1.035),(.5,1.02),(.585,.998),(.64,.955),(.69,.905),(.80,.85)]
 ZT=[(0,.986),(.3,.986),(.42,.981),(.54,.958),(.625,.915),(.672,.886),(.80,.84)]
 ZB=[(0,.80),(.2,.805),(.34,.836),(.5,.866),(.672,.884),(.80,.838)]
+# beside the cluster the vent is taller: the trim ends in a wedge below it
+ZTL=[(0,.986),(.3,.986),(.42,.981),(.50,.969),(.535,.956),(.565,.936),(.595,.907),(.622,.872),(.640,.846),(.80,.800)];ZBL=[(0,.80),(.2,.805),(.34,.836),(.44,.848),(.5,.850),(.64,.845),(.70,.838),(.80,.800)]
+def zt(x):return ip(ZTL if x<-.30 else ZT,abs(x))
+def zb(x):return ip(ZBL if x<-.30 else ZB,abs(x))
 def dash():
     group('Cockpit');xs=[.79*sin(pi/2*t) for t in np.linspace(-1,1,61)];L=[];V=[];G=[];U=[];C1=[];C2=[];ST=[]
     for x in xs:
-        a=abs(x);e,t,b=ip(ZE,a),max(ip(ZT,a),ip(ZB,a)+.001),ip(ZB,a);yg=.745-.20*x*x;d=1.045-e
+        a=abs(x);e,t,b=ip(ZE,a),max(zt(x),zb(x)+.001),zb(x);yg=.745-.20*x*x;d=1.045-e
         L.append([(x,yg+.07,1.040-d*.25),(x,yg-.01,1.066-d*.25),(x,.62-.06*x*x,1.076-d*.5),(x,.53,1.070-d*.85),(x,.480,1.060-d*.97),(x,.458,e+.003),(x,.450,e-.008),(x,.456,e-.017),(x,.472,e-.021)])
         k=max(.0015,e-.021-t);V.append([(x,.472,t+k),(x,.515,t+k*.92),(x,.515,t+k*.30),(x,.462,t+k*.20),(x,.450,t+k*.12)]);C1.append((x,.468,t+k*.60));C2.append((x,.449,t+k*.06))
         G.append([(x,.449,t),(x,.441,t-(t-b)*.10),(x,.434,t-(t-b)*.5),(x,.430,b+(t-b)*.06),(x,.434,b)]);k=fl.step(-.12,-.18,x);e1=b-.13+(max(b-.12,.70)-b+.13)*k;e2=min(b-.14,.60)*(1-k)+.69*k;U.append([(x,.434,b),(x,.427,b-.010),(x,.425,b-.05),(x,.445,e1),(x,.52,e2),(x,.62,.45*(1-k)+.68*k),(x,.74,.30*(1-k)+.66*k)])
         ST.append((x,.4575,e+.0052))
     sm=lambda R,m,f=False:grid('Armaturen',R,m,True,False,flip=f)
-    sm(L,'E Leder',True);sm(V,'E Innenkunststoff',True);sm(G,'E Piano',True);sm(U,'E Leder glatt',True);pipe(C1,.0012,'E Silber',5);pipe(C2,.0016,'E Silber',6);stitch(ST);stitch([(x,y-.010,z+.006) for x,y,z in ST])
+    sm(L,'E Leder',True);sm(V,'E Innenkunststoff',True);sm(G,'E Holz',True);sm(U,'E Leder glatt',True);pipe(C1,.0012,'E Silber',5);pipe(C2,.0016,'E Silber',6);stitch(ST);stitch([(x,y-.010,z+.006) for x,y,z in ST])
     # lamellas and knobs of the air vents
     for x0 in (-.63,-.57,-.05,.05,.13,-.13,.36,.5,.6):
         a=abs(x0);e,t=ip(ZE,a),ip(ZT,a)
@@ -61,15 +66,28 @@ def dash():
         a=abs(x);e,t=ip(ZE,a),max(ip(ZT,a),ip(ZB,a));h=e-.021-t
         if h>.012:box((x,.497,t+h*.55),(.0012,.030,h*.62),'E Innenkunststoff')
     for s_ in (-1,1):
-        for q,a,b in ((.30,.44,.655),(.62,.42,.665)):
-            row=[(s_*x,ip(ZE,x),max(ip(ZT,x),ip(ZB,x))) for x in np.linspace(a,b,18)];grid('Lamelle',[[(x,.462-.0*x,t+(e-.021-t)*q+.0012),(x,.497,t+(e-.021-t)*q+.0030),(x,.497,t+(e-.021-t)*q-.0010),(x,.462,t+(e-.021-t)*q-.0014)] for x,e,t in row],'E Innenkunststoff',True,True);pipe([(x,.4605,t+(e-.021-t)*q) for x,e,t in row],.0013,'E Silber',5)
-    pipe([(x,.4325,ip(ZB,abs(x))-.0005) for x in xs if .19<abs(x)<.70 and x>0],.0017,'E Silber',6);pipe([(x,.4325,ip(ZB,abs(x))-.0005) for x in xs if -.70<x<-.19],.0017,'E Silber',6)
+        for q,a,b in (((.30,.44,.655),(.62,.42,.665)) if s_>0 else ((.14,.50,.640),(.35,.50,.655),(.56,.50,.665),(.78,.50,.668))):
+            row=[(s_*x,ip(ZE,x),max(zt(s_*x),zb(s_*x))) for x in np.linspace(a,b,18)];grid('Lamelle',[[(x,.462-.0*x,t+(e-.021-t)*q+.0012),(x,.497,t+(e-.021-t)*q+.0030),(x,.497,t+(e-.021-t)*q-.0010),(x,.462,t+(e-.021-t)*q-.0014)] for x,e,t in row],'E Innenkunststoff',True,True);pipe([(x,.4605,t+(e-.021-t)*q) for x,e,t in row],.0013,'E Silber',5)
+    pipe([(x,.4325,zb(x)-.0005) for x in xs if .19<x<.70],.0017,'E Silber',6);pipe([(x,.4325,zb(x)-.0005) for x in xs if -.645<x<-.19],.0017,'E Silber',6)
+    # bright tip at the outer end of both vents, with the little wheel that closes them
+    for s_,a,b in ((-1,.640,.700),(1,.668,.704)):
+        R=[]
+        for x in np.linspace(a,b,14):
+            e,t=ip(ZE,x)-.019,max(zt(s_*x),zb(s_*x))+.001;k=fl.step(a,a+.012,x);R.append([(s_*x,.4535-.004*sin(pi*q)+.030*(1-k)*(q<.7),t+(e-t)*q) for q in np.linspace(0,1,8)])
+        grid('Duesenspitze',R,'E Silber',True,False,flip=s_>0)
+        x=a+.010;e,t=ip(ZE,x)-.02,max(zt(s_*x),zb(s_*x));rod((s_*(x-.006),.4500,t+(e-t)*.62),(s_*(x+.012),.4500,t+(e-t)*.20),(.0075,.010),'E Silber',.002)
+    # knobs in the lamellas and the slot for the side window
+    box((-.585,.456,(ip(ZE,.585)-.021+zt(-.585))/2),(.006,.012,.026),'E Silber',.002,(0,.5,0))
+    for s_ in (-1,1):
+        for i in range(6):
+            x=.545+.011*i;y=.560-.006*i;d=1.045-ip(ZE,x);z=1.076-.006*((y-.53)/.09)-d*(.85-.35*(y-.53)/.09);box((s_*x,y,z+.0006),(.0042,.040-.003*i,.0030),'E Dunkel',.001,(0,s_*.25,s_*.5))
     # fixed speaker in the top cover, sun sensor, defroster gap
     grid('Lautsprecher',[[(x,y-.06*x*x,1.0775+(.004 if abs(x)<.055 and .615<y<.655 else 0)) for y in np.linspace(.60,.67,6)] for x in np.linspace(-.07,.07,13)],'E Innenkunststoff',True,False,flip=False)
     for s in (-1,1):box((s*.30,.70-.02,1.0665),(.34,.008,.004),'E Dunkel',.001,(0,0,-s*.12))
 def displays():
     group('Cockpit');c=Vector((-.350,.425,1.026));r=math.radians(-11)
     rbox(c,(.342,.016,.130),(.018,.018,.014,.014),'E Piano',(r,0,0));box(c+Vector((0,.035,-.035)),(.16,.06,.05),'E Innenkunststoff',.01);rbox(c+Vector((0,.011,0)),(.338,.008,.126),.016,'E Innenkunststoff',(r,0,0))
+    pipe_outline(c,.3435,.1315,(.018,.018,.014,.014),r,.0013,'E Silber')
     screen('Bildschirm',c,.292,.1095,r,.0095);group('Cockpit')
     c=Vector((.008,.418,.902));r=math.radians(-9);rbox(c,(.368,.015,.212),(.016,.016,.052,.052),'E Piano',(r,0,0));pipe_outline(c,.3695,.2135,(.016,.016,.052,.052),r,.0011,'E Silber')
     screen('Mittelschirm',c+Vector((0,0,.008)),.319,.1793,r,.0088)
@@ -89,10 +107,14 @@ def column():
         a=w+ax*.085+Vector((s*.05,0,.02));b=a+Vector((s*.105,-.012,.022));beam(a,b,.0085,m,12,.0065);beam(b,b+(b-a).normalized()*.018,.0085,'E Silber',12)
     # light switch and start button on the dash
     c=P(1002,700,.437);beam(c,c-Vector((0,.014,0)),.019,'E Silber',28);beam(c,c-Vector((0,.0165,0)),.0155,'E Piano',28);anbau.ring(c-Vector((0,.0155,0)),(0,-1,0),.0125,.0006,'E Symbol',28,4);caption('START',c-Vector((0,.017,-.002)),.0052,'E Symbol',((1,0,0),(0,0,1),(0,-1,0)),1,2);caption('STOP',c-Vector((0,.017,.005)),.0052,'E Symbol',((1,0,0),(0,0,1),(0,-1,0)),1,2)
-    box((-.640,.447,.935),(.105,.012,.028),'E Piano',.005,(0,0,.10))
-    for i in range(5):box((-.680+i*.02,.4395-.002*i,.936),(.007,.002,.006),'E Symbol',.001)
+    c=Vector((-.5585,.4345,.9075));ax_=((1,0,0),(0,0,1),(0,-1,0));lathe=[(.0235,.004),(.0232,-.004),(.0215,-.0062),(.0188,-.0064),(.0178,-.0050),(.0172,-.0035)];grid('Lichtschalter',[[c+Vector((r*cos(a),y,r*sin(a))) for a in [2*pi*i/40 for i in range(40)]] for r,y in lathe],'E Silber',True,True,flip=False)
+    anbau.disc(c+Vector((0,-.0036,0)),(0,-1,0),.0174,'E Piano',40);box(c+Vector((0,-.0062,-.0006)),(.0330,.0050,.0052),'E Silber',.0018)
+    for a in (.50,1.05,1.57,2.09,2.64):q=c+Vector((.0125*cos(a),-.0040,.0125*sin(a)));box(q,(.0026,.0006,.0018),'E Symbol',.0003)
+    caption('AUTO',c+Vector((0,-.0041,.0060)),.0034,'E Symbol',ax_,1,3);caption('P',c+Vector((0,-.0041,-.0100)),.0050,'E Symbol',ax_,1,2)
+    # keys for the parking brake and the boot, lower left
+    box((-.575,.4235,.800),(.060,.010,.018),'E Piano',.004,(-.12,0,0));caption('(P)',(-.588,.4180,.800),.0085,'E Symbol',ax_,1,2);caption('PUSH',(-.563,.4180,.800),.0052,'E Symbol',ax_,1,3)
 def console():
-    group('Cockpit');prof=[(.45,.724,.130),(.38,.718,.133),(.28,.711,.134),(.16,.703,.130),(.08,.697,.121),(.05,.694,.114),(.03,.692,.106)];rows=[[(x*w,y,z-.004*x**4) for x in np.linspace(-1,1,13)] for y,z,w in prof];grid('Konsolenplatte',rows,'E Konsole',True,False,flip=False)
+    group('Cockpit');prof=[(.45,.724,.130),(.38,.718,.133),(.28,.711,.134),(.16,.703,.130),(.08,.697,.121),(.05,.694,.114),(.03,.692,.106)];rows=[[(x*w,y,z-.004*x**4) for x in np.linspace(-1,1,13)] for y,z,w in prof];grid('Konsolenplatte',rows,'E Holz',True,False,flip=False)
     side=prof+[(-.02,.690,.106),(-.06,.688,.106),(-.52,.66,.106),(-.56,.60,.102)]
     for s in (-1,1):
         R=[[(s*w*1.0,y,z-.004),(s*(w+.008),y,z-.006),(s*(w+.014),y,z-.02),(s*(w+.012),y,z-.12),(s*(w+.005),y,.29)] for y,z,w in side];grid('Konsolenwange',R,'E Leder glatt',True,False,flip=s>0)
@@ -105,7 +127,16 @@ def console():
     pipe([(s*.086,y,z) for s,y,z in [(-1,.27,.7105),(-1,.18,.7045),(-.98,.10,.6990),(-.88,.082,.6975),(0,.078,.6975),(.88,.082,.6975),(.98,.10,.6990),(1,.18,.7045),(1,.27,.7105),(0,.276,.7112),(-1,.27,.7105)]],.0006,'E Dunkel',4)
     # the row of keys hangs upright under the screen
     c=Vector((0,.418,.748));r_=math.radians(-12);rbox(c,(.232,.012,.021),.005,'E Piano',(r_,0,0));pipe_outline(c-Vector((0,.006,0)),.2325,.0215,(.005,)*4,r_,.0006,'E Silber');n=Vector((0,-cos(r_),-sin(r_)));n=n if n.y<0 else -n;ax=((1,0,0),tuple(n.cross(Vector((1,0,0)))),tuple(n));c=c+n*.0064
-    for x,t in ((-.095,'AMG'),(-.045,'S+'),(-.018,'P'),(.045,'I'),(.066,'-'),(.088,'+')):caption(t,c+Vector((x,0,0)),.0085,'E Symbol',ax,1,2)
+    caption('///AMG',c+Vector((-.092,0,0)),.0082,'E Symbol',ax,1.2,0);U=Vector(ax[1])
+    at=lambda x,z:c+Vector((x,0,0))+U*z
+    def sign(x,strokes,r=.00042,closed=False):
+        for q in strokes:pipe([at(x+a,b) for a,b in q],r,'E Symbol',4,closed)
+    sign(-.064,[[(-.0050,.0022),(.0012,.0022),(.0012,-.0022),(-.0050,-.0022),(-.0050,.0022)],[(.0016,.0008),(.0044,.0026),(.0044,-.0026),(.0016,-.0008)]])      # camera
+    sign(-.044,[[(-.0030,.0040),(-.0018,-.0010),(-.0010,-.0024),(.0034,-.0018)],[(-.0044,-.0036),(.0030,-.0036)],[(.0016,.0030),(.0036,.0014),(.0016,.0000)]])     # seat
+    sign(-.022,[[(-.0062,-.0024),(-.0062,.0004),(-.0040,.0010),(-.0024,.0034),(.0026,.0034),(.0042,.0010),(.0062,.0004),(.0062,-.0024),(-.0062,-.0024)],[(-.0038,.0009),(.0040,.0009)]]);[anbau.ring(at(-.022+q,-.0026),n,.0013,.0004,'E Symbol',12,4) for q in (-.0034,.0036)]      # car
+    anbau.ring(at(.042,0),n,.0031,.0004,'E Symbol',20,4);sign(.042,[[(0,.0006),(0,.0042)]])                     # power
+    sign(.060,[[(-.0034,.0012),(-.0018,.0012),(.0004,.0032),(.0004,-.0032),(-.0018,-.0012),(-.0034,-.0012),(-.0034,.0012)],[(-.0040,-.0036),(.0036,.0036)]])        # mute
+    geo('Zeichen',[at(.078,-.0012),at(.099,-.0012),at(.099,.0030)],[(0,1,2)],'E Symbol',align=False,flip=Vector((1,0,0)).cross(U).dot(n)<0);caption('-',at(.0735,.0002),.0085,'E Symbol',ax,1,2);caption('+',at(.1045,.0002),.0085,'E Symbol',ax,1,2)
     tri=[c+Vector((.0060*cos(a),0,0))+Vector(ax[1])*.0055*(sin(a)-.2) for a in (pi/2,pi/2+2*pi/3,pi/2+4*pi/3)];pipe([Vector(q)*1 for q in tri],.0008,'E Warnrot',5,True)
     c=Vector((0,.335,.7155));n=Vector((0,-.07,.997)).normalized();r_=(1,0,0);u_=tuple(n.cross(Vector(r_)));caption('///AMG',c+n*.0006,.020,'E Symbol',(r_,u_,tuple(n)),1.35,0)
     # split arm rest with double red seam
@@ -173,6 +204,8 @@ def wheel(node='Lenkrad'):
     text('RES',-.1265,.0080);text('SET+',-.1100,.0080);text('SET-',-.1120,-.0085);text('CANCEL',-.1330,-.0085,.0042,.95);text('LIM',-.0950,-.0085);anbau.ring(W(-.0945,f(.008)-.0003,.008),n,.0024,.00028,'E Symbol',20,4,up);sym([(-.0003,-.0006),(.0014,.0013),(.0003,.0003)],-.0945,.008)
     sym([(-.0008,-.0006),(.0008,-.0006),(0,.0012)],-.111,.0016);sym([(-.0008,.0006),(0,-.0012),(.0008,.0006)],-.111,-.0022)
     sym(talk,.0950,.0075);sym(loud,.1105,.0070);text('+',.1152,.0100,.0036);text('-',.1152,.0042,.0036);sym(phone,.1275,.0080);sym(star5,.1010,-.0085);sym([(-.0026,.0011),(.0008,.0011),(.0008,.0022),(.0026,0),(.0008,-.0022),(.0008,-.0011),(-.0026,-.0011)],.1180,-.0085);sym(phone,.1340,-.0080,1.,'E Warnrot')
+    for s in (-1,1):
+        for q in ([(.0935,.0015),(.1500,.0002)],[(.1030,.0135),(.1020,-.0170)],[(.1215,.0140),(.1230,-.0172)],[(.0850,.0150),(.1400,.0142)]):pipe([W(s*(x0+(x1-x0)*t),f(z0+(z1-z0)*t)-.0001,z0+(z1-z0)*t) for (x0,z0),(x1,z1) in (q,) for t in (0,.5,1)],.00022,'E Naht hell',4)
     # slim silver paddles, their tips look out above the pads
     for s in (-1,1):
         o=[(.082,.040),(.108,.0505),(.128,.0490),(.1395,.0360),(.1390,.006),(.126,-.012),(.100,-.004),(.082,.012)];o=smooth(o,3,True).tolist();solid('Schaltwippe',[W(s*x,.026+.06*(x-.07),z) for x,z in o],rx@Vector((0,.0035,0)),'E Wippe',.0010,2)
@@ -193,7 +226,9 @@ def doors():
             if k:x=.781+(x-.781)*f
             shift=-door(y)*(1 if row<14 else .8);zz=z-.045*fl.step(.30,.82,y)*(1 if row<9 else .5)+.018*fl.step(-.2,-1.3,y)*(row<9);return Vector((s*(x+shift*(.3 if row==0 else .65 if row==1 else 1)),y,zz))
         ys=np.linspace(-1.36,.80,73)
-        for a,b,m in ((0,6,'E Leder'),(6,8,'E Leder glatt'),(8,10,'E Lautsprecher' if 0 else 'E Leder glatt'),(10,14,'E Leder'),(14,17,'E Innenkunststoff')):grid('Tuerverkleidung',[[sec(y,r) for r in range(a,b+1)] for y in ys],m,True,False,flip=s<0)
+        yf=[y for y in ys if y<-.06]+[-.06];yv=[-.06]+[y for y in ys if y>-.06]
+        for a,b,m,Y in ((0,6,'E Leder',ys),(6,8,'E Leder glatt',ys),(8,12,'E Leder',yf),(8,12,'E Satin',[y for y in yv if y<.44]),(8,12,'E Leder glatt',[y for y in yv if y>.40]),(12,14,'E Leder',ys),(14,17,'E Innenkunststoff',ys)):grid('Tuerverkleidung',[[sec(y,r) for r in range(a,b+1)] for y in Y],m,True,False,flip=s<0)
+        pipe([sec(-.06,r)+Vector((-s*.0006,0,.0004)) for r in (8,9,10,11,12)],.0011,'E Dunkel',5)
         for r,o in ((4,.0015),):stitch([sec(y,r)+Vector((-s*o,0,.001)) for y in np.linspace(-1.25,.72,160)]);stitch([sec(y,r)+Vector((-s*(o-.001),0,.007)) for y in np.linspace(-1.25,.72,160)])
         from kontur import smooth
         # the panel the trim sits on, in the plane between top roll and armrest
@@ -234,10 +269,10 @@ def doors():
             def rocker(ya,ub,L=.036,w=.30,sign=True):
                 P=[(-.5,.0016),(-.47,.0034),(-.2,.0040),(.12,.0052),(.34,.0078),(.44,.0080),(.49,.0064),(.5,.0016)];rows=[]
                 for t,h in P:rows.append([on(ya+t*L,ub+x*w,z) for x,z in ((-.5,.0016),(-.48,h*.88),(-.43,h),(0,h*.97),(.43,h),(.48,h*.88),(.5,.0016))])
-                grid('Wippe',rows,'E Innenkunststoff',True,False,flip=s>0)
+                grid('Wippe',rows,'E Silber' if L>.02 else 'E Innenkunststoff',True,False,flip=s>0)
                 pipe([on(ya+.462*L,ub+x*w,.0078) for x in np.linspace(-.40,.40,7)],.0006,'E Silber',5)
                 if sign:
-                    q=[(-.006,-.06),(.000,-.06),(.0025,-.03),(.0025,.06),(-.006,.06)];pipe([on(ya-.004+a,ub+b,.0047) for a,b in q],.00022,'E Symbol',4,True)
+                    q=[(-.006,-.06),(.000,-.06),(.0025,-.03),(.0025,.06),(-.006,.06)];pipe([on(ya-.004+a,ub+b,.0047) for a,b in q],.00022,'E Dunkel',4,True)
             if s<0:
                 for ya in (.212,.258):
                     for ub in (9.27,9.65):rocker(ya,ub)
@@ -246,10 +281,14 @@ def doors():
                 for ub in (9.24,9.68):rocker(.146,ub,.012,.22,False)
             else:rocker(.275,9.46,.040,.36)
         # bright line on the front edge of the armrest, lying on the leather
-        pipe([on(y,10.02,.0008) for y in np.linspace(.405,-.18,40)],.0026,'E Silber',8)
+        pipe([on(y,10.02,.0008) for y in np.linspace(.405,-.058,36)],.0026,'E Silber',8)
         # rim of the door pocket, rising towards the front
         pipe([on(y,13.05+.95*(1-fl.step(.22,.60,y)),.002) for y in np.linspace(.66,-.22,44)],.0095,'E Leder glatt',10)
         tri=[(.455,.965),(.74,.93),(.74,1.00),(.60,1.045),(.50,1.075),(.465,1.075)];solid('Hochtoener',[(s*(.752 if z<1.0 else .742),y,z) for y,z in tri],(s*.02,0,0),'E Innenkunststoff',.006,3)
+        # fine grille of the tweeter on the mirror triangle
+        o=smooth([(.505,.992),(.600,.985),(.612,.996),(.598,1.016),(.520,1.056),(.500,1.050),(.494,1.020)],5,True);x=s*.7405;k=len(o);geo('Lautsprecher',[(x,y,z) for y,z in o]+[(x-s*.0022,.545+(y-.545)*.95,1.018+(z-1.018)*.95) for y,z in o],[(i,(i+1)%k,(i+1)%k+k,i+k) for i in range(k)]+[tuple(range(k,2*k))],'E Lautsprecher' if LITE else 'E Innenkunststoff',False,align=True)
+        if not LITE:
+            q=[(y,z) for y in np.arange(.49,.62,.0042) for z in np.arange(.98,1.06,.0042) if inside(y,z,[(.545+(a-.545)*.90,1.018+(b-1.018)*.88) for a,b in o])];geo('Loecher',[(x-s*.0026,y+.0013*cos(t),z+.0013*sin(t)) for y,z in q for t in (0,pi/2,pi,3*pi/2)],[tuple(range(4*i,4*i+4)) for i in range(len(q))],'E Dunkel',False,flip=s>0)
 def cushion(rows,m,flip=False,close=True,name='Polster'):return grid(name,rows,m,True,close,flip=flip)
 def sq(t,e):return abs(t)**e*(1 if t>0 else -1)
 def sheet(f,ts,lo,hi,m,lift=.005,n=13,flip=False,name='Bezug'):
@@ -313,6 +352,7 @@ def seat(cx,y0,z0,front=True,tip=.02):
     k=lambda t:W(t)*.655;sheet(base,list(np.linspace(.10,.985,26)),lambda t:-k(t),k,'E Mikrofaser',.005,15,True)
     for t in (.30,.50,.70,.88):slot(base,0,t,.125,.014)
     for s in (-1,1):pipe([base(s*(k(t)+.002),t,.001) for t in np.linspace(.10,.985,30)],.0020,'E Naht schwarz',6);stitch([base(s*W(t)*.90,t,.0015) for t in np.linspace(.10,.95,110)])
+    q,u_=face(0,.795,.007),(face(0,.83)-face(0,.76)).normalized();r_=Vector((1,0,0));n=u_.cross(r_);n=n if n.y>0 else -n;r_=Vector((-1,0,0));M=Matrix((r_,-n,u_)).transposed().to_4x4();M.translation=q;o=rbox((0,0,0),(.050,.0032,.0165),.005,'E Silber');o.matrix_world=M;caption('AMG',q+n*.0022,.0115,'E Dunkel',(tuple(r_),tuple(u_),tuple(n)),1.3,0)
     headrest(cx,y0-.055-H*lean+.020,z0+H+.048,lean,.122,.092)
     box((cx,y0+.14,z0-.165),(.40,.44,.09),'E Innenkunststoff',.02)
     for s in (-1,1):box((cx+s*.235,y0+.12,z0-.105),(.022,.40,.075),'E Innenkunststoff',.008);rod((cx+s*.2475,y0+.20,z0-.095),(cx+s*.2475,y0+.08,z0-.095),(.005,.014),'E Silber',.002)
@@ -374,11 +414,17 @@ def cell():
         box((s*.125,-.22,.55),(.018,.03,.10),'E Innenkunststoff',.005,(.25,0,0));box((s*.125,-.205,.605),(.020,.028,.030),'E Gurt',.005,(.25,0,0))
         rows=[[(s*(.690+.012*min(1,t*2.4)),-.345-.012*t+d,1.215-.62*t) for d in (-.024,0,.024)] for t in np.linspace(0,1,8)];grid('Gurt vorn',rows,'E Gurt',True,False,flip=s>0);box((s*.698,-.345,1.220),(.025,.070,.045),'E Innenkunststoff',.008,(0,-s*.5,0));box((s*.700,-.350,.98),(.014,.062,.018),'E Innenkunststoff',.004);box((s*.698,-.350,.95),(.005,.022,.035),'E Chrom',.002)
 def mirror_inside():
-    group('Cockpit');c=Vector((0,.135,1.322));r=math.radians(6);rbox(c,(.252,.020,.070),.016,'E Piano',(r,0,0));box((0,.165,1.335),(.05,.06,.035),'E Innenkunststoff',.010);box((0,.185,1.338),(.20,.10,.030),'E Innenkunststoff',.010,(math.radians(-27),0,0))
+    group('Cockpit');c=Vector((0,.135,1.322));r=math.radians(6);rbox(c,(.252,.020,.070),.016,'E Piano',(r,0,0));R=[]
+    for y,w,lo,hi in ((.150,.030,1.318,1.340),(.158,.060,1.306,1.352),(.185,.094,1.302,1.368),(.235,.104,1.300,1.366),(.290,.102,1.299,1.338),(.340,.092,1.296,1.312),(.352,.070,1.297,1.305)):
+        R.append([(w*(1 if t>0 else -1)*abs(t)**.35,y,(lo+hi)/2+(hi-lo)/2*(1 if q>0 else -1)*abs(q)**.45) for t,q in [(cos(2*pi*i/24),sin(2*pi*i/24)) for i in range(24)]])
+    grid('Sensorgehaeuse',R,'E Innenkunststoff',True,True,flip=True);geo('Kappe',R[0],[tuple(range(24))],'E Innenkunststoff',True)
+    for s in (-1,1):
+        for i in range(7):rod((s*(.101-.002*abs(i-3)),.196+i*.011,1.318),(s*(.103-.002*abs(i-3)),.200+i*.011,1.340),(.003,.004),'E Dunkel',.001)
     o=bulb((0,.16,1.285),(.055,.035,.018),'E Innenkunststoff',8,20)
     screen('Spiegelglas',c,.241,.060,r,.0108,'E Spiegel');group('Cockpit')
     # roof console with lights, sun visors, grab handles
-    r_=math.radians(-17);box((0,.030,1.392),(.20,.11,.018),'E Innenkunststoff',.007,(r_,0,0));[box((s*.055,.027,1.3825),(.045,.030,.004),'E Symbol',.002,(r_,0,0)) for s in (-1,1)];box((0,.027,1.3825),(.030,.022,.006),'E Warnrot',.003,(r_,0,0))
+    r_=math.radians(-17);box((0,.030,1.392),(.20,.11,.018),'E Innenkunststoff',.007,(r_,0,0));[(box((s*.060,.034,1.3805),(.034,.024,.004),'E Lautsprecher',.0018,(r_,0,0)),box((s*.060,.006,1.3890),(.030,.010,.004),'E Piano',.0015,(r_,0,0))) for s in (-1,1)];box((0,.036,1.3800),(.026,.014,.005),'E Warnrot',.002,(r_,0,0));box((0,.010,1.3880),(.052,.016,.004),'E Piano',.002,(r_,0,0))
+    M=Matrix.Translation(Vector((0,.030,1.3825)))@Matrix.Rotation(r_,4,'X');pipe([M@Vector((.098*(1 if c_>0 else -1)*abs(c_)**.3,.053*(1 if s_>0 else -1)*abs(s_)**.3,0)) for c_,s_ in [(cos(2*pi*i/48),sin(2*pi*i/48)) for i in range(48)]],.0016,'E Silber',5,True)
     for s in (-1,1):box((s*.36,.060,1.380),(.36,.140,.012),'E Himmel',.006,(math.radians(-19),math.radians(s*4),0))
     for s in (-1,1):
         for y in (-.02,-.95):pipe([(s*(.60-.020*sin(pi*t)),y-.19*t,1.325-.014*sin(pi*t)) for t in np.linspace(0,1,12)],.008,'E Innenkunststoff',8)

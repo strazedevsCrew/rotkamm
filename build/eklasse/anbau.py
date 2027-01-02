@@ -187,4 +187,6 @@ def tail_lights():
     for u in np.linspace(300,408,15):
         c,n=at('Q',u,110.5);c=c-Vector((0,-.004,.010));rows.append([c,c-Vector((0,.004,.011))])
     grid('Dritte Bremsleuchte',rows,'Bremslicht',True,False,flip=False)
-def build():tail_lights();grille();headlamps();plates();emblems();mirror(-1,'SpiegelL','SpiegelL');mirror(1,'SpiegelR','SpiegelR');wheel_houses();sill();wipers();tank_flap()
+def build():
+    import licht
+    licht.build();grille();plates();emblems();mirror(-1,'SpiegelL','SpiegelL');mirror(1,'SpiegelR','SpiegelR');wheel_houses();sill();wipers();tank_flap()

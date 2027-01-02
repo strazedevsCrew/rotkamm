@@ -176,16 +176,16 @@ func set_model(index:int):
 				if !material_map.has(key):
 					var cover=ShaderMaterial.new()
 					cover.shader=preload("res://shaders/lampglass.gdshader")
-					cover.set_shader_parameter("tint",Color(.55,.012,.02) if key=="E Rubin" else Color(.44,.014,.022))
-					cover.set_shader_parameter("density",.58 if key=="E Rubin" else .46)
+					cover.set_shader_parameter("tint",Color(.20,.004,.009) if key=="E Rubin" else Color(.44,.014,.022))
+					cover.set_shader_parameter("density",.34 if key=="E Rubin" else .46)
 					material_map[key]=cover
 				item.set_surface_override_material(i,material_map[key])
-			elif key in ["LED","Ruecklicht","Bremslicht","Lichthof"]:
+			elif key in ["LED","Ruecklicht","Bremslicht","Lichthof","E L Rand"]:
 				var source=m.duplicate()
 				source.emission_enabled=true
 				if key=="Lichthof":soft_light(source)
 				if model==Spec.LC:source.emission=Color("e9f4ff") if key=="LED" else Color("ff2115")
-				if model==Spec.ROAD and key=="Ruecklicht":source.emission=Color("ff4716") # bright core inside the red rim
+				if model==Spec.ROAD and key=="Ruecklicht":source.emission=Color("ffd9a0") # bright core inside the red rim
 				source.emission_energy_multiplier=1.68
 				if key=="LED" and !lamps:lamps=source
 				var lamp= LAMPS.get(nm,-1)
@@ -440,7 +440,7 @@ func set_lighting(braking:float,rain:float,covered:float):
 		entry[0].albedo_color=entry[3].darkened((1.-factor)*.953)
 		match entry[1]:
 			"LED":entry[0].emission_energy_multiplier=(1.87+rain*1.12+covered*.93)*factor
-			"Ruecklicht":entry[0].emission_energy_multiplier=(1.752+1.81*b)*factor
+			"Ruecklicht","E L Rand":entry[0].emission_energy_multiplier=(1.752+1.81*b)*factor
 			"Lichthof":entry[0].emission_energy_multiplier=(.9+1.9*b)*factor
 			"Bremslicht":entry[0].emission_energy_multiplier=(.299+6.53*b)*factor
 	if low_active:

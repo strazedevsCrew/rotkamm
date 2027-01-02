@@ -115,10 +115,7 @@ def build(file):
     p=thin(s.get('wasserkasten'),0.4);add('Haubenrand','E Kunststoff',sink(p,.016,(0,0,-1)),reveal(p,.03,(0,0,-1)))
     # ------------------------------------------------ headlamp
     p=thin(s.get('lampe'),0.6);add('LichtV_','Optik',p);add('LichtV_','E Dunkel',flange(p,.02));inn=(.20,-1,-.05)
-    drl,rest=fine(p,[Line('F',ko.DRL,ko.DRL_HARD)],.0032);bow_a,bow_b,rest=fine(rest,[Line('F',ko.BOW_A,(0,3,4,7)),Line('F',ko.BOW_B,(0,3,4,7))],.006)
-    for q,deep in ((drl,.012),(bow_a,.026),(bow_b,.026)):
-        q=sink(q,deep,inn);add('LichtV_','LED',q);add('LichtV_','E Lampengrund',flange(q,.022,into=inn))
-    q=sink(rest,.095,inn);add('LichtV_','E Lampengrund',q);add('LichtV_','E Dunkel',reveal(p,.097,inn))
+    add('LichtV_','E Dunkel',sink(p,.125,inn),reveal(p,.125,inn))    # everything inside: licht.py
     # ------------------------------------------------ glass and its frames
     p=thin(s.get('scheibe'),0.3);add('Scheibe','E Glas',p);p=thin(s.get('scheibenrand'),0.6);add('Scheibenrahmen','E Schwarzglanz',p,flange(p,.006))
     p=thin(s.get('heckscheibe'),0.35);add('Heckglas','E Glas',p);p=thin(s.get('heckrand'),0.5);add('Karosserie','E Schwarzglanz',p,flange(p,.006))
@@ -132,8 +129,7 @@ def build(file):
     for node,m in (('LichtH_',wing(c)),('Heckklappe',~wing(c))):
         q=sub(p,m);deep=(.9,.75,0) if node=='LichtH_' else (0,1,0)
         # clear glass above, red glass below, behind it a deep bright housing
-        red,clear=fine(q,[Line('R',ko.LAMP_RED)],.008);add(node,'E Rubin',red);add(node,'E Klarglas',clear);add(node,'E Dunkel',flange(q,.012))
-        low,up=fine(q,[Line('R',ko.LAMP_RED)],.008);add(node,'E Rubingrund',sink(low,.040,deep));add(node,'E Reflektor',sink(up,.046,deep));add(node,'E Reflektor',reveal(q,.046,deep))
+        add(node,'E Rubin',q);add(node,'E Dunkel',flange(q,.012));add(node,'E L Dunkelrot',sink(q,.050,deep));add(node,'E L Dunkelrot',reveal(q,.050,deep))
     p=s.get('leiste');add('Heckklappe','E Chrom',lift(p,.0035,1.1))
     p=thin(s.get('schuerze'),0.45);add('Diffusor','E Diffusor',p,flange(p,.01));p=thin(s.get('schlitz'),0.35);add('Diffusor','E Dunkel',sink(p,.022,(0,1,0)),reveal(p,.024,(0,1,0)))
     p=thin(s.get('rohr'),1);add('Blende','E Chrom',lift(p,.006,1.2,.01));p=s.get('stab');add('Blende','E Chrom',lift(p,.002,1.2,.01))

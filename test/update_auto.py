@@ -19,11 +19,11 @@ class H(http.server.BaseHTTPRequestHandler):
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),H);threading.Thread(target=srv.serve_forever,daemon=True).start()
 def start(n):
     # Games exported with Godot 4.8 ignore --script: the engine in tools/pruefer loads their package.
-    tester=here.parent/'tools'/'pruefer'/'Pruefer.exe';modern=n>1 and tester.exists()
-    if modern:
+    tester=here.parent/'tools'/'pruefer'/'Pruefer.exe';modern=tester.exists()
+    if modern and n>1:
         real=base/'echt.log';r=subprocess.run([str(game/'Rotkamm.exe'),'--headless','--quit-after','200','--log-file',str(real)],env=env,cwd=base,timeout=100,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         print('real start exit',r.returncode,[l for l in real.read_text('utf-8','replace').splitlines() if l.startswith(('Godot','ERROR','SCRIPT'))][:5])
-    log=base/f'{n}.log';p=subprocess.run([*([str(tester),'--main-pack',str(game/'Rotkamm.exe')] if modern else [str(game/'Rotkamm.exe')]),'--headless','--log-file',str(log),'--script',str(here/'update_auto.gd'),'--',str(srv.server_port)],env=env,cwd=base,timeout=100,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    log=base/f'{n}.log';p=subprocess.run([*([str(tester),'--main-pack',str(game/'Rotkamm.exe')] if modern else [str(game/'Rotkamm.exe')]),'--headless','--log-file',str(log),'--script',str(here/'update_auto.gd'),'--',str(srv.server_port),str(game)],env=env,cwd=base,timeout=100,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     print('exit',p.returncode,[l for l in log.read_text('utf-8','replace').splitlines() if l.startswith(('RUN','ERROR','SCRIPT'))])
 start(1)
 with zipfile.ZipFile(new) as z:print('identical',all((game/n.removeprefix('Rotkamm/')).read_bytes()==z.read(n) for n in z.namelist()))

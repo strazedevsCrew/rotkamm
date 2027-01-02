@@ -342,13 +342,14 @@ func precipitation():
 	spray.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(spray)
 
+const WETNESS=[.13,.62,1.] # how wet the road gets in sun, rain and heavy rain
 func target_rain()->float:
 	return [0.,.54,1.][weather]
 
 func set_instant(mode:int):
 	weather=mode
 	rain=target_rain()
-	wet=[.13,.84,1.][mode]
+	wet=WETNESS[mode]
 	_last_light=-1.
 	refresh()
 
@@ -377,7 +378,7 @@ func refresh():
 func tick(delta:float,cam:Camera3D,speed:float,cover:float,on_track:bool):
 	time+=delta
 	rain=move_toward(rain,target_rain(),delta*.66)
-	var goal:float=[.13,.84,1.][weather]
+	var goal:float=WETNESS[weather]
 	wet=move_toward(wet,goal,delta*(.32 if goal>wet else .164))
 	refresh()
 	wind=Air.wind(time,rain,cover)

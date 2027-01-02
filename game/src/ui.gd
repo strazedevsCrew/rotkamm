@@ -1047,7 +1047,7 @@ func hint():
 		slant(597,53,406,46,8,Color(INK,.82))
 		txt("WAGEN ZURÜCKSETZEN    "+("[X]" if pad else "[R]"),800,63,21,WHITE,BOLD,1)
 	elif corner>.0096 and race.hint_dist<maxf(71.,p.v*3.13) and p.v>16.:
-		var danger=p.v>race.hint_speed*1.038 and race.hint_dist<maxf(16.,(p.v*p.v-race.hint_speed*race.hint_speed)/32.+.39*p.v)
+		var danger=p.v>race.hint_speed*1.038 and race.hint_dist<maxf(16.,(p.v*p.v-race.hint_speed*race.hint_speed)/37.+.37*p.v)
 		var c=AMBER if danger else WHITE
 		slant(675,46,250,61,9,GAUGE)
 		var dir=int(race.hint_sign)

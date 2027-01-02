@@ -11,8 +11,9 @@ def mats():
     material('E Rubin','6e070c',0,.04);material('E Klarglas','8a3038',0,.03);material('E Reflektor','4c0d12',.8,.30);material('Lichthof','ff2a18',0,.5,glow=.5);material('E Rubingrund','48070b',.55,.30);material('E Diffusor','34373b',.25,.42)
     material('E Felge','c9ccd0',1.,.24);material('E Felge dunkel','2a2c30',.8,.4);material('E Gummi','0a0a0b',0,.94);material('E Flanke','0d0d0e',0,.86);material('Bremsscheibe','8d8f92',1.,.33)
     material('E Sattel','3a3d41',.5,.45);material('E Spiegel','aeb9c4',1.,.03);material('E Stern','e4e7ea',.75,.30);material('E Schrift','1a1b1d',0,.5);material('E Blinker','ff8a1e',0,.3);material('E Kennzeichen','e9eaec',0,.4);material('E Europa','0b3a94',0,.4);material('E Sterne','f4c81c',0,.4)
+    import licht;licht.mats()
     for n in ('Optik','E Rubin','E Glas','E Klarglas','Lichthof'):
-        m=materials[n];m.node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value={'Optik':.16,'E Rubin':.58,'E Klarglas':.22,'Lichthof':.25}.get(n,.45);m.surface_render_method='BLENDED'
+        m=materials[n];m.node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value={'Optik':.05,'E Rubin':.30,'E Klarglas':.22,'Lichthof':.25}.get(n,.45);m.surface_render_method='BLENDED'
 def emit(node,mat,V,N,F,mirror=False):
     """One mesh with its own normals."""
     V=np.array(V);N=np.array(N);F=np.array(F)
@@ -85,7 +86,7 @@ def far():
         if n.startswith('Sattel') or n in ('Innenraum','Wischer','Boden'):bpy.data.objects.remove(o,do_unlink=True);continue
         if o.data.shape_keys:o.shape_key_clear()
         for i,m in enumerate(o.data.materials):
-            k=m.name;k='Fernverglasung' if k=='E Glas' else 'Ruecklicht' if k in ('E Rubin','E Rubingrund','Lichthof') else 'E Chrom' if k in ('E Reflektor','E Klarglas') else k if k in ('Lack','LED','Bremslicht','Ruecklicht','E Chrom','E Felge','E Gummi') else 'Eloxal'
+            k=m.name;k='Fernverglasung' if k=='E Glas' else 'Ruecklicht' if k in ('E Rubin','E L Rand','E Rubingrund','Lichthof') else 'E Chrom' if k in ('E Reflektor','E Klarglas') else k if k in ('Lack','LED','Bremslicht','Ruecklicht','E Chrom','E Felge','E Gummi') else 'Eloxal'
             if m.name in ('Optik',):k='E Chrom'
             o.data.materials[i]=materials[k]
         if n.startswith('Rad') and len(n)==5:wheels.append(o)

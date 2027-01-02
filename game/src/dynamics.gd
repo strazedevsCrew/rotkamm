@@ -204,13 +204,14 @@ func tick(p,dt:float,acc:float,brake:float,axis:float,hand:bool,wet:float,aids:i
 	if hand:drive*=c.drive_front*.18
 	var ground=wet*(1.-course.shelter(p.s))
 	var road=course.profile(p.s)
-	var hydro=ground*ground*smoothstep(29.,74.,vel)*.081
-	var surface=c.mu*(1.-ground*.257-hydro)
+	# Rain tyres: a wet road costs about a fifth, standing water at speed a little more.
+	var hydro=ground*ground*smoothstep(36.,80.,vel)*.05
+	var surface=c.mu*(1.-ground*.19-hydro)
 	var cg=c.cg_height
 	var mass=c.mass
 	var f_total=mass*G+vel*vel*c.down
-	var long_shift=clampf(mass*cg*p.accel/c.wb,-mass*2.8,mass*2.14)
-	var lat_shift=clampf(mass*cg*p.lateral/c.track_w,-mass*3.94,mass*3.94)
+	var long_shift=clampf(mass*cg*p.accel/c.wb,-mass*3.6,mass*2.14)
+	var lat_shift=clampf(mass*cg*p.lateral/c.track_w,-mass*4.9,mass*4.9)
 	var front_normal=clampf(mass*G*c.front_fraction+vel*vel*c.down*.388-long_shift,f_total*.18,f_total*.8)
 	var rear_normal=f_total-front_normal
 	var torque_share=c.drive_front
@@ -276,7 +277,7 @@ func tick(p,dt:float,acc:float,brake:float,axis:float,hand:bool,wet:float,aids:i
 		p.loads[i]=normal
 		var tire_mu=surface*(1.-.075*(normal/(mass*G*.25)-1.))
 		if !front:tire_mu*=REAR_GRIP
-		if grass:tire_mu*=.51-.16*ground
+		if grass:tire_mu*=.57-.15*ground
 		elif curb:tire_mu*=.90-.122*ground
 		var max_force=normal*tire_mu*effective*p.pit.grip(i)
 		var delta=0.
@@ -406,8 +407,8 @@ func tick(p,dt:float,acc:float,brake:float,axis:float,hand:bool,wet:float,aids:i
 	p.forward=Vector2(sin(p.yaw),-cos(p.yaw))
 	p.right=Vector2(-p.forward.y,p.forward.x)
 	p.pos+=p.velocity*dt+(p.forward-old_front)*c.center_offset
-	p.accel=lerpf(p.accel,clampf(ax,-20.,15.),1.-exp(-dt*12.4))
-	p.lateral=lerpf(p.lateral,clampf(ay,-21.,21.),1.-exp(-dt*13.9))
+	p.accel=lerpf(p.accel,clampf(ax,-27.,16.),1.-exp(-dt*12.4))
+	p.lateral=lerpf(p.lateral,clampf(ay,-27.,27.),1.-exp(-dt*13.9))
 	p.skid=lerpf(p.skid,skid,1.-exp(-dt*18.))
 	p.rear_skid=lerpf(p.rear_skid,skid_drive,1.-exp(-dt*19.))
 	p.spin=p.wheel_spin[2]

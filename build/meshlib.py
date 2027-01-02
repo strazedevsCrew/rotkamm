@@ -160,9 +160,11 @@ def merge(name,origin=(0,0,0),keep=True):
     if len(conv)>1:bpy.ops.object.join()
     obj=conv[0];obj.name=name;obj.data.name=name
     mesh=obj.data
-    if not mesh.uv_layers:
-        uv=mesh.uv_layers.new(name='UVMap')
+    # parts without own coordinates get them from their place, also when a neighbour in the group has some
+    uv=mesh.uv_layers[0] if mesh.uv_layers else mesh.uv_layers.new(name='UVMap')
+    if uv:
         for f in mesh.polygons:
+            if any(uv.data[i].uv.length_squared>0 for i in f.loop_indices):continue
             a,b,c=map(abs,f.normal)
             for i in f.loop_indices:
                 x,y,z=mesh.vertices[mesh.loops[i].vertex_index].co

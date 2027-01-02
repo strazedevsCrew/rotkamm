@@ -190,11 +190,11 @@ func precalculate():
 	bot_path.resize(n)
 	for i in n:
 		var s=i*course.stride
-		dry_plan[i]=minf(MAX_V,sqrt(10.04/maxf(absf(course.curvature[i]),.0001)))
+		dry_plan[i]=minf(MAX_V,sqrt(11.8/maxf(absf(course.curvature[i]),.0001)))
 		bot_path[i]=course.line_x(s+6.)*.617
 	for i in range(2*n-1,-1,-1):
 		var nxt=dry_plan[(i+1)%n]
-		dry_plan[i%n]=minf(dry_plan[i%n],sqrt(nxt*nxt+2.*8.6*course.stride))
+		dry_plan[i%n]=minf(dry_plan[i%n],sqrt(nxt*nxt+2.*10.1*course.stride))
 	for step in [4,7,9,10,12]:
 		var data=bot_path.duplicate()
 		for i in n:
@@ -358,7 +358,7 @@ func get_hint():
 	for i in 36:
 		var ds=6.*i
 		var k=course.bend(player.s+ds)
-		var max_corner=sqrt(11.45*grip/maxf(.0001,absf(k)))
+		var max_corner=sqrt(13.5*grip/maxf(.0001,absf(k)))
 		if max_corner+ds*.111<best:
 			hint_sign=signf(k)
 			hint_curve=absf(k)
@@ -573,7 +573,7 @@ func check_lap(p:Driver,before:float,dt:float):
 func step(dt:float,acc:float,brk:float,steer:float,hand:bool,wet:float):
 	if finished and !hosting:return
 	track_wet=wet
-	grip=1.-.306*wet
+	grip=1.-.23*wet
 	race_time+=dt
 	recalc_cooldown-=dt
 	if recalc_cooldown<=0.:

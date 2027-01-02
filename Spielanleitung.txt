@@ -1,4 +1,4 @@
-ROTKAMM  4.9.0
+ROTKAMM  4.10.0
 Nürburgring Nordschleife  ·  Silbersee
 
 DEINE ERSTE FAHRT
@@ -247,6 +247,8 @@ Mit „Aus“ bleibt die Kamera fest am Sitz.
 
 WETTER UND NEBEL
 
+Am meisten Haftung haben die Reifen auf trockener Strecke. Im Regen sind
+Kurventempo und Bremsweg spürbar schlechter, im Starkregen noch mehr.
 T wechselt zwischen Sonne, Regen und Starkregen. Im Hauptmenü und in
 der Pause kannst du die Pfeile neben „Wetter“ anklicken. Die Strecke
 wird allmählich nass und trocknet bei Sonne wieder ab. Der Wischer

@@ -34,8 +34,8 @@ func _initialize():
 			distances.append(p.s-progress)
 			print("%s %s 0-100 %.3fs 100-0 %.2fm (%ds) at s%.1f x%.2f"%[p.spec.NAMES[car],"wet" if wet else "dry",stamp,p.s-progress,t/120.,p.s,p.x])
 			check(stamp>2.2 and stamp<8.5,"acceleration %d"%car)
-			check(t<700 and p.s-progress>23. and p.s-progress<65.,"braking %d"%car)
-		check(distances[1]>distances[0]+6.,"wet brake distance")
+			check(t<700 and p.s-progress>21. and p.s-progress<65.,"braking %d"%car)
+		check(distances[1]>distances[0]*1.15,"wet brake distance")
 		var q=place(.0,28.)
 		var h0=q.yaw
 		for i in 125:race.advance(DT,0.,0.,.61 if i<32 else .0,false,.0)

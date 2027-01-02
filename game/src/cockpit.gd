@@ -213,7 +213,7 @@ func load_car(car):
 				var m=o.mesh.surface_get_material(i)
 				if m is StandardMaterial3D and !m.ao_enabled and m.resource_name.begins_with("E ") and o.name!="Einarmwischer" and !String(o.name).begins_with("Spiegel"):
 					m.ao_enabled=true
-					m.ao_texture=shade_texture(.62 if m.metallic>.5 else (.34 if m.resource_name=="E Piano" else .17))
+					m.ao_texture=shade_texture(.62 if m.metallic>.5 else (.34 if m.resource_name=="E Piano" else .30))
 					m.ao_light_affect=.05
 					if m.metallic<.5 and m.resource_name!="E Piano":m.metallic_specular=.2
 		if o.name in ["Cockpit","Motorhaube","Spiegelrahmen","SpiegelrahmenR","Lenkrad","Instrumente","Gurte","Schaltpult","Seitenverkleidung"]:
