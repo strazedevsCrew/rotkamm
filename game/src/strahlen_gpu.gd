@@ -308,7 +308,6 @@ func toggle(on:bool):
 	if bits&4 or (bits&2 and !contact):
 		env.ssao_enabled=on
 		env.ssil_enabled=on
-	if bits&2 and contact and is_instance_valid(sun):sun.set_allow_contact_shadows(!on)
 
 func render(t:int,data:RenderData):
 	if !ok or !bits:return

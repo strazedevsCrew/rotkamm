@@ -17,7 +17,7 @@ func run():
 		w.fsr=-1
 		w.quality=q
 		w.configure()
-		check(w.fsr_level()==[0,3,2][q],"quality %d starts with %s"%[q,w.FSR[w.fsr_level()]])
+		check(w.fsr_level()==([5,3,3] if w.fsr4() else [0,3,2])[q],"quality %d starts with %s"%[q,w.FSR[w.fsr_level()]])
 	for level in w.FSR.size():
 		w.fsr=level
 		w.scale_view()
@@ -42,7 +42,7 @@ func run():
 	g.screen="graphics"
 	g.hud.page=0
 	check("fsr" in g.hud.available(),"offered on the first page")
-	w.fsr=-1
+	w.fsr=2
 	g.action("fsr")
 	check(w.fsr==3,"setting goes on from the level in use")
 	for i in 3:g.action("fsr")

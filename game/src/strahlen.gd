@@ -51,7 +51,9 @@ func setup(root:Node3D,env:Environment,sunlight:DirectionalLight3D,world_env:Wor
 	process_mode=Node.PROCESS_MODE_ALWAYS
 	set_process(false)
 	if !supported():return
-	native_contact=ProjectSettings.get_setting(CONTACT,false)
+	# Only our own engine leaves the mask of the rays alone, see build/motor. Elsewhere the
+	# shadow has to go through the ambient light, which doubles it under trees.
+	native_contact=ProjectSettings.get_setting(CONTACT,false) and RenderingServer.has_method("is_fsr4_available")
 	gpu=GPU.new()
 	wrappers=[Texture2DRD.new(),Texture2DRD.new()]
 	RenderingServer.call_on_render_thread(gpu.init.bind(wrappers))
@@ -112,10 +114,14 @@ func prepare():
 		if shadow_state.is_empty():shadow_state=[sun.shadow_enabled,sun.directional_shadow_mode,sun.get_allow_contact_shadows(),sun.shadow_normal_bias,sun.directional_shadow_split_1]
 		sun.shadow_enabled=true
 		sun.set_allow_contact_shadows(native_contact)
+		sun.set_param(Light3D.PARAM_CONTACT_SHADOW_BLUR,-1. if native_contact else 1.)
 		# Retain a near raster split for animated figures and a far split for
 		# tree cards outside the TLAS. Keep the game's normal offset at low sun.
 		sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 		sun.directional_shadow_split_1=.17
+		# Cars, rails and posts get their edges from the rays. What is left, the soft shadow of
+		# the trees, needs a quarter of the map and a quarter of the time.
+		if native_contact:RenderingServer.directional_shadow_atlas_set_size(4096,false)
 		sun.shadow_normal_bias=shadow_state[3]
 	camera.environment=local
 	RenderingServer.call_on_render_thread(gpu.config.bind(bits,quality,local,sun,native_contact))
@@ -125,6 +131,7 @@ func restore_sun():
 		sun.shadow_enabled=shadow_state[0]
 		sun.directional_shadow_mode=shadow_state[1]
 		sun.set_allow_contact_shadows(shadow_state[2])
+		sun.set_param(Light3D.PARAM_CONTACT_SHADOW_BLUR,1.)
 		sun.shadow_normal_bias=shadow_state[3]
 		sun.directional_shadow_split_1=shadow_state[4]
 	shadow_state=[]

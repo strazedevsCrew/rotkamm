@@ -29,6 +29,7 @@ func run():
 	g.set_process(false)
 	g.set_process_input(false)
 	g.weather.gi=false
+	g.weather.fsr=0 # the checks compare with the size of the window
 	g.weather.configure()
 	g.fade=0.
 	g.hud.visible=false

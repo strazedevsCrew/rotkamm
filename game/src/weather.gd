@@ -14,8 +14,9 @@ var sky_mat := ShaderMaterial.new()
 var asphalt := ShaderMaterial.new()
 var apron: ShaderMaterial
 var render_height:=0
-# AMD FSR 2 joins several pictures into one. It smooths leaves, wires and shadows better
-# than multisampling and may draw fewer pixels for it. -1: chosen by the quality level.
+# AMD FSR joins several pictures into one. It smooths leaves, wires and shadows better than
+# multisampling and may draw fewer pixels for it. FSR 4 on a Radeon that can do it, FSR 2
+# anywhere else. -1: chosen by the quality level.
 const FSR=["Aus","Nativ","Ultra-Qualität","Qualität","Ausgewogen","Leistung"]
 const FSR_SCALE=[1.,1.,.77,.667,.588,.5]
 const FSR4=6 # Viewport.SCALING_3D_MODE_FSR4, unknown to the official engine
@@ -360,7 +361,7 @@ func fsr_name()->String:
 	return "AMD FSR 4" if fsr4() else "AMD FSR 2"
 
 func fsr_level()->int:
-	return [0,3,2][quality] if fsr<0 else fsr
+	return ([5,3,3] if fsr4() else [0,3,2])[quality] if fsr<0 else fsr
 
 func attach_lens(holder:CanvasLayer):
 	lens=ColorRect.new()
