@@ -1,0 +1,2086 @@
+diff --git a/doc/classes/RenderingServer.xml b/doc/classes/RenderingServer.xml
+index f373a64..8eca206 100644
+--- a/doc/classes/RenderingServer.xml
++++ b/doc/classes/RenderingServer.xml
+@@ -1834,6 +1834,30 @@
+ 				This method does nothing and always returns [code]false[/code].
+ 			</description>
+ 		</method>
++		<method name="fsr4_reset_history">
++			<return type="void" />
++			<description>
++				Makes FSR 4 forget earlier frames once. Call it when the camera jumps.
++			</description>
++		</method>
++		<method name="get_upscaler_gpu_time" qualifiers="const">
++			<return type="float" />
++			<description>
++				Returns the GPU time in milliseconds that FSR 2 or FSR 4 took in the last measured frame, or [code]0.0[/code] when neither ran.
++			</description>
++		</method>
++		<method name="get_fsr4_version" qualifiers="const">
++			<return type="String" />
++			<description>
++				Returns the FSR version in use, or the one that would be used. Empty when FSR 4 is not available.
++			</description>
++		</method>
++		<method name="is_fsr4_available" qualifiers="const">
++			<return type="bool" />
++			<description>
++				Returns [code]true[/code] when the graphics card, the driver and AMD's DLLs offer FSR 4.
++			</description>
++		</method>
+ 		<method name="has_os_feature" qualifiers="const">
+ 			<return type="bool" />
+ 			<param index="0" name="feature" type="String" />
+@@ -5435,7 +5459,10 @@
+ 			Use nearest-neighbor filtering for the viewport's 3D buffer. This looks crisper than [constant VIEWPORT_SCALING_3D_MODE_BILINEAR] and has no additional rendering cost. The amount of scaling can be set using [member Viewport.scaling_3d_scale]. Values greater than [code]1.0[/code] are not supported and bilinear downsampling will be used instead. A value of [code]1.0[/code] disables scaling.
+ 			[b]Note:[/b] When using the [b]Nearest[/b] scaling mode, to avoid uneven pixel scaling, it's highly recommended to use a value equal to an integer divisor with a dividend of [code]1[/code]. For example, it's best to use a scale of [code]0.5[/code] (1/2), [code]0.3333[/code] (1/3), [code]0.25[/code] (1/4), [code]0.2[/code] (1/5), and so on.
+ 		</constant>
+-		<constant name="VIEWPORT_SCALING_3D_MODE_MAX" value="6" enum="ViewportScaling3DMode">
++		<constant name="VIEWPORT_SCALING_3D_MODE_FSR4" value="6" enum="ViewportScaling3DMode">
++			Use AMD FSR 4 upscaling for the viewport's 3D buffer. Needs a supported AMD graphics card, Windows, the Vulkan driver, the Forward+ renderer and AMD's DLLs beside the executable; falls back to FSR 2 otherwise. See [method is_fsr4_available].
++		</constant>
++		<constant name="VIEWPORT_SCALING_3D_MODE_MAX" value="7" enum="ViewportScaling3DMode">
+ 			Represents the size of the [enum ViewportScaling3DMode] enum.
+ 		</constant>
+ 		<constant name="VIEWPORT_UPDATE_DISABLED" value="0" enum="ViewportUpdateMode">
+diff --git a/doc/classes/Viewport.xml b/doc/classes/Viewport.xml
+index 57618f2..e903376 100644
+--- a/doc/classes/Viewport.xml
++++ b/doc/classes/Viewport.xml
+@@ -579,7 +579,10 @@
+ 			Use nearest-neighbor filtering for the viewport's 3D buffer. This looks crisper than [constant SCALING_3D_MODE_BILINEAR] and has no additional rendering cost. The amount of scaling can be set using [member scaling_3d_scale]. Values greater than [code]1.0[/code] are not supported and bilinear downsampling will be used instead. A value of [code]1.0[/code] disables scaling.
+ 			[b]Note:[/b] When using the [b]Nearest[/b] scaling mode, to avoid uneven pixel scaling, it's highly recommended to use a value equal to an integer divisor with a dividend of [code]1[/code]. For example, it's best to use a scale of [code]0.5[/code] (1/2), [code]0.3333[/code] (1/3), [code]0.25[/code] (1/4), [code]0.2[/code] (1/5), and so on.
+ 		</constant>
+-		<constant name="SCALING_3D_MODE_MAX" value="6" enum="Scaling3DMode">
++		<constant name="SCALING_3D_MODE_FSR4" value="6" enum="Scaling3DMode">
++			Use AMD FSR 4 upscaling for the viewport's 3D buffer. Needs a supported AMD graphics card, Windows, the Vulkan driver, the Forward+ renderer and AMD's DLLs beside the executable; falls back to FSR 2 otherwise. See [method RenderingServer.is_fsr4_available].
++		</constant>
++		<constant name="SCALING_3D_MODE_MAX" value="7" enum="Scaling3DMode">
+ 			Represents the size of the [enum Scaling3DMode] enum.
+ 		</constant>
+ 		<constant name="MSAA_DISABLED" value="0" enum="MSAA">
+diff --git a/drivers/vulkan/rendering_device_driver_vulkan.cpp b/drivers/vulkan/rendering_device_driver_vulkan.cpp
+index 138adf0..e21689e 100644
+--- a/drivers/vulkan/rendering_device_driver_vulkan.cpp
++++ b/drivers/vulkan/rendering_device_driver_vulkan.cpp
+@@ -629,6 +629,24 @@ Error RenderingDeviceDriverVulkan::_initialize_device_extensions() {
+ 
+ 	_register_requested_device_extension(VK_KHR_DRIVER_PROPERTIES_EXTENSION_NAME, false);
+ 
++	// Used by AMD's FSR 4 library, which checks what the card supports and not what was switched on.
++	VkPhysicalDeviceProperties amd_properties = {};
++	vkGetPhysicalDeviceProperties(physical_device, &amd_properties);
++	// RPG_FSR_ANY_CARD=1 lets the older FSR versions in the same library be tested on other cards.
++	const bool amd_card = amd_properties.vendorID == RenderingContextDriver::Vendor::VENDOR_AMD || OS::get_singleton()->has_environment("RPG_FSR_ANY_CARD");
++	amd_interop_enabled = amd_card && amd_properties.apiVersion >= VK_API_VERSION_1_2;
++	if (amd_interop_enabled) {
++		_register_requested_device_extension(VK_KHR_COOPERATIVE_MATRIX_EXTENSION_NAME, false);
++		_register_requested_device_extension(VK_KHR_COMPUTE_SHADER_DERIVATIVES_EXTENSION_NAME, false);
++		_register_requested_device_extension(VK_KHR_SHADER_INTEGER_DOT_PRODUCT_EXTENSION_NAME, false);
++		_register_requested_device_extension(VK_KHR_MAINTENANCE_4_EXTENSION_NAME, false);
++		_register_requested_device_extension(VK_KHR_GET_MEMORY_REQUIREMENTS_2_EXTENSION_NAME, false);
++		_register_requested_device_extension(VK_KHR_DEDICATED_ALLOCATION_EXTENSION_NAME, false);
++		_register_requested_device_extension(VK_EXT_SHADER_DEMOTE_TO_HELPER_INVOCATION_EXTENSION_NAME, false);
++		_register_requested_device_extension(VK_EXT_SHADER_FLOAT8_EXTENSION_NAME, false);
++		_register_requested_device_extension(VK_AMD_BUFFER_MARKER_EXTENSION_NAME, false);
++	}
++
+ 	uint32_t device_extension_count = 0;
+ 	VkResult err = vkEnumerateDeviceExtensionProperties(physical_device, nullptr, &device_extension_count, nullptr);
+ 	ERR_FAIL_COND_V_MSG(err != VK_SUCCESS, ERR_CANT_CREATE, vformat("Couldn't get Vulkan device extension count (VkResult error %d).", err));
+@@ -1522,6 +1540,64 @@ Error RenderingDeviceDriverVulkan::_initialize_device(const LocalVector<VkDevice
+ 		}
+ 	}
+ 
++	// Features for AMD's FSR 4 library: ask the card about each one and switch on whatever it has.
++	VkPhysicalDeviceDescriptorIndexingFeatures amd_descriptor_indexing = {};
++	VkPhysicalDevice8BitStorageFeatures amd_storage_8bit = {};
++	VkPhysicalDeviceScalarBlockLayoutFeatures amd_scalar_layout = {};
++	VkPhysicalDeviceShaderSubgroupExtendedTypesFeatures amd_subgroup_types = {};
++	VkPhysicalDeviceSubgroupSizeControlFeatures amd_subgroup_size = {};
++	VkPhysicalDeviceCooperativeMatrixFeaturesKHR amd_cooperative_matrix = {};
++	VkPhysicalDeviceComputeShaderDerivativesFeaturesKHR amd_compute_derivatives = {};
++	VkPhysicalDeviceShaderIntegerDotProductFeatures amd_integer_dot = {};
++	VkPhysicalDeviceMaintenance4Features amd_maintenance4 = {};
++	VkPhysicalDeviceShaderDemoteToHelperInvocationFeatures amd_demote = {};
++	VkPhysicalDeviceShaderFloat8FeaturesEXT amd_float8 = {};
++	VkPhysicalDeviceSynchronization2Features amd_synchronization2 = {};
++	if (amd_interop_enabled && context_driver->functions_get().GetPhysicalDeviceFeatures2 != nullptr) {
++		VkBaseOutStructure *first = nullptr;
++		VkBaseOutStructure *last = nullptr;
++		auto add = [&](void *p_struct, VkStructureType p_type, const char *p_extension) {
++			if (p_extension != nullptr && !enabled_device_extension_names.has(p_extension)) {
++				return;
++			}
++			VkBaseOutStructure *item = (VkBaseOutStructure *)p_struct;
++			item->sType = p_type;
++			item->pNext = nullptr;
++			if (last != nullptr) {
++				last->pNext = item;
++			} else {
++				first = item;
++			}
++			last = item;
++		};
++		// The first four are part of Vulkan 1.2.
++		add(&amd_descriptor_indexing, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DESCRIPTOR_INDEXING_FEATURES, nullptr);
++		add(&amd_storage_8bit, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_8BIT_STORAGE_FEATURES, nullptr);
++		add(&amd_scalar_layout, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SCALAR_BLOCK_LAYOUT_FEATURES, nullptr);
++		add(&amd_subgroup_types, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_SUBGROUP_EXTENDED_TYPES_FEATURES, nullptr);
++		add(&amd_subgroup_size, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SUBGROUP_SIZE_CONTROL_FEATURES, VK_EXT_SUBGROUP_SIZE_CONTROL_EXTENSION_NAME);
++		add(&amd_cooperative_matrix, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_COOPERATIVE_MATRIX_FEATURES_KHR, VK_KHR_COOPERATIVE_MATRIX_EXTENSION_NAME);
++		add(&amd_compute_derivatives, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_COMPUTE_SHADER_DERIVATIVES_FEATURES_KHR, VK_KHR_COMPUTE_SHADER_DERIVATIVES_EXTENSION_NAME);
++		add(&amd_integer_dot, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_INTEGER_DOT_PRODUCT_FEATURES, VK_KHR_SHADER_INTEGER_DOT_PRODUCT_EXTENSION_NAME);
++		add(&amd_maintenance4, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MAINTENANCE_4_FEATURES, VK_KHR_MAINTENANCE_4_EXTENSION_NAME);
++		add(&amd_demote, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_DEMOTE_TO_HELPER_INVOCATION_FEATURES, VK_EXT_SHADER_DEMOTE_TO_HELPER_INVOCATION_EXTENSION_NAME);
++		add(&amd_float8, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_FLOAT8_FEATURES_EXT, VK_EXT_SHADER_FLOAT8_EXTENSION_NAME);
++		add(&amd_synchronization2, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SYNCHRONIZATION_2_FEATURES, VK_KHR_SYNCHRONIZATION_2_EXTENSION_NAME);
++
++		VkPhysicalDeviceFeatures2 supported = {};
++		supported.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
++		supported.pNext = first;
++		context_driver->functions_get().GetPhysicalDeviceFeatures2(physical_device, &supported);
++
++		amd_cooperative_matrix.cooperativeMatrixRobustBufferAccess = VK_FALSE;
++		last->pNext = (VkBaseOutStructure *)create_info_next;
++		create_info_next = first;
++
++		amd_interop_features = vformat("cooperative matrix %d, compute derivatives %d, integer dot product %d, subgroup size %d, 8-bit storage %d, maintenance4 %d, float8 %d, synchronization2 %d",
++				amd_cooperative_matrix.cooperativeMatrix, amd_compute_derivatives.computeDerivativeGroupLinear, amd_integer_dot.shaderIntegerDotProduct, amd_subgroup_size.subgroupSizeControl,
++				amd_storage_8bit.storageBuffer8BitAccess, amd_maintenance4.maintenance4, amd_float8.shaderFloat8, amd_synchronization2.synchronization2);
++	}
++
+ 	VkDeviceCreateInfo create_info = {};
+ 	create_info.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
+ 	create_info.pNext = create_info_next;
+@@ -7338,6 +7414,88 @@ uint64_t RenderingDeviceDriverVulkan::get_resource_native_handle(DriverResource
+ 	}
+ }
+ 
++// AMD's FSR library puts its textures and buffers in the last video memory type that fits. On AMD cards the last ones
++// are uncached (VK_AMD_device_coherent_memory), which is far slower, so the library is not told that they fit.
++namespace {
++
++PFN_vkGetDeviceProcAddr interop_get_device_proc_addr = nullptr;
++PFN_vkGetBufferMemoryRequirements interop_buffer_requirements = nullptr;
++PFN_vkGetImageMemoryRequirements interop_image_requirements = nullptr;
++PFN_vkGetBufferMemoryRequirements2KHR interop_buffer_requirements_2 = nullptr;
++uint32_t interop_uncached_types = 0;
++
++uint32_t interop_cached_types(uint32_t p_types) {
++	const uint32_t cached = p_types & ~interop_uncached_types;
++	return cached != 0 ? cached : p_types;
++}
++
++VKAPI_ATTR void VKAPI_CALL interop_get_buffer_requirements(VkDevice p_device, VkBuffer p_buffer, VkMemoryRequirements *r_requirements) {
++	interop_buffer_requirements(p_device, p_buffer, r_requirements);
++	r_requirements->memoryTypeBits = interop_cached_types(r_requirements->memoryTypeBits);
++}
++
++VKAPI_ATTR void VKAPI_CALL interop_get_image_requirements(VkDevice p_device, VkImage p_image, VkMemoryRequirements *r_requirements) {
++	interop_image_requirements(p_device, p_image, r_requirements);
++	r_requirements->memoryTypeBits = interop_cached_types(r_requirements->memoryTypeBits);
++}
++
++VKAPI_ATTR void VKAPI_CALL interop_get_buffer_requirements_2(VkDevice p_device, const VkBufferMemoryRequirementsInfo2 *p_info, VkMemoryRequirements2 *r_requirements) {
++	interop_buffer_requirements_2(p_device, p_info, r_requirements);
++	r_requirements->memoryRequirements.memoryTypeBits = interop_cached_types(r_requirements->memoryRequirements.memoryTypeBits);
++}
++
++VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL interop_device_proc_addr(VkDevice p_device, const char *p_name) {
++	PFN_vkVoidFunction function = interop_get_device_proc_addr(p_device, p_name);
++	if (function == nullptr) {
++		return nullptr;
++	}
++	if (strcmp(p_name, "vkGetBufferMemoryRequirements") == 0) {
++		interop_buffer_requirements = (PFN_vkGetBufferMemoryRequirements)function;
++		return (PFN_vkVoidFunction)interop_get_buffer_requirements;
++	}
++	if (strcmp(p_name, "vkGetImageMemoryRequirements") == 0) {
++		interop_image_requirements = (PFN_vkGetImageMemoryRequirements)function;
++		return (PFN_vkVoidFunction)interop_get_image_requirements;
++	}
++	if (strcmp(p_name, "vkGetBufferMemoryRequirements2KHR") == 0) {
++		interop_buffer_requirements_2 = (PFN_vkGetBufferMemoryRequirements2KHR)function;
++		return (PFN_vkVoidFunction)interop_get_buffer_requirements_2;
++	}
++	return function;
++}
++
++} // namespace
++
++bool RenderingDeviceDriverVulkan::get_vulkan_interop(VulkanInterop &r_interop) const {
++	if (!amd_interop_enabled) {
++		return false;
++	}
++	interop_get_device_proc_addr = context_driver->functions_get().GetDeviceProcAddr;
++	const VkPhysicalDeviceMemoryProperties *memory_properties = nullptr;
++	vmaGetMemoryProperties(allocator, &memory_properties);
++	interop_uncached_types = 0;
++	int hidden = 0;
++	for (uint32_t i = 0; i < memory_properties->memoryTypeCount; i++) {
++		if (memory_properties->memoryTypes[i].propertyFlags & (VK_MEMORY_PROPERTY_DEVICE_COHERENT_BIT_AMD | VK_MEMORY_PROPERTY_DEVICE_UNCACHED_BIT_AMD)) {
++			interop_uncached_types |= 1u << i;
++			hidden++;
++		}
++	}
++	r_interop.device = (uint64_t)vk_device;
++	r_interop.physical_device = (uint64_t)physical_device;
++	r_interop.get_device_proc_addr = (void *)interop_device_proc_addr;
++	r_interop.features = amd_interop_features + vformat(", uncached memory types hidden %d", hidden);
++	return interop_get_device_proc_addr != nullptr;
++}
++
++uint64_t RenderingDeviceDriverVulkan::command_buffer_get_native_handle(CommandBufferID p_cmd_buffer) const {
++	return (uint64_t)((const CommandBufferInfo *)p_cmd_buffer.id)->vk_command_buffer;
++}
++
++void RenderingDeviceDriverVulkan::device_wait_idle() {
++	vkDeviceWaitIdle(vk_device);
++}
++
+ uint64_t RenderingDeviceDriverVulkan::get_total_memory_used() {
+ 	const VkPhysicalDeviceMemoryProperties *memory_properties = nullptr;
+ 	vmaGetMemoryProperties(allocator, &memory_properties);
+diff --git a/drivers/vulkan/rendering_device_driver_vulkan.h b/drivers/vulkan/rendering_device_driver_vulkan.h
+index d123f31..4d336c8 100644
+--- a/drivers/vulkan/rendering_device_driver_vulkan.h
++++ b/drivers/vulkan/rendering_device_driver_vulkan.h
+@@ -147,6 +147,8 @@ class RenderingDeviceDriverVulkan : public RenderingDeviceDriver {
+ 	VkPhysicalDeviceProperties physical_device_properties = {};
+ 	VkPhysicalDeviceFeatures physical_device_features = {};
+ 	VkPhysicalDeviceFeatures requested_device_features = {};
++	bool amd_interop_enabled = false;
++	String amd_interop_features;
+ 	HashMap<CharString, bool> requested_device_extensions;
+ 	HashSet<CharString> enabled_device_extension_names;
+ 	TightLocalVector<TightLocalVector<Queue>> queue_families;
+@@ -802,6 +804,9 @@ public:
+ 	virtual const FragmentShadingRateCapabilities &get_fragment_shading_rate_capabilities() override final;
+ 	virtual const FragmentDensityMapCapabilities &get_fragment_density_map_capabilities() override final;
+ 	virtual String get_api_name() const override final;
++	virtual bool get_vulkan_interop(VulkanInterop &r_interop) const override final;
++	virtual uint64_t command_buffer_get_native_handle(CommandBufferID p_cmd_buffer) const override final;
++	virtual void device_wait_idle() override final;
+ 	virtual String get_api_version() const override final;
+ 	virtual String get_pipeline_cache_uuid() const override final;
+ 	virtual const Capabilities &get_capabilities() const override final;
+diff --git a/scene/main/viewport.cpp b/scene/main/viewport.cpp
+index 12c75ec..27738d1 100644
+--- a/scene/main/viewport.cpp
++++ b/scene/main/viewport.cpp
+@@ -5486,6 +5486,7 @@ void Viewport::_bind_methods() {
+ 	BIND_ENUM_CONSTANT(SCALING_3D_MODE_METALFX_SPATIAL);
+ 	BIND_ENUM_CONSTANT(SCALING_3D_MODE_METALFX_TEMPORAL);
+ 	BIND_ENUM_CONSTANT(SCALING_3D_MODE_NEAREST);
++	BIND_ENUM_CONSTANT(SCALING_3D_MODE_FSR4);
+ 	BIND_ENUM_CONSTANT(SCALING_3D_MODE_MAX);
+ 
+ 	BIND_ENUM_CONSTANT(MSAA_DISABLED);
+diff --git a/scene/main/viewport.h b/scene/main/viewport.h
+index 46d432d..239bdc9 100644
+--- a/scene/main/viewport.h
++++ b/scene/main/viewport.h
+@@ -106,6 +106,7 @@ public:
+ 		SCALING_3D_MODE_METALFX_SPATIAL,
+ 		SCALING_3D_MODE_METALFX_TEMPORAL,
+ 		SCALING_3D_MODE_NEAREST,
++		SCALING_3D_MODE_FSR4,
+ 		SCALING_3D_MODE_MAX
+ 	};
+ 
+diff --git a/servers/rendering/renderer_rd/effects/fsr4.cpp b/servers/rendering/renderer_rd/effects/fsr4.cpp
+new file mode 100644
+index 0000000..ed78666
+--- /dev/null
++++ b/servers/rendering/renderer_rd/effects/fsr4.cpp
+@@ -0,0 +1,420 @@
++/**************************************************************************/
++/*  fsr4.cpp                                                               */
++/**************************************************************************/
++/*                         This file is part of:                          */
++/*                             GODOT ENGINE                               */
++/*                        https://godotengine.org                         */
++/**************************************************************************/
++/* Copyright (c) 2014-present Godot Engine contributors (see AUTHORS.md). */
++/* Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur.                  */
++/*                                                                        */
++/* Permission is hereby granted, free of charge, to any person obtaining  */
++/* a copy of this software and associated documentation files (the        */
++/* "Software"), to deal in the Software without restriction, including    */
++/* without limitation the rights to use, copy, modify, merge, publish,    */
++/* distribute, sublicense, and/or sell copies of the Software, and to     */
++/* permit persons to whom the Software is furnished to do so, subject to  */
++/* the following conditions:                                              */
++/*                                                                        */
++/* The above copyright notice and this permission notice shall be         */
++/* included in all copies or substantial portions of the Software.        */
++/*                                                                        */
++/* THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,        */
++/* EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF     */
++/* MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. */
++/* IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY   */
++/* CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,   */
++/* TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE      */
++/* SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.                 */
++/**************************************************************************/
++
++#include "fsr4.h"
++
++#include "core/config/project_settings.h"
++#include "core/io/file_access.h"
++#include "core/os/os.h"
++#include "servers/rendering/renderer_rd/storage_rd/material_storage.h"
++#include "servers/rendering/renderer_compositor.h"
++#include "servers/rendering/renderer_rd/uniform_set_cache_rd.h"
++#include "servers/rendering/rendering_server.h"
++#include "servers/rendering/rendering_server_globals.h"
++
++#ifdef WINDOWS_ENABLED
++#include "thirdparty/amd-ffx-api/upscalers/include/ffx_upscale.h"
++#endif
++
++using namespace RendererRD;
++
++#ifdef WINDOWS_ENABLED
++
++namespace {
++
++// These two mirror api/include/vk/ffx_api_vk.h without needing the Vulkan headers here.
++struct VkDeviceContextFFX {
++	void *device = nullptr;
++	void *physical_device = nullptr;
++	void *get_device_proc_addr = nullptr;
++};
++
++struct CreateBackendVKDesc {
++	ffxCreateContextDescHeader header;
++	VkDeviceContextFFX device_context;
++};
++
++constexpr uint64_t CREATE_BACKEND_VK_TYPE = FFX_API_MAKE_BACKEND_SUB_ID(FFX_API_BACKEND_ID_VK, 0x03);
++
++struct Library {
++	PfnFfxCreateContext create_context = nullptr;
++	PfnFfxDestroyContext destroy_context = nullptr;
++	PfnFfxQuery query = nullptr;
++	PfnFfxDispatch dispatch = nullptr;
++	VkDeviceContextFFX device;
++	LocalVector<uint64_t> version_ids;
++	LocalVector<String> version_names;
++} library;
++
++void ffx_message(uint32_t p_type, const wchar_t *p_message) {
++	const String text = "FSR 4: " + String::utf16((const char16_t *)p_message);
++	if (p_type == FFX_API_MESSAGE_TYPE_ERROR) {
++		ERR_PRINT(text);
++	} else {
++		WARN_PRINT(text);
++	}
++}
++
++FfxApiResource make_resource(uint64_t p_image, uint32_t p_format, const Size2i &p_size, uint32_t p_usage, uint32_t p_state) {
++	FfxApiResource resource = {};
++	resource.resource = (void *)p_image;
++	resource.description.type = FFX_API_RESOURCE_TYPE_TEXTURE2D;
++	resource.description.format = p_format;
++	resource.description.width = p_size.width;
++	resource.description.height = p_size.height;
++	resource.description.depth = 1;
++	resource.description.mipCount = 1;
++	resource.description.flags = FFX_API_RESOURCE_FLAGS_NONE;
++	resource.description.usage = p_usage;
++	resource.state = p_state;
++	return resource;
++}
++
++// Index of the version to use: the project setting when it names one, else the first 4.x. -1 when there is none.
++int find_version() {
++	const String wanted = GLOBAL_GET("rendering/scaling_3d/fsr4_version");
++	if (!wanted.is_empty()) {
++		for (uint32_t i = 0; i < library.version_names.size(); i++) {
++			if (library.version_names[i].containsn(wanted)) {
++				return i;
++			}
++		}
++		WARN_PRINT(vformat("FSR 4: version \"%s\" is not offered, using the newest 4.x.", wanted));
++	}
++	for (uint32_t i = 0; i < library.version_names.size(); i++) {
++		if (library.version_names[i].begins_with("4.")) {
++			return i;
++		}
++	}
++	return -1;
++}
++
++} // namespace
++
++void FSR4Effect::_load() {
++	RenderingDeviceDriver *driver = RD::get_singleton()->get_device_driver();
++	RenderingDeviceDriver::VulkanInterop interop;
++	if (!driver->get_vulkan_interop(interop)) {
++		print_line("FSR 4: not available (needs an AMD graphics card and the Vulkan driver).");
++		return;
++	}
++	const String path = OS::get_singleton()->get_executable_path().get_base_dir().path_join("amd_fidelityfx_loader_vk.dll");
++	if (!FileAccess::exists(path)) {
++		print_line(vformat("FSR 4: not available (%s not found).", path));
++		return;
++	}
++
++	void *handle = nullptr;
++	if (OS::get_singleton()->open_dynamic_library(path, handle) != OK || handle == nullptr) {
++		print_line("FSR 4: not available (AMD's loader DLL could not be opened).");
++		return;
++	}
++	void *symbols[4] = {};
++	const char *names[4] = { "ffxCreateContext", "ffxDestroyContext", "ffxQuery", "ffxDispatch" };
++	for (int i = 0; i < 4; i++) {
++		if (OS::get_singleton()->get_dynamic_library_symbol_handle(handle, names[i], symbols[i]) != OK || symbols[i] == nullptr) {
++			print_line(vformat("FSR 4: not available (%s is missing from AMD's loader DLL).", names[i]));
++			return;
++		}
++	}
++	library.create_context = (PfnFfxCreateContext)symbols[0];
++	library.destroy_context = (PfnFfxDestroyContext)symbols[1];
++	library.query = (PfnFfxQuery)symbols[2];
++	library.dispatch = (PfnFfxDispatch)symbols[3];
++	library.device.device = (void *)interop.device;
++	library.device.physical_device = (void *)interop.physical_device;
++	library.device.get_device_proc_addr = interop.get_device_proc_addr;
++
++	uint64_t count = 0;
++	ffxQueryDescGetVersions versions = {};
++	versions.header.type = FFX_API_QUERY_DESC_TYPE_GET_VERSIONS;
++	versions.createDescType = FFX_API_CREATE_CONTEXT_DESC_TYPE_UPSCALE;
++	versions.device = &library.device;
++	versions.outputCount = &count;
++	ffxReturnCode_t result = library.query(nullptr, &versions.header);
++	LocalVector<const char *> version_names;
++	if (result == FFX_API_RETURN_OK && count > 0) {
++		library.version_ids.resize(count);
++		version_names.resize(count);
++		for (const char *&name : version_names) {
++			name = nullptr;
++		}
++		versions.versionIds = library.version_ids.ptr();
++		versions.versionNames = version_names.ptr();
++		result = library.query(nullptr, &versions.header);
++	}
++	String offered;
++	if (result == FFX_API_RETURN_OK) {
++		for (uint64_t i = 0; i < count; i++) {
++			library.version_names.push_back(String::utf8(version_names[i]));
++			offered += (i > 0 ? ", " : "") + library.version_names[i];
++		}
++	}
++	const int version = find_version();
++	available = version >= 0;
++	print_line(vformat("FSR 4: %s. Versions offered: %s (query result %d). Vulkan features: %s.",
++			available ? "available, using " + library.version_names[version] : String("not available"),
++			offered.is_empty() ? String("none") : offered, result, interop.features));
++	RenderingServer::set_fsr4_info(available, available ? library.version_names[version] : String());
++}
++
++FSR4Context *FSR4Effect::create_context(const Size2i &p_internal_size, const Size2i &p_target_size) {
++	const int version = available ? find_version() : -1;
++	if (version < 0) {
++		return nullptr;
++	}
++
++	ffxOverrideVersion version_desc = {};
++	version_desc.header.type = FFX_API_DESC_TYPE_OVERRIDE_VERSION;
++	version_desc.versionId = library.version_ids[version];
++
++	ffxCreateContextDescUpscaleVersion header_desc = {};
++	header_desc.header.type = FFX_API_CREATE_CONTEXT_DESC_TYPE_UPSCALE_VERSION;
++	header_desc.header.pNext = &version_desc.header;
++	header_desc.version = FFX_UPSCALER_VERSION;
++
++	CreateBackendVKDesc backend_desc = {};
++	backend_desc.header.type = CREATE_BACKEND_VK_TYPE;
++	backend_desc.header.pNext = &header_desc.header;
++	backend_desc.device_context = library.device;
++
++	ffxCreateContextDescUpscale desc = {};
++	desc.header.type = FFX_API_CREATE_CONTEXT_DESC_TYPE_UPSCALE;
++	desc.header.pNext = &backend_desc.header;
++	desc.flags = FFX_UPSCALE_ENABLE_HIGH_DYNAMIC_RANGE | FFX_UPSCALE_ENABLE_DEPTH_INVERTED | FFX_UPSCALE_ENABLE_AUTO_EXPOSURE;
++	if (GLOBAL_GET("rendering/scaling_3d/fsr4_debug")) {
++		desc.flags |= FFX_UPSCALE_ENABLE_DEBUG_CHECKING | FFX_UPSCALE_ENABLE_DEBUG_VISUALIZATION;
++	}
++	desc.maxRenderSize = { uint32_t(p_internal_size.width), uint32_t(p_internal_size.height) };
++	desc.maxUpscaleSize = { uint32_t(p_target_size.width), uint32_t(p_target_size.height) };
++	desc.fpMessage = ffx_message;
++
++	ffxContext ffx = nullptr;
++	const ffxReturnCode_t result = library.create_context(&ffx, &desc.header, nullptr);
++	if (result != FFX_API_RETURN_OK || ffx == nullptr) {
++		ERR_PRINT(vformat("FSR 4: AMD's library could not start (code %d). Using FSR 2 instead.", result));
++		available = false;
++		RenderingServer::set_fsr4_info(false, String());
++		return nullptr;
++	}
++
++	// Older versions live in the same DLL, so report the one that really runs.
++	ffxQueryGetProviderVersion provider = {};
++	provider.header.type = FFX_API_QUERY_DESC_TYPE_GET_PROVIDER_VERSION;
++	String running = "unknown";
++	if (library.query(&ffx, &provider.header) == FFX_API_RETURN_OK && provider.versionName != nullptr) {
++		running = String::utf8(provider.versionName);
++	}
++	RenderingServer::set_fsr4_info(true, running);
++	print_line(vformat("FSR 4: running version %s, %dx%d to %dx%d.", running, p_internal_size.width, p_internal_size.height, p_target_size.width, p_target_size.height));
++
++	FSR4Context *context = memnew(FSR4Context);
++	context->owner = this;
++	context->ffx = ffx;
++	return context;
++}
++
++void FSR4Effect::collect_retired(bool p_all) {
++	const uint64_t frame = RSG::rasterizer->get_frame_number();
++	const uint64_t delay = RD::get_singleton()->get_frame_delay() + 2;
++	for (uint32_t i = 0; i < retired.size();) {
++		if (p_all || frame > retired[i].frame + delay) {
++			ffxContext ffx = retired[i].ffx;
++			library.destroy_context(&ffx, nullptr);
++			retired.remove_at_unordered(i);
++		} else {
++			i++;
++		}
++	}
++}
++
++void FSR4Effect::_callback(RenderingDeviceDriver *p_driver, RenderingDeviceDriver::CommandBufferID p_command_buffer, CallbackArgs *p_args) {
++	const Size2i internal_size = p_args->internal_size;
++	const Size2i target_size = p_args->target_size;
++
++	ffxDispatchDescUpscale desc = {};
++	desc.header.type = FFX_API_DISPATCH_DESC_TYPE_UPSCALE;
++	desc.commandList = (void *)p_driver->command_buffer_get_native_handle(p_command_buffer);
++	desc.color = make_resource(p_args->color, FFX_API_SURFACE_FORMAT_R16G16B16A16_FLOAT, internal_size, FFX_API_RESOURCE_USAGE_READ_ONLY, FFX_API_RESOURCE_STATE_PIXEL_COMPUTE_READ);
++	desc.depth = make_resource(p_args->depth, FFX_API_SURFACE_FORMAT_R32_FLOAT, internal_size, FFX_API_RESOURCE_USAGE_READ_ONLY, FFX_API_RESOURCE_STATE_PIXEL_COMPUTE_READ);
++	desc.motionVectors = make_resource(p_args->velocity, FFX_API_SURFACE_FORMAT_R16G16_FLOAT, internal_size, FFX_API_RESOURCE_USAGE_READ_ONLY, FFX_API_RESOURCE_STATE_PIXEL_COMPUTE_READ);
++	desc.output = make_resource(p_args->output, FFX_API_SURFACE_FORMAT_R16G16B16A16_FLOAT, target_size, FFX_API_RESOURCE_USAGE_UAV, FFX_API_RESOURCE_STATE_UNORDERED_ACCESS);
++	desc.jitterOffset = { float(p_args->jitter.x), float(p_args->jitter.y) };
++	desc.motionVectorScale = { float(internal_size.width), float(internal_size.height) };
++	desc.renderSize = { uint32_t(internal_size.width), uint32_t(internal_size.height) };
++	desc.upscaleSize = { uint32_t(target_size.width), uint32_t(target_size.height) };
++	desc.enableSharpening = p_args->sharpness > 0.0f;
++	desc.sharpness = p_args->sharpness;
++	desc.frameTimeDelta = p_args->delta_time * 1000.0f; // AMD wants milliseconds.
++	desc.preExposure = 1.0f;
++	desc.reset = p_args->reset;
++	desc.cameraNear = p_args->z_near;
++	desc.cameraFar = p_args->z_far;
++	desc.cameraFovAngleVertical = p_args->fovy;
++	desc.viewSpaceToMetersFactor = 1.0f;
++	desc.flags = p_args->debug_view ? FFX_UPSCALE_FLAG_DRAW_DEBUG_VIEW : 0;
++
++	ffxContext ffx = p_args->ffx;
++	const ffxReturnCode_t result = library.dispatch(&ffx, &desc.header);
++	if (result != FFX_API_RETURN_OK) {
++		ERR_PRINT_ONCE(vformat("FSR 4: upscaling failed (code %d).", result));
++	}
++	p_args->owner->args_allocator.free(p_args);
++}
++
++#else
++
++void FSR4Effect::_load() {}
++
++FSR4Context *FSR4Effect::create_context(const Size2i &p_internal_size, const Size2i &p_target_size) {
++	return nullptr;
++}
++
++void FSR4Effect::collect_retired(bool p_all) {}
++
++void FSR4Effect::_callback(RenderingDeviceDriver *p_driver, RenderingDeviceDriver::CommandBufferID p_command_buffer, CallbackArgs *p_args) {
++	p_args->owner->args_allocator.free(p_args);
++}
++
++#endif // WINDOWS_ENABLED
++
++FSR4Context::~FSR4Context() {
++	if (ffx != nullptr) {
++		owner->_retire(ffx);
++	}
++}
++
++void FSR4Effect::_retire(void *p_ffx) {
++	Retired entry;
++	entry.ffx = p_ffx;
++	entry.frame = RSG::rasterizer->get_frame_number();
++	retired.push_back(entry);
++}
++
++FSR4Effect::FSR4Effect() {
++	Vector<String> modes;
++	modes.push_back("");
++	depth_shader.initialize(modes);
++	depth_shader_version = depth_shader.version_create();
++	depth_pipeline = RD::get_singleton()->compute_pipeline_create(depth_shader.version_get_shader(depth_shader_version, 0));
++	_load();
++}
++
++FSR4Effect::~FSR4Effect() {
++	if (!retired.is_empty()) {
++		// Waits until the GPU has finished everything.
++		RD::get_singleton()->get_device_driver()->device_wait_idle();
++		collect_retired(true);
++	}
++	RD::get_singleton()->free_rid(depth_pipeline);
++	depth_shader.version_free(depth_shader_version);
++}
++
++void FSR4Effect::upscale(const Parameters &p_params) {
++	Ref<RenderSceneBuffersRD> rb = p_params.render_buffers;
++	const Size2i internal_size = rb->get_internal_size();
++
++	if (!rb->has_texture(RB_SCOPE_FSR4, RB_FSR4_DEPTH)) {
++		rb->create_texture(RB_SCOPE_FSR4, RB_FSR4_DEPTH, RD::DATA_FORMAT_R32_SFLOAT, RD::TEXTURE_USAGE_SAMPLING_BIT | RD::TEXTURE_USAGE_STORAGE_BIT);
++	}
++	const RID depth_copy = rb->get_texture(RB_SCOPE_FSR4, RB_FSR4_DEPTH);
++
++	CallbackArgs *args = args_allocator.alloc();
++	args->owner = this;
++	args->ffx = p_params.context->ffx;
++	args->internal_size = internal_size;
++	args->target_size = rb->get_target_size();
++	args->jitter = p_params.jitter;
++	args->delta_time = p_params.delta_time;
++	args->sharpness = CLAMP(GLOBAL_GET_CACHED(float, "rendering/scaling_3d/fsr4_sharpening"), 0.0f, 1.0f);
++	args->debug_view = GLOBAL_GET_CACHED(bool, "rendering/scaling_3d/fsr4_debug");
++
++	DepthPushConstant push_constant = {};
++	push_constant.size[0] = internal_size.width;
++	push_constant.size[1] = internal_size.height;
++	push_constant.z_near = p_params.z_near;
++	push_constant.z_far = p_params.z_far;
++
++	const bool orthogonal = p_params.projection.is_orthogonal();
++	if (orthogonal && GLOBAL_GET_CACHED(bool, "rendering/scaling_3d/fsr4_ortho_depth")) {
++		// FSR expects a perspective camera and misses uncovered ground in evenly spaced depth. The copy it gets is
++		// bent so that the focus sits hero_distance metres from a pretend lens. The game's picture doesn't change.
++		const float hero_distance = MAX(GLOBAL_GET_CACHED(float, "rendering/scaling_3d/fsr4_ortho_depth_m"), 0.1f);
++		push_constant.convert = 1;
++		push_constant.hero_distance = hero_distance;
++		push_constant.focus = GLOBAL_GET_CACHED(float, "rendering/scaling_3d/fsr4_ortho_focus_m");
++		args->z_near = hero_distance * Math::exp(-4.0f);
++		args->z_far = hero_distance * Math::exp(4.0f);
++		const float half_height = 1.0f / Math::abs(float(p_params.projection.columns[1][1]));
++		args->fovy = 2.0f * Math::atan(half_height / hero_distance);
++	} else {
++		const real_t fov = p_params.projection.get_fov();
++		const real_t aspect = p_params.projection.get_aspect();
++		args->z_near = p_params.z_near;
++		args->z_far = p_params.z_far;
++		args->fovy = Math::deg_to_rad(p_params.projection.get_fovy(fov, 1.0 / aspect));
++	}
++
++	{
++		UniformSetCacheRD *uniform_set_cache = UniformSetCacheRD::get_singleton();
++		const RID shader = depth_shader.version_get_shader(depth_shader_version, 0);
++		const RID sampler = MaterialStorage::get_singleton()->sampler_rd_get_default(RSE::CANVAS_ITEM_TEXTURE_FILTER_NEAREST, RSE::CANVAS_ITEM_TEXTURE_REPEAT_DISABLED);
++		RD::Uniform u_source(RD::UNIFORM_TYPE_SAMPLER_WITH_TEXTURE, 0, Vector<RID>({ sampler, rb->get_depth_texture() }));
++		RD::Uniform u_dest(RD::UNIFORM_TYPE_IMAGE, 1, depth_copy);
++
++		RD::ComputeListID compute_list = RD::get_singleton()->compute_list_begin();
++		RD::get_singleton()->compute_list_bind_compute_pipeline(compute_list, depth_pipeline);
++		RD::get_singleton()->compute_list_bind_uniform_set(compute_list, uniform_set_cache->get_cache(shader, 0, u_source, u_dest), 0);
++		RD::get_singleton()->compute_list_set_push_constant(compute_list, &push_constant, sizeof(DepthPushConstant));
++		RD::get_singleton()->compute_list_dispatch_threads(compute_list, internal_size.width, internal_size.height, 1);
++		RD::get_singleton()->compute_list_end();
++	}
++
++	const uint32_t history_serial = RenderingServer::get_fsr4_history_serial();
++	args->reset = p_params.context->first_frame || p_params.context->history_serial != history_serial;
++	p_params.context->first_frame = false;
++	p_params.context->history_serial = history_serial;
++
++	const RID color = rb->get_internal_texture();
++	const RID velocity = rb->get_velocity_buffer(false);
++	const RID output = rb->get_upscaled_texture();
++	args->color = RD::get_singleton()->get_driver_resource(RD::DRIVER_RESOURCE_TEXTURE, color);
++	args->depth = RD::get_singleton()->get_driver_resource(RD::DRIVER_RESOURCE_TEXTURE, depth_copy);
++	args->velocity = RD::get_singleton()->get_driver_resource(RD::DRIVER_RESOURCE_TEXTURE, velocity);
++	args->output = RD::get_singleton()->get_driver_resource(RD::DRIVER_RESOURCE_TEXTURE, output);
++
++	const RD::CallbackResource resources[4] = {
++		{ color, RD::CALLBACK_RESOURCE_TYPE_TEXTURE, RD::CALLBACK_RESOURCE_USAGE_TEXTURE_SAMPLE },
++		{ depth_copy, RD::CALLBACK_RESOURCE_TYPE_TEXTURE, RD::CALLBACK_RESOURCE_USAGE_TEXTURE_SAMPLE },
++		{ velocity, RD::CALLBACK_RESOURCE_TYPE_TEXTURE, RD::CALLBACK_RESOURCE_USAGE_TEXTURE_SAMPLE },
++		{ output, RD::CALLBACK_RESOURCE_TYPE_TEXTURE, RD::CALLBACK_RESOURCE_USAGE_STORAGE_IMAGE_READ_WRITE },
++	};
++	RD::get_singleton()->driver_callback_add((RenderingDeviceDriver::DriverCallback)_callback, args, VectorView<RD::CallbackResource>(resources, 4));
++}
+diff --git a/servers/rendering/renderer_rd/effects/fsr4.h b/servers/rendering/renderer_rd/effects/fsr4.h
+new file mode 100644
+index 0000000..4c3cb68
+--- /dev/null
++++ b/servers/rendering/renderer_rd/effects/fsr4.h
+@@ -0,0 +1,128 @@
++/**************************************************************************/
++/*  fsr4.h                                                                */
++/**************************************************************************/
++/*                         This file is part of:                          */
++/*                             GODOT ENGINE                               */
++/*                        https://godotengine.org                         */
++/**************************************************************************/
++/* Copyright (c) 2014-present Godot Engine contributors (see AUTHORS.md). */
++/* Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur.                  */
++/*                                                                        */
++/* Permission is hereby granted, free of charge, to any person obtaining  */
++/* a copy of this software and associated documentation files (the        */
++/* "Software"), to deal in the Software without restriction, including    */
++/* without limitation the rights to use, copy, modify, merge, publish,    */
++/* distribute, sublicense, and/or sell copies of the Software, and to     */
++/* permit persons to whom the Software is furnished to do so, subject to  */
++/* the following conditions:                                              */
++/*                                                                        */
++/* The above copyright notice and this permission notice shall be         */
++/* included in all copies or substantial portions of the Software.        */
++/*                                                                        */
++/* THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,        */
++/* EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF     */
++/* MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. */
++/* IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY   */
++/* CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,   */
++/* TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE      */
++/* SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.                 */
++/**************************************************************************/
++
++#pragma once
++
++#include "core/templates/local_vector.h"
++#include "core/templates/paged_allocator.h"
++#include "servers/rendering/renderer_rd/shaders/effects/fsr4_depth.glsl.gen.h"
++#include "servers/rendering/renderer_rd/storage_rd/render_scene_buffers_rd.h"
++#include "servers/rendering/rendering_device_driver.h"
++
++#define RB_SCOPE_FSR4 SNAME("fsr4")
++#define RB_FSR4_DEPTH SNAME("depth")
++
++namespace RendererRD {
++
++class FSR4Effect;
++
++// One upscaler history. Owned by the render buffers; the AMD side is destroyed later, when the GPU is done with it.
++struct FSR4Context {
++	FSR4Effect *owner = nullptr;
++	void *ffx = nullptr;
++	uint32_t history_serial = 0;
++	bool first_frame = true;
++
++	~FSR4Context();
++};
++
++// AMD FSR 4 through AMD's own Vulkan DLLs, loaded at run time from the folder of the executable.
++class FSR4Effect {
++	friend struct FSR4Context;
++
++	struct DepthPushConstant {
++		int32_t size[2];
++		float z_near;
++		float z_far;
++		float focus;
++		float hero_distance;
++		uint32_t convert;
++		uint32_t pad;
++	};
++
++	struct Retired {
++		void *ffx = nullptr;
++		uint64_t frame = 0;
++	};
++
++	struct CallbackArgs {
++		FSR4Effect *owner = nullptr;
++		void *ffx = nullptr;
++		uint64_t color = 0;
++		uint64_t depth = 0;
++		uint64_t velocity = 0;
++		uint64_t output = 0;
++		Size2i internal_size;
++		Size2i target_size;
++		Vector2 jitter;
++		float delta_time = 0.0f;
++		float z_near = 0.0f;
++		float z_far = 0.0f;
++		float fovy = 0.0f;
++		float sharpness = 0.0f;
++		bool reset = false;
++		bool debug_view = false;
++	};
++
++	Fsr4DepthShaderRD depth_shader;
++	RID depth_shader_version;
++	RID depth_pipeline;
++
++	PagedAllocator<CallbackArgs, true, 16> args_allocator;
++	LocalVector<Retired> retired;
++	bool available = false;
++
++	void _load();
++	void _retire(void *p_ffx);
++	static void _callback(RenderingDeviceDriver *p_driver, RenderingDeviceDriver::CommandBufferID p_command_buffer, CallbackArgs *p_args);
++
++public:
++	struct Parameters {
++		FSR4Context *context = nullptr;
++		Ref<RenderSceneBuffersRD> render_buffers;
++		Projection projection;
++		float z_near = 0.0f;
++		float z_far = 0.0f;
++		Vector2 jitter;
++		float delta_time = 0.0f;
++	};
++
++	FSR4Effect();
++	~FSR4Effect();
++
++	bool is_available() const { return available; }
++	// Null when AMD's library refuses; the caller then uses FSR 2.
++	FSR4Context *create_context(const Size2i &p_internal_size, const Size2i &p_target_size);
++	void upscale(const Parameters &p_params);
++	// Call once a frame: destroys contexts that the GPU has finished with.
++	void collect_retired(bool p_all = false);
++};
++
++} // namespace RendererRD
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+index 028f18d..9e37b62 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+@@ -96,6 +96,13 @@ void RenderForwardClustered::RenderBufferDataForwardClustered::ensure_fsr2(Rende
+ 	}
+ }
+ 
++bool RenderForwardClustered::RenderBufferDataForwardClustered::ensure_fsr4(RendererRD::FSR4Effect *p_effect) {
++	if (fsr4_context == nullptr) {
++		fsr4_context = p_effect->create_context(render_buffers->get_internal_size(), render_buffers->get_target_size());
++	}
++	return fsr4_context != nullptr;
++}
++
+ #ifdef METAL_MFXTEMPORAL_ENABLED
+ bool RenderForwardClustered::RenderBufferDataForwardClustered::ensure_mfx_temporal(RendererRD::MFXTemporalEffect *p_effect) {
+ 	if (mfx_temporal_context == nullptr) {
+@@ -124,6 +131,7 @@ void RenderForwardClustered::RenderBufferDataForwardClustered::free_data() {
+ 		render_buffers->clear_context(RB_SCOPE_SSAO);
+ 		render_buffers->clear_context(RB_SCOPE_SSR);
+ 		render_buffers->clear_context(RB_SCOPE_SSCS);
++		render_buffers->clear_context(RB_SCOPE_FSR4);
+ 	}
+ 
+ 	if (cluster_builder) {
+@@ -136,6 +144,11 @@ void RenderForwardClustered::RenderBufferDataForwardClustered::free_data() {
+ 		fsr2_context = nullptr;
+ 	}
+ 
++	if (fsr4_context) {
++		memdelete(fsr4_context);
++		fsr4_context = nullptr;
++	}
++
+ #ifdef METAL_MFXTEMPORAL_ENABLED
+ 	if (mfx_temporal_context) {
+ 		memdelete(mfx_temporal_context);
+@@ -1856,12 +1869,15 @@ void RenderForwardClustered::_render_scene(RenderDataRD *p_render_data, const Co
+ 
+ 	RENDER_TIMESTAMP("Setup 3D Scene");
+ 
++	fsr4_effect->collect_retired();
++
+ 	bool using_debug_mvs = get_debug_draw_mode() == RSE::VIEWPORT_DEBUG_DRAW_MOTION_VECTORS;
+ 	bool using_taa = rb->get_use_taa();
+ 
+ 	enum {
+ 		SCALE_NONE,
+ 		SCALE_FSR2,
++		SCALE_FSR4,
+ 		SCALE_MFX,
+ 	} scale_type = SCALE_NONE;
+ 
+@@ -1869,6 +1885,9 @@ void RenderForwardClustered::_render_scene(RenderDataRD *p_render_data, const Co
+ 		case RSE::VIEWPORT_SCALING_3D_MODE_FSR2:
+ 			scale_type = SCALE_FSR2;
+ 			break;
++		case RSE::VIEWPORT_SCALING_3D_MODE_FSR4:
++			scale_type = SCALE_FSR4;
++			break;
+ 		case RSE::VIEWPORT_SCALING_3D_MODE_METALFX_TEMPORAL:
+ #ifdef METAL_MFXTEMPORAL_ENABLED
+ 			scale_type = SCALE_MFX;
+@@ -2319,7 +2338,7 @@ void RenderForwardClustered::_render_scene(RenderDataRD *p_render_data, const Co
+ 		RD::get_singleton()->draw_command_end_label();
+ 
+ 		if (using_motion_pass) {
+-			if (scale_type == SCALE_MFX) {
++			if (scale_type == SCALE_MFX || scale_type == SCALE_FSR4) {
+ 				motion_vectors_store->process(rb,
+ 						p_render_data->scene_data->cam_projection, p_render_data->scene_data->cam_transform,
+ 						p_render_data->scene_data->prev_cam_projection, p_render_data->scene_data->prev_cam_transform);
+@@ -2563,7 +2582,28 @@ void RenderForwardClustered::_render_scene(RenderDataRD *p_render_data, const Co
+ 	}
+ 
+ 	if (rb_data.is_valid() && (using_upscaling || using_taa)) {
+-		if (scale_type == SCALE_FSR2) {
++		if (scale_type == SCALE_FSR4 && !rb_data->ensure_fsr4(fsr4_effect)) {
++			scale_type = SCALE_FSR2;
++		}
++
++		if (scale_type == SCALE_FSR4) {
++			RD::get_singleton()->draw_command_begin_label("FSR4");
++			RENDER_TIMESTAMP("FSR4");
++			RSG::utilities->capture_timestamp("upscale_begin");
++
++			RendererRD::FSR4Effect::Parameters params;
++			params.context = rb_data->get_fsr4_context();
++			params.render_buffers = rb;
++			params.projection = p_render_data->scene_data->cam_projection;
++			params.z_near = p_render_data->scene_data->z_near;
++			params.z_far = p_render_data->scene_data->z_far;
++			params.jitter = p_render_data->scene_data->taa_jitter * Vector2(rb->get_internal_size()) * 0.5f;
++			params.delta_time = float(time_step);
++			fsr4_effect->upscale(params);
++			RSG::utilities->capture_timestamp("upscale_end");
++
++			RD::get_singleton()->draw_command_end_label();
++		} else if (scale_type == SCALE_FSR2) {
+ 			rb_data->ensure_fsr2(fsr2_effect);
+ 
+ 			RID exposure;
+@@ -2573,6 +2613,7 @@ void RenderForwardClustered::_render_scene(RenderDataRD *p_render_data, const Co
+ 
+ 			RD::get_singleton()->draw_command_begin_label("FSR2");
+ 			RENDER_TIMESTAMP("FSR2");
++			RSG::utilities->capture_timestamp("upscale_begin");
+ 
+ 			for (uint32_t v = 0; v < rb->get_view_count(); v++) {
+ 				real_t fov = p_render_data->scene_data->cam_projection.get_fov();
+@@ -2607,6 +2648,7 @@ void RenderForwardClustered::_render_scene(RenderDataRD *p_render_data, const Co
+ 
+ 				fsr2_effect->upscale(params);
+ 			}
++			RSG::utilities->capture_timestamp("upscale_end");
+ 
+ 			RD::get_singleton()->draw_command_end_label();
+ 		} else if (scale_type == SCALE_MFX) {
+@@ -5388,9 +5430,10 @@ RenderForwardClustered::RenderForwardClustered() {
+ 
+ 	taa = memnew(RendererRD::TAA);
+ 	fsr2_effect = memnew(RendererRD::FSR2Effect);
++	fsr4_effect = memnew(RendererRD::FSR4Effect);
++	motion_vectors_store = memnew(RendererRD::MotionVectorsStore);
+ 	ss_effects = memnew(RendererRD::SSEffects);
+ #ifdef METAL_MFXTEMPORAL_ENABLED
+-	motion_vectors_store = memnew(RendererRD::MotionVectorsStore);
+ 	mfx_temporal_effect = memnew(RendererRD::MFXTemporalEffect);
+ #endif
+ }
+@@ -5411,16 +5454,21 @@ RenderForwardClustered::~RenderForwardClustered() {
+ 		fsr2_effect = nullptr;
+ 	}
+ 
+-#ifdef METAL_MFXTEMPORAL_ENABLED
+-	if (mfx_temporal_effect) {
+-		memdelete(mfx_temporal_effect);
+-		mfx_temporal_effect = nullptr;
++	if (fsr4_effect) {
++		memdelete(fsr4_effect);
++		fsr4_effect = nullptr;
+ 	}
+ 
+ 	if (motion_vectors_store) {
+ 		memdelete(motion_vectors_store);
+ 		motion_vectors_store = nullptr;
+ 	}
++
++#ifdef METAL_MFXTEMPORAL_ENABLED
++	if (mfx_temporal_effect) {
++		memdelete(mfx_temporal_effect);
++		mfx_temporal_effect = nullptr;
++	}
+ #endif
+ 
+ 	RD::get_singleton()->free_rid(shadow_sampler);
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+index aff29be..e931f77 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+@@ -34,6 +34,7 @@
+ #include "servers/rendering/multi_uma_buffer.h"
+ #include "servers/rendering/renderer_rd/cluster_builder_rd.h"
+ #include "servers/rendering/renderer_rd/effects/fsr2.h"
++#include "servers/rendering/renderer_rd/effects/fsr4.h"
+ #include "servers/rendering/renderer_rd/effects/motion_vectors_store.h"
+ #include "servers/rendering/renderer_rd/effects/ss_effects.h"
+ #include "servers/rendering/renderer_rd/effects/taa.h"
+@@ -96,6 +97,7 @@ public:
+ 	private:
+ 		RenderSceneBuffersRD *render_buffers = nullptr;
+ 		RendererRD::FSR2Context *fsr2_context = nullptr;
++		RendererRD::FSR4Context *fsr4_context = nullptr;
+ #ifdef METAL_MFXTEMPORAL_ENABLED
+ 		RendererRD::MFXTemporalContext *mfx_temporal_context = nullptr;
+ #endif
+@@ -146,6 +148,9 @@ public:
+ 		void ensure_fsr2(RendererRD::FSR2Effect *p_effect);
+ 		RendererRD::FSR2Context *get_fsr2_context() const { return fsr2_context; }
+ 
++		bool ensure_fsr4(RendererRD::FSR4Effect *p_effect);
++		RendererRD::FSR4Context *get_fsr4_context() const { return fsr4_context; }
++
+ #ifdef METAL_MFXTEMPORAL_ENABLED
+ 		bool ensure_mfx_temporal(RendererRD::MFXTemporalEffect *p_effect);
+ 		RendererRD::MFXTemporalContext *get_mfx_temporal_context() const { return mfx_temporal_context; }
+@@ -763,12 +768,13 @@ private:
+ 
+ 	RendererRD::TAA *taa = nullptr;
+ 	RendererRD::FSR2Effect *fsr2_effect = nullptr;
++	RendererRD::FSR4Effect *fsr4_effect = nullptr;
++	RendererRD::MotionVectorsStore *motion_vectors_store = nullptr;
+ 	RendererRD::SSEffects *ss_effects = nullptr;
+ 
+ #ifdef METAL_MFXTEMPORAL_ENABLED
+ 	RendererRD::MFXTemporalEffect *mfx_temporal_effect = nullptr;
+ #endif
+-	RendererRD::MotionVectorsStore *motion_vectors_store = nullptr;
+ 
+ 	/* Cluster builder */
+ 
+diff --git a/servers/rendering/renderer_rd/renderer_scene_render_rd.cpp b/servers/rendering/renderer_rd/renderer_scene_render_rd.cpp
+index 38540f4..8be57cf 100644
+--- a/servers/rendering/renderer_rd/renderer_scene_render_rd.cpp
++++ b/servers/rendering/renderer_rd/renderer_scene_render_rd.cpp
+@@ -470,7 +470,7 @@ void RendererSceneRenderRD::_render_buffers_post_process_and_tonemap(const Rende
+ 	bool can_use_storage = _render_buffers_can_be_storage();
+ 
+ 	RSE::ViewportScaling3DMode scale_mode = rb->get_scaling_3d_mode();
+-	bool use_upscaled_texture = rb->has_upscaled_texture() && (scale_mode == RSE::VIEWPORT_SCALING_3D_MODE_FSR2 || scale_mode == RSE::VIEWPORT_SCALING_3D_MODE_METALFX_TEMPORAL);
++	bool use_upscaled_texture = rb->has_upscaled_texture() && (scale_mode == RSE::VIEWPORT_SCALING_3D_MODE_FSR2 || scale_mode == RSE::VIEWPORT_SCALING_3D_MODE_METALFX_TEMPORAL || scale_mode == RSE::VIEWPORT_SCALING_3D_MODE_FSR4);
+ 	SpatialUpscaler *spatial_upscaler = nullptr;
+ 	if (can_use_effects) {
+ 		if (scale_mode == RSE::VIEWPORT_SCALING_3D_MODE_FSR) {
+diff --git a/servers/rendering/renderer_rd/shaders/effects/fsr4_depth.glsl b/servers/rendering/renderer_rd/shaders/effects/fsr4_depth.glsl
+new file mode 100644
+index 0000000..bb4a627
+--- /dev/null
++++ b/servers/rendering/renderer_rd/shaders/effects/fsr4_depth.glsl
+@@ -0,0 +1,41 @@
++#[compute]
++
++#version 450
++
++#VERSION_DEFINES
++
++layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
++
++layout(set = 0, binding = 0) uniform sampler2D source_depth;
++layout(r32f, set = 0, binding = 1) uniform restrict writeonly image2D dest_depth;
++
++layout(push_constant, std430) uniform Params {
++	ivec2 size;
++	float z_near;
++	float z_far;
++	float focus;
++	float hero_distance;
++	bool convert;
++	uint pad;
++}
++params;
++
++void main() {
++	ivec2 pos = ivec2(gl_GlobalInvocationID.xy);
++	if (any(greaterThanEqual(pos, params.size))) {
++		return;
++	}
++
++	// 1 at the near plane, 0 at the far plane.
++	float depth = texelFetch(source_depth, pos, 0).r;
++	if (params.convert) {
++		// Metres from the orthographic camera, then a pretend distance that grows exponentially, so that a step of
++		// a few metres stands out equally at every depth, then reversed perspective depth.
++		float z = params.z_far - depth * (params.z_far - params.z_near);
++		float view = params.hero_distance * exp(clamp((z - params.focus) / params.hero_distance, -4.0, 4.0));
++		float near = params.hero_distance * exp(-4.0);
++		float far = params.hero_distance * exp(4.0);
++		depth = clamp(near * (far - view) / (view * (far - near)), 0.0, 1.0);
++	}
++	imageStore(dest_depth, pos, vec4(depth));
++}
+diff --git a/servers/rendering/renderer_viewport.cpp b/servers/rendering/renderer_viewport.cpp
+index 088edc8..c7a2052 100644
+--- a/servers/rendering/renderer_viewport.cpp
++++ b/servers/rendering/renderer_viewport.cpp
+@@ -42,6 +42,7 @@
+ #include "servers/rendering/renderer_scene_occlusion_cull.h"
+ #include "servers/rendering/rendering_device.h"
+ #include "servers/rendering/rendering_method.h"
++#include "servers/rendering/rendering_server.h"
+ #include "servers/rendering/rendering_server_globals.h"
+ #include "servers/rendering/storage/texture_storage.h"
+ 
+@@ -159,7 +160,7 @@ void RendererViewport::_configure_3d_render_buffers(Viewport *p_viewport) {
+ 				WARN_PRINT_ONCE("MetalFX and FSR upscaling are not supported in the Compatibility renderer. Falling back to bilinear scaling.");
+ 			}
+ 
+-			if ((scaling_3d_mode == RSE::VIEWPORT_SCALING_3D_MODE_FSR || scaling_3d_mode == RSE::VIEWPORT_SCALING_3D_MODE_FSR2 || scaling_3d_mode == RSE::VIEWPORT_SCALING_3D_MODE_METALFX_TEMPORAL) && OS::get_singleton()->get_current_rendering_method() == "mobile") {
++			if ((scaling_3d_mode == RSE::VIEWPORT_SCALING_3D_MODE_FSR || scaling_3d_mode == RSE::VIEWPORT_SCALING_3D_MODE_FSR2 || scaling_3d_mode == RSE::VIEWPORT_SCALING_3D_MODE_METALFX_TEMPORAL || scaling_3d_mode == RSE::VIEWPORT_SCALING_3D_MODE_FSR4) && OS::get_singleton()->get_current_rendering_method() == "mobile") {
+ 				scaling_3d_mode = RSE::VIEWPORT_SCALING_3D_MODE_BILINEAR;
+ 				scaling_type = RSE::scaling_3d_mode_type(scaling_3d_mode);
+ 				WARN_PRINT_ONCE("MetalFX temporal and FSR upscaling are not supported in the Mobile renderer. Falling back to bilinear scaling.");
+@@ -208,6 +209,16 @@ void RendererViewport::_configure_3d_render_buffers(Viewport *p_viewport) {
+ 			}
+ #endif // RD_ENABLED
+ 
++			if (scaling_3d_mode == RSE::VIEWPORT_SCALING_3D_MODE_FSR4) {
++				if (!RenderingServer::get_singleton()->is_fsr4_available() || p_viewport->view_count > 1) {
++					scaling_3d_mode = RSE::VIEWPORT_SCALING_3D_MODE_FSR2;
++					WARN_PRINT_ONCE("FSR 4 is not available. Falling back to FSR 2 scaling.");
++				} else if (msaa_3d != RSE::VIEWPORT_MSAA_DISABLED) {
++					WARN_PRINT_ONCE("FSR 4 does not support 3D MSAA. Disabling 3D MSAA internally.");
++					msaa_3d = RSE::VIEWPORT_MSAA_DISABLED;
++				}
++			}
++
+ 			bool scaling_3d_is_not_bilinear = scaling_3d_mode != RSE::VIEWPORT_SCALING_3D_MODE_OFF && scaling_3d_mode != RSE::VIEWPORT_SCALING_3D_MODE_BILINEAR;
+ 			bool use_taa = p_viewport->use_taa;
+ 
+@@ -253,6 +264,7 @@ void RendererViewport::_configure_3d_render_buffers(Viewport *p_viewport) {
+ 				case RSE::VIEWPORT_SCALING_3D_MODE_METALFX_TEMPORAL:
+ 				case RSE::VIEWPORT_SCALING_3D_MODE_FSR:
+ 				case RSE::VIEWPORT_SCALING_3D_MODE_FSR2:
++				case RSE::VIEWPORT_SCALING_3D_MODE_FSR4:
+ 					target_width = p_viewport->size.width;
+ 					target_height = p_viewport->size.height;
+ 					render_width = MAX(target_width * scaling_3d_scale, 1.0); // target_width / (target_width * scaling)
+@@ -1060,6 +1072,10 @@ void RendererViewport::viewport_set_scaling_3d_mode(RID p_viewport, RSE::Viewpor
+ 			WARN_PRINT_ONCE_ED("FSR2 3D scaling is only available when using the Forward+ renderer.");
+ 			return;
+ 		}
++		if (p_mode == RSE::VIEWPORT_SCALING_3D_MODE_FSR4) {
++			WARN_PRINT_ONCE_ED("FSR4 3D scaling is only available when using the Forward+ renderer.");
++			return;
++		}
+ 		if (p_mode == RSE::VIEWPORT_SCALING_3D_MODE_METALFX_TEMPORAL) {
+ 			WARN_PRINT_ONCE_ED("MetalFX Temporal 3D scaling is only available when using the Forward+ renderer.");
+ 			return;
+diff --git a/servers/rendering/rendering_device_driver.h b/servers/rendering/rendering_device_driver.h
+index e6bb1df..e217457 100644
+--- a/servers/rendering/rendering_device_driver.h
++++ b/servers/rendering/rendering_device_driver.h
+@@ -956,6 +956,17 @@ public:
+ 	virtual const FragmentShadingRateCapabilities &get_fragment_shading_rate_capabilities() = 0;
+ 	virtual const FragmentDensityMapCapabilities &get_fragment_density_map_capabilities() = 0;
+ 	virtual String get_api_name() const = 0;
++
++	// What a Vulkan library outside the engine needs to work on this device. False for other APIs and cards.
++	struct VulkanInterop {
++		uint64_t device = 0;
++		uint64_t physical_device = 0;
++		void *get_device_proc_addr = nullptr;
++		String features;
++	};
++	virtual bool get_vulkan_interop(VulkanInterop &r_interop) const { return false; }
++	virtual uint64_t command_buffer_get_native_handle(CommandBufferID p_cmd_buffer) const { return 0; }
++	virtual void device_wait_idle() {}
+ 	virtual String get_api_version() const = 0;
+ 	virtual String get_pipeline_cache_uuid() const = 0;
+ 	virtual const Capabilities &get_capabilities() const = 0;
+diff --git a/servers/rendering/rendering_device_graph.cpp b/servers/rendering/rendering_device_graph.cpp
+index 5518a03..5db7190 100644
+--- a/servers/rendering/rendering_device_graph.cpp
++++ b/servers/rendering/rendering_device_graph.cpp
+@@ -1969,6 +1969,7 @@ void RenderingDeviceGraph::add_driver_callback(RDD::DriverCallback p_callback, v
+ 	int32_t command_index;
+ 	RecordedDriverCallbackCommand *command = static_cast<RecordedDriverCallbackCommand *>(_allocate_command(sizeof(RecordedDriverCallbackCommand), command_index));
+ 	command->type = RecordedCommand::TYPE_DRIVER_CALLBACK;
++	command->self_stages = RDD::PIPELINE_STAGE_ALL_COMMANDS_BIT; // The callback can record anything.
+ 	command->callback = p_callback;
+ 	command->userdata = p_userdata;
+ 	_add_command_to_graph((ResourceTracker **)p_trackers.ptr(), (ResourceUsage *)p_usages.ptr(), p_trackers.size(), command_index, command);
+diff --git a/servers/rendering/rendering_server.cpp b/servers/rendering/rendering_server.cpp
+index 9883103..f976866 100644
+--- a/servers/rendering/rendering_server.cpp
++++ b/servers/rendering/rendering_server.cpp
+@@ -44,6 +44,20 @@
+ RenderingServer *RenderingServer::singleton = nullptr;
+ RenderingServer *(*RenderingServer::create_func)() = nullptr;
+ 
++void RenderingServer::set_fsr4_info(bool p_available, const String &p_version) {
++	MutexLock lock(fsr4_mutex);
++	const CharString version = p_version.utf8();
++	const int length = MIN(version.length(), int(sizeof(fsr4_version)) - 1);
++	memcpy(fsr4_version, version.get_data(), length);
++	fsr4_version[length] = 0;
++	fsr4_available.set_to(p_available);
++}
++
++String RenderingServer::get_fsr4_version() const {
++	MutexLock lock(fsr4_mutex);
++	return String::utf8(fsr4_version);
++}
++
+ RenderingServer *RenderingServer::get_singleton() {
+ 	return singleton;
+ }
+@@ -2934,6 +2948,7 @@ void RenderingServer::_bind_methods() {
+ 	BIND_ENUM_CONSTANT(RSE::VIEWPORT_SCALING_3D_MODE_METALFX_SPATIAL);
+ 	BIND_ENUM_CONSTANT(RSE::VIEWPORT_SCALING_3D_MODE_METALFX_TEMPORAL);
+ 	BIND_ENUM_CONSTANT(RSE::VIEWPORT_SCALING_3D_MODE_NEAREST);
++	BIND_ENUM_CONSTANT(RSE::VIEWPORT_SCALING_3D_MODE_FSR4);
+ 	BIND_ENUM_CONSTANT(RSE::VIEWPORT_SCALING_3D_MODE_MAX);
+ 
+ 	BIND_ENUM_CONSTANT(RSE::VIEWPORT_UPDATE_DISABLED);
+@@ -3545,6 +3560,10 @@ void RenderingServer::_bind_methods() {
+ 	ClassDB::bind_method(D_METHOD("set_default_clear_color", "color"), &RenderingServer::set_default_clear_color);
+ 
+ 	ClassDB::bind_method(D_METHOD("has_os_feature", "feature"), &RenderingServer::has_os_feature);
++	ClassDB::bind_method(D_METHOD("is_fsr4_available"), &RenderingServer::is_fsr4_available);
++	ClassDB::bind_method(D_METHOD("get_fsr4_version"), &RenderingServer::get_fsr4_version);
++	ClassDB::bind_method(D_METHOD("get_upscaler_gpu_time"), &RenderingServer::get_upscaler_gpu_time);
++	ClassDB::bind_method(D_METHOD("fsr4_reset_history"), &RenderingServer::fsr4_reset_history);
+ 	ClassDB::bind_method(D_METHOD("set_debug_generate_wireframes", "generate"), &RenderingServer::set_debug_generate_wireframes);
+ 
+ 	ClassDB::bind_method(D_METHOD("is_render_loop_enabled"), &RenderingServer::is_render_loop_enabled);
+@@ -3776,7 +3795,7 @@ void RenderingServer::init() {
+ 		String mode_hints;
+ 		String mode_hints_metal;
+ 		{
+-			Vector<String> mode_hints_arr = { "Nearest (Fastest):5", "Bilinear (Fastest):0", "FSR 1.0 (Fast):1", "FSR 2.2 (Slow):2" };
++			Vector<String> mode_hints_arr = { "Nearest (Fastest):5", "Bilinear (Fastest):0", "FSR 1.0 (Fast):1", "FSR 2.2 (Slow):2", "FSR 4 (AMD Vulkan):6" };
+ 			mode_hints = String(",").join(mode_hints_arr);
+ 
+ 			mode_hints_arr.push_back("MetalFX (Spatial - Fast):3");
+@@ -3790,6 +3809,12 @@ void RenderingServer::init() {
+ 	}
+ 	GLOBAL_DEF(PropertyInfo(Variant::FLOAT, "rendering/scaling_3d/scale", PROPERTY_HINT_RANGE, "0.1,2.0,0.0001"), 1.0);
+ 	GLOBAL_DEF(PropertyInfo(Variant::FLOAT, "rendering/scaling_3d/fsr_sharpness", PROPERTY_HINT_RANGE, "0,2,0.01"), 0.2f);
++	GLOBAL_DEF("rendering/scaling_3d/fsr4_version", "");
++	GLOBAL_DEF("rendering/scaling_3d/fsr4_debug", false);
++	GLOBAL_DEF("rendering/scaling_3d/fsr4_ortho_depth", true);
++	GLOBAL_DEF(PropertyInfo(Variant::FLOAT, "rendering/scaling_3d/fsr4_ortho_depth_m", PROPERTY_HINT_RANGE, "1,100,0.1"), 15.0f);
++	GLOBAL_DEF(PropertyInfo(Variant::FLOAT, "rendering/scaling_3d/fsr4_ortho_focus_m", PROPERTY_HINT_RANGE, "0,1000,0.1"), 70.0f);
++	GLOBAL_DEF(PropertyInfo(Variant::FLOAT, "rendering/scaling_3d/fsr4_sharpening", PROPERTY_HINT_RANGE, "0,1,0.01"), 0.0f);
+ 
+ 	GLOBAL_DEF(PropertyInfo(Variant::FLOAT, "rendering/textures/default_filters/texture_mipmap_bias", PROPERTY_HINT_RANGE, "-2,2,0.001"), 0.0f);
+ 	GLOBAL_DEF(PropertyInfo(Variant::INT, "rendering/textures/decals/filter", PROPERTY_HINT_ENUM, "Nearest (Fast),Linear (Fast),Nearest Mipmap (Fast),Linear Mipmap (Fast),Nearest Mipmap Anisotropic (Average),Linear Mipmap Anisotropic (Average)"), RSE::DECAL_FILTER_LINEAR_MIPMAPS);
+diff --git a/servers/rendering/rendering_server.h b/servers/rendering/rendering_server.h
+index d2491d2..b75dcd5 100644
+--- a/servers/rendering/rendering_server.h
++++ b/servers/rendering/rendering_server.h
+@@ -30,6 +30,8 @@
+ 
+ #pragma once
+ 
++#include "core/os/mutex.h"
++#include "core/templates/safe_refcount.h"
+ #include "core/io/image.h"
+ #include "core/templates/rid.h"
+ #include "core/variant/typed_array.h"
+@@ -64,6 +66,12 @@ class RenderingDevice;
+ class RenderingServer : public Object {
+ 	GDCLASS(RenderingServer, Object);
+ 
++	static inline SafeFlag fsr4_available{ false };
++	static inline SafeNumeric<uint32_t> fsr4_history_serial{ 0 };
++	static inline char fsr4_version[64] = {};
++	static inline SafeNumeric<uint32_t> upscaler_gpu_usec{ 0 };
++	static inline Mutex fsr4_mutex;
++
+ 	static RenderingServer *singleton;
+ 
+ 	int mm_policy = 0;
+@@ -1032,6 +1040,16 @@ public:
+ #endif
+ 	virtual bool has_os_feature(const String &p_feature) const = 0;
+ 
++	// FSR 4. The renderer reports what it found; the game reads it and asks for a history reset after a camera cut.
++	static void set_fsr4_info(bool p_available, const String &p_version);
++	static uint32_t get_fsr4_history_serial() { return fsr4_history_serial.get(); }
++	bool is_fsr4_available() const { return fsr4_available.is_set(); }
++	String get_fsr4_version() const;
++	// GPU milliseconds that FSR 2 or FSR 4 took in the last measured frame, 0 when neither ran.
++	static void set_upscaler_gpu_time(double p_msec) { upscaler_gpu_usec.set(uint32_t(MAX(p_msec, 0.0) * 1000.0)); }
++	double get_upscaler_gpu_time() const { return upscaler_gpu_usec.get() / 1000.0; }
++	void fsr4_reset_history() { fsr4_history_serial.increment(); }
++
+ 	virtual void set_debug_generate_wireframes(bool p_generate) = 0;
+ 
+ 	virtual void call_set_vsync_mode(DisplayServerEnums::VSyncMode p_mode, DisplayServerEnums::WindowID p_window) = 0;
+diff --git a/servers/rendering/rendering_server_default.cpp b/servers/rendering/rendering_server_default.cpp
+index 2d83384..e6a695f 100644
+--- a/servers/rendering/rendering_server_default.cpp
++++ b/servers/rendering/rendering_server_default.cpp
+@@ -142,6 +142,8 @@ void RenderingServerDefault::_draw(bool p_swap_buffers, double frame_step) {
+ 
+ 		uint64_t base_cpu = RSG::utilities->get_captured_timestamp_cpu_time(0);
+ 		uint64_t base_gpu = RSG::utilities->get_captured_timestamp_gpu_time(0);
++		uint64_t upscale_begin = 0;
++		double upscale_msec = 0.0;
+ 		for (uint32_t i = 0; i < RSG::utilities->get_captured_timestamps_count(); i++) {
+ 			uint64_t time_cpu = RSG::utilities->get_captured_timestamp_cpu_time(i);
+ 			uint64_t time_gpu = RSG::utilities->get_captured_timestamp_gpu_time(i);
+@@ -150,6 +152,10 @@ void RenderingServerDefault::_draw(bool p_swap_buffers, double frame_step) {
+ 
+ 			if (name.begins_with("vp_")) {
+ 				RSG::viewport->handle_timestamp(name, time_cpu, time_gpu);
++			} else if (name == "upscale_begin") {
++				upscale_begin = time_gpu;
++			} else if (name == "upscale_end") {
++				upscale_msec += double(time_gpu - upscale_begin) / 1000000.0;
+ 			}
+ 
+ 			if (RSG::utilities->capturing_timestamps) {
+@@ -160,6 +166,7 @@ void RenderingServerDefault::_draw(bool p_swap_buffers, double frame_step) {
+ 		}
+ 
+ 		frame_profile = new_profile;
++		set_upscaler_gpu_time(upscale_msec);
+ 	}
+ 
+ 	frame_profile_frame = RSG::utilities->get_captured_timestamps_frame();
+diff --git a/servers/rendering/rendering_server_enums.h b/servers/rendering/rendering_server_enums.h
+index eaa833a..e3efc67 100644
+--- a/servers/rendering/rendering_server_enums.h
++++ b/servers/rendering/rendering_server_enums.h
+@@ -474,6 +474,7 @@ enum ViewportScaling3DMode {
+ 	VIEWPORT_SCALING_3D_MODE_METALFX_SPATIAL,
+ 	VIEWPORT_SCALING_3D_MODE_METALFX_TEMPORAL,
+ 	VIEWPORT_SCALING_3D_MODE_NEAREST,
++	VIEWPORT_SCALING_3D_MODE_FSR4,
+ 	VIEWPORT_SCALING_3D_MODE_MAX,
+ 	VIEWPORT_SCALING_3D_MODE_OFF = 255, // for internal use only
+ };
+@@ -488,7 +489,7 @@ enum ViewportScaling3DType {
+ inline ViewportScaling3DType scaling_3d_mode_type(ViewportScaling3DMode p_mode) {
+ 	if (p_mode == VIEWPORT_SCALING_3D_MODE_NEAREST || p_mode == VIEWPORT_SCALING_3D_MODE_BILINEAR || p_mode == VIEWPORT_SCALING_3D_MODE_FSR || p_mode == VIEWPORT_SCALING_3D_MODE_METALFX_SPATIAL) {
+ 		return VIEWPORT_SCALING_3D_TYPE_SPATIAL;
+-	} else if (p_mode == VIEWPORT_SCALING_3D_MODE_FSR2 || p_mode == VIEWPORT_SCALING_3D_MODE_METALFX_TEMPORAL) {
++	} else if (p_mode == VIEWPORT_SCALING_3D_MODE_FSR2 || p_mode == VIEWPORT_SCALING_3D_MODE_METALFX_TEMPORAL || p_mode == VIEWPORT_SCALING_3D_MODE_FSR4) {
+ 		return VIEWPORT_SCALING_3D_TYPE_TEMPORAL;
+ 	}
+ 	return VIEWPORT_SCALING_3D_TYPE_NONE;
+diff --git a/thirdparty/amd-ffx-api/api/include/ffx_api.h b/thirdparty/amd-ffx-api/api/include/ffx_api.h
+new file mode 100644
+index 0000000..d351c16
+--- /dev/null
++++ b/thirdparty/amd-ffx-api/api/include/ffx_api.h
+@@ -0,0 +1,213 @@
++// This file is part of the FidelityFX SDK.
++//
++// Copyright (C) 2026 Advanced Micro Devices, Inc.
++// 
++// Permission is hereby granted, free of charge, to any person obtaining a copy
++// of this software and associated documentation files(the "Software"), to deal
++// in the Software without restriction, including without limitation the rights
++// to use, copy, modify, merge, publish, distribute, sublicense, and /or sell
++// copies of the Software, and to permit persons to whom the Software is
++// furnished to do so, subject to the following conditions :
++//
++// The above copyright notice and this permission notice shall be included in
++// all copies or substantial portions of the Software.
++//
++// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
++// THE SOFTWARE.
++
++#pragma once
++
++#if defined(__cplusplus)
++extern "C" {
++#endif  // #if defined(__cplusplus)
++
++#define FFX_API_ENTRY __declspec(dllexport)
++
++#include <stdint.h>
++
++enum FfxApiReturnCodes
++{
++    FFX_API_RETURN_OK                     = 0, ///< The oparation was successful.
++    FFX_API_RETURN_ERROR                  = 1, ///< An error occurred that is not further specified.
++    FFX_API_RETURN_ERROR_UNKNOWN_DESCTYPE = 2, ///< The structure type given was not recognized for the function or context with which it was used. This is likely a programming error.
++    FFX_API_RETURN_ERROR_RUNTIME_ERROR    = 3, ///< The underlying runtime (e.g. D3D12, Vulkan) or effect returned an error code.
++    FFX_API_RETURN_NO_PROVIDER            = 4, ///< No provider was found for the given structure type. This is likely a programming error.
++    FFX_API_RETURN_ERROR_MEMORY           = 5, ///< A memory allocation failed.
++    FFX_API_RETURN_ERROR_PARAMETER        = 6, ///< A parameter was invalid, e.g. a null pointer, empty resource or out-of-bounds enum value.
++    FFX_API_RETURN_PROVIDER_NO_SUPPORT_NEW_DESCTYPE = 7, ///< The structure type given is new and not supported in the old provider. This is likely fixed with driver upgrade or effect DLL upgrade.
++};
++
++typedef void* ffxContext;
++typedef uint32_t ffxReturnCode_t;
++
++#define FFX_API_EFFECT_MASK         0x00ff0000u
++#define FFX_API_BACKEND_MASK        0xff000000u
++#define FFX_API_EFFECT_ID_GENERAL   0x00000000u
++
++// Base Descriptor types
++typedef uint64_t ffxStructType_t;
++typedef struct ffxApiHeader
++{
++    ffxStructType_t      type;  ///< The structure type. Must always be set to the corresponding value for any structure (found nearby with a similar name).
++    struct ffxApiHeader* pNext; ///< Pointer to next structure, used for optional parameters and extensions. Can be null.
++} ffxApiHeader;
++
++typedef ffxApiHeader ffxCreateContextDescHeader;
++typedef ffxApiHeader ffxConfigureDescHeader;
++typedef ffxApiHeader ffxQueryDescHeader;
++typedef ffxApiHeader ffxDispatchDescHeader;
++
++// Extensions for global debug
++#define FFX_API_CONFIGURE_GLOBALDEBUG_LEVEL_SILENCE  0x0000000u
++#define FFX_API_CONFIGURE_GLOBALDEBUG_LEVEL_ERRORS   0x0000001u
++#define FFX_API_CONFIGURE_GLOBALDEBUG_LEVEL_WARNINGS 0x0000002u
++#define FFX_API_CONFIGURE_GLOBALDEBUG_LEVEL_VERBOSE  0xfffffffu
++
++enum FfxApiMsgType
++{
++    FFX_API_MESSAGE_TYPE_ERROR   = 0,
++    FFX_API_MESSAGE_TYPE_WARNING = 1,
++    FFX_API_MESSAGE_TYPE_COUNT
++};
++
++typedef void (*ffxApiMessage)(uint32_t type, const wchar_t* message);
++
++#define FFX_API_CONFIGURE_DESC_TYPE_GLOBALDEBUG 7u
++struct ffxConfigureDescGlobalDebug
++{
++    ffxConfigureDescHeader header;
++    uint64_t               effectId;
++    ffxApiMessage          fpMessage;  ///< A pointer to a function that can receive messages from the runtime. May be null.
++    uint32_t               debugLevel;
++};
++
++#define FFX_API_QUERY_DESC_TYPE_GET_VERSIONS 4u
++struct ffxQueryDescGetVersions
++{
++    ffxQueryDescHeader header;
++    uint64_t createDescType;    ///< Create description for the effect whose versions should be enumerated.
++    void* device;               ///< For DX12: pointer to ID3D12Device. For VK, pointer to VkDeviceContext.
++    uint64_t *outputCount;      ///< Input capacity of id and name arrays. Output number of returned versions. If initially zero, output is number of available versions.
++    uint64_t *versionIds;       ///< Output array of version ids to be used as version overrides. If null, only names and count are returned.
++    const char** versionNames;  ///< Output array of version names for display. If null, only ids and count are returned. If both this and versionIds are null, only count is returned.
++};
++
++#define FFX_API_DESC_TYPE_OVERRIDE_VERSION 5u
++struct ffxOverrideVersion
++{
++    ffxApiHeader header;
++    uint64_t versionId;  ///< Id of version to use. Must be a value returned from a query in ffxQueryDescGetVersions.versionIds array.
++};
++
++#define FFX_API_QUERY_DESC_TYPE_GET_PROVIDER_VERSION 6u
++struct ffxQueryGetProviderVersion
++{
++    ffxQueryDescHeader header;
++    uint64_t versionId;      ///< Id of provider being used for queried context. 0 if invalid.
++    const char* versionName; ///< Version name for display. If nullptr, the query was invalid.
++};
++
++// Memory allocation function. Must return a valid pointer to at least size bytes of memory aligned to hold any type.
++// May return null to indicate failure. Standard library malloc fulfills this requirement.
++typedef void* (*ffxAlloc)(void* pUserData, uint64_t size);
++
++// Memory deallocation function. May be called with null pointer as second argument.
++typedef void (*ffxDealloc)(void* pUserData, void* pMem);
++
++typedef struct ffxAllocationCallbacks
++{
++    void* pUserData;
++    ffxAlloc alloc;
++    ffxDealloc dealloc;
++} ffxAllocationCallbacks;
++
++// Creates a FFX object context.
++// Depending on the desc structures provided to this function, the context will be created with the desired version and attributes.
++// Non-zero return indicates error code.
++// Pointers passed in desc must remain live until ffxDestroyContext is called on the context.
++// MemCb may be null; the system allocator (malloc/free) will be used in this case.
++FFX_API_ENTRY ffxReturnCode_t ffxCreateContext(ffxContext* context, ffxCreateContextDescHeader* desc, const ffxAllocationCallbacks* memCb);
++typedef ffxReturnCode_t (*PfnFfxCreateContext)(ffxContext* context, ffxCreateContextDescHeader* desc, const ffxAllocationCallbacks* memCb);
++
++// Destroys an FFX object context.
++// Non-zero return indicates error code.
++// MemCb must be compatible with the callbacks passed into ffxCreateContext.
++FFX_API_ENTRY ffxReturnCode_t ffxDestroyContext(ffxContext* context, const ffxAllocationCallbacks* memCb);
++typedef ffxReturnCode_t (*PfnFfxDestroyContext)(ffxContext* context, const ffxAllocationCallbacks* memCb);
++
++// Configures the provided FFX object context.
++// If context is null, configure operates on any global state.
++// Non-zero return indicates error code.
++FFX_API_ENTRY ffxReturnCode_t ffxConfigure(ffxContext* context, const ffxConfigureDescHeader* desc);
++typedef ffxReturnCode_t (*PfnFfxConfigure)(ffxContext* context, const ffxConfigureDescHeader* desc);
++
++// Queries the provided FFX object context.
++// If context is null, query operates on any global state.
++// Non-zero return indicates error code.
++FFX_API_ENTRY ffxReturnCode_t ffxQuery(ffxContext* context, ffxQueryDescHeader* desc);
++typedef ffxReturnCode_t (*PfnFfxQuery)(ffxContext* context, ffxQueryDescHeader* desc);
++
++// Dispatches work on the given FFX object context defined by the dispatch descriptor.
++// Non-zero return indicates error code.
++FFX_API_ENTRY ffxReturnCode_t ffxDispatch(ffxContext* context, const ffxDispatchDescHeader* desc);
++typedef ffxReturnCode_t (*PfnFfxDispatch)(ffxContext* context, const ffxDispatchDescHeader* desc);
++
++// FFX_API_EFFECT_IDs
++#define FFX_API_EFFECT_ID_UPSCALE                       	0x00010000u
++#define FFX_API_EFFECT_ID_FRAMEGENERATION               	0x00020000u
++#define FFX_API_EFFECT_ID_FRAMEGENERATIONSWAPCHAIN      	0x00030000u
++// Need to keep this ID around for the deprecated VK frame gen swapchain 
++#define FFX_API_EFFECT_ID_FRAMEGENERATIONSWAPCHAIN_VK       0x00040000u
++#define FFX_API_EFFECT_ID_DENOISER                      	0x00050000u
++#define FFX_API_EFFECT_ID_RADIANCECACHE                   	0x00060000u
++#define FFX_API_EFFECT_COUNT                                6u
++
++#define FFX_API_MAKE_EFFECT_SUB_ID(effectId, subversion) ((effectId & FFX_API_EFFECT_MASK) | (subversion & ~FFX_API_EFFECT_MASK))
++
++// FFX_APID_BACKEND_IDs
++#define FFX_API_BACKEND_ID_DX12               0x00000000u
++#define FFX_API_BACKEND_ID_VK                 0x01000000u  // For new effects going forward, please use this backend ID for vulkan specifics
++#define FFX_API_BACKEND_ID_XBOX               0x02000000u  
++
++#define FFX_API_MAKE_BACKEND_SUB_ID(backendId, subversion) ((backendId & FFX_API_BACKEND_MASK) | (subversion & ~FFX_API_BACKEND_MASK))
++
++// Combiner for BACKEND-specific EFFECT sub-Ids
++#define FFX_API_MAKE_BACKEND_EFFECT_SUB_ID(backendId, effectId, subversion) ((subversion & ~FFX_API_EFFECT_MASK) | (effectId & FFX_API_EFFECT_MASK) | (backendId & FFX_API_BACKEND_MASK) | (subversion & ~(FFX_API_BACKEND_MASK | FFX_API_EFFECT_MASK)))
++
++// Pragma macros for controlling warnings so that deprecations take affect externally but can be suppressed internally.
++// This is so we can maintain the API/ABI until we are ready to make the breaking change.
++// These are sadly compiler specific.
++#if defined(_MSC_VER) && !defined(__clang__) && !defined(__GNUC__) && !defined(__INTEL_COMPILER)
++#define FFX_PRAGMA_WARNING_PUSH warning( push )
++#define FFX_PRAGMA_WARNING_POP warning( pop )
++#define FFX_PRAGMA_WARNING_DISABLE_DEPRECATIONS warning( disable: 4996 )
++#define FFX_PRAGMA_WARNING_WARN_DEPRECATIONS warning( default: 4996 )
++#elif defined(__clang__) || defined(__GNUC__)
++#define FFX_PRAGMA_WARNING_PUSH GCC diagnostic push
++#define FFX_PRAGMA_WARNING_POP GCC diagnostic pop
++#define FFX_PRAGMA_WARNING_DISABLE_DEPRECATIONS GCC diagnostic ignored "-Wdeprecated"
++#define FFX_PRAGMA_WARNING_WARN_DEPRECATIONS GCC diagnostic warning "-Wdeprecated"
++#else
++#define FFX_PRAGMA_WARNING_PUSH 
++#define FFX_PRAGMA_WARNING_POP 
++#define FFX_PRAGMA_WARNING_DISABLE_DEPRECATIONS 
++#endif
++
++#define FFX_DEPRECATION(message) [[deprecated(message)]]
++
++#define FFX_API_CONFIGURE_DESC_TYPE_GLOBALDEBUG1 0x0000001u
++struct FFX_DEPRECATION("Use ffxConfigureDescGlobalDebug instead of ffxConfigureDescGlobalDebug1.") ffxConfigureDescGlobalDebug1
++{
++    ffxConfigureDescHeader header;
++    ffxApiMessage          fpMessage;
++    uint32_t               debugLevel;
++};
++
++#if defined(__cplusplus)
++}
++#endif  // #if defined(__cplusplus)
+diff --git a/thirdparty/amd-ffx-api/api/include/ffx_api_types.h b/thirdparty/amd-ffx-api/api/include/ffx_api_types.h
+new file mode 100644
+index 0000000..380c4c0
+--- /dev/null
++++ b/thirdparty/amd-ffx-api/api/include/ffx_api_types.h
+@@ -0,0 +1,257 @@
++// This file is part of the FidelityFX SDK.
++//
++// Copyright (C) 2026 Advanced Micro Devices, Inc.
++// 
++// Permission is hereby granted, free of charge, to any person obtaining a copy
++// of this software and associated documentation files(the "Software"), to deal
++// in the Software without restriction, including without limitation the rights
++// to use, copy, modify, merge, publish, distribute, sublicense, and /or sell
++// copies of the Software, and to permit persons to whom the Software is
++// furnished to do so, subject to the following conditions :
++//
++// The above copyright notice and this permission notice shall be included in
++// all copies or substantial portions of the Software.
++//
++// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
++// THE SOFTWARE.
++
++#pragma once
++
++#include <stdint.h>
++#include <stdbool.h>
++
++/// An enumeration of surface formats. Needs to match enum FfxApiSurfaceFormat
++enum FfxApiSurfaceFormat
++{
++    FFX_API_SURFACE_FORMAT_UNKNOWN,                     ///< Unknown format
++    FFX_API_SURFACE_FORMAT_R32G32B32A32_TYPELESS,       ///< 32 bit per channel, 4 channel typeless format
++    FFX_API_SURFACE_FORMAT_R32G32B32A32_UINT,           ///< 32 bit per channel, 4 channel uint format
++    FFX_API_SURFACE_FORMAT_R32G32B32A32_FLOAT,          ///< 32 bit per channel, 4 channel float format
++    FFX_API_SURFACE_FORMAT_R16G16B16A16_FLOAT,          ///< 16 bit per channel, 4 channel float format
++    FFX_API_SURFACE_FORMAT_R32G32B32_FLOAT,             ///< 32 bit per channel, 3 channel float format
++    FFX_API_SURFACE_FORMAT_R32G32_FLOAT,                ///< 32 bit per channel, 2 channel float format
++    FFX_API_SURFACE_FORMAT_R8_UINT,                     ///< 8 bit per channel, 1 channel float format
++    FFX_API_SURFACE_FORMAT_R32_UINT,                    ///< 32 bit per channel, 1 channel float format
++    FFX_API_SURFACE_FORMAT_R8G8B8A8_TYPELESS,           ///<  8 bit per channel, 4 channel typeless format
++    FFX_API_SURFACE_FORMAT_R8G8B8A8_UNORM,              ///<  8 bit per channel, 4 channel unsigned normalized format
++    FFX_API_SURFACE_FORMAT_R8G8B8A8_SNORM,              ///<  8 bit per channel, 4 channel signed normalized format
++    FFX_API_SURFACE_FORMAT_R8G8B8A8_SRGB,               ///<  8 bit per channel, 4 channel srgb normalized
++    FFX_API_SURFACE_FORMAT_B8G8R8A8_TYPELESS,           ///<  8 bit per channel, 4 channel typeless format
++    FFX_API_SURFACE_FORMAT_B8G8R8A8_UNORM,              ///<  8 bit per channel, 4 channel unsigned normalized format
++    FFX_API_SURFACE_FORMAT_B8G8R8A8_SRGB,               ///<  8 bit per channel, 4 channel srgb normalized
++    FFX_API_SURFACE_FORMAT_R11G11B10_FLOAT,             ///< 32 bit 3 channel float format
++    FFX_API_SURFACE_FORMAT_R10G10B10A2_UNORM,           ///< 10 bit per 3 channel, 2 bit for 1 channel normalized format
++    FFX_API_SURFACE_FORMAT_R16G16_FLOAT,                ///< 16 bit per channel, 2 channel float format
++    FFX_API_SURFACE_FORMAT_R16G16_UINT,                 ///< 16 bit per channel, 2 channel unsigned int format
++    FFX_API_SURFACE_FORMAT_R16G16_SINT,                 ///< 16 bit per channel, 2 channel signed int format
++    FFX_API_SURFACE_FORMAT_R16_FLOAT,                   ///< 16 bit per channel, 1 channel float format
++    FFX_API_SURFACE_FORMAT_R16_UINT,                    ///< 16 bit per channel, 1 channel unsigned int format
++    FFX_API_SURFACE_FORMAT_R16_UNORM,                   ///< 16 bit per channel, 1 channel unsigned normalized format
++    FFX_API_SURFACE_FORMAT_R16_SNORM,                   ///< 16 bit per channel, 1 channel signed normalized format
++    FFX_API_SURFACE_FORMAT_R8_UNORM,                    ///<  8 bit per channel, 1 channel unsigned normalized format
++    FFX_API_SURFACE_FORMAT_R8G8_UNORM,                  ///<  8 bit per channel, 2 channel unsigned normalized format
++    FFX_API_SURFACE_FORMAT_R8G8_UINT,                   ///<  8 bit per channel, 2 channel unsigned integer format
++    FFX_API_SURFACE_FORMAT_R32_FLOAT,                   ///< 32 bit per channel, 1 channel float format
++    FFX_API_SURFACE_FORMAT_R9G9B9E5_SHAREDEXP,          ///<  9 bit per channel, 5 bit exponent format
++
++    FFX_API_SURFACE_FORMAT_R16G16B16A16_TYPELESS,       ///< 16 bit per channel, 4 channel typeless format
++    FFX_API_SURFACE_FORMAT_R32G32_TYPELESS,             ///< 32 bit per channel, 2 channel typeless format
++    FFX_API_SURFACE_FORMAT_R10G10B10A2_TYPELESS,        ///< 10 bit per 3 channel, 2 bit for 1 channel typeless format
++    FFX_API_SURFACE_FORMAT_R16G16_TYPELESS,             ///< 16 bit per channel, 2 channel typless format
++    FFX_API_SURFACE_FORMAT_R16_TYPELESS,                ///< 16 bit per channel, 1 channel typeless format
++    FFX_API_SURFACE_FORMAT_R8_TYPELESS,                 ///<  8 bit per channel, 1 channel typeless format
++    FFX_API_SURFACE_FORMAT_R8G8_TYPELESS,               ///<  8 bit per channel, 2 channel typeless format
++    FFX_API_SURFACE_FORMAT_R32_TYPELESS,                ///< 32 bit per channel, 1 channel typeless format
++    FFX_API_SURFACE_FORMAT_R32G32_UINT,                 ///< 32 bit per channel, 2 channel uint format
++    
++    FFX_API_SURFACE_FORMAT_R8_SNORM,                    ///<  8 bit per channel, 1 channel signed normalized format
++};
++
++/// An enumeration of resource usage.
++enum FfxApiResourceUsage
++{
++    FFX_API_RESOURCE_USAGE_READ_ONLY = 0,                   ///< No usage flags indicate a resource is read only.
++    FFX_API_RESOURCE_USAGE_RENDERTARGET = (1<<0),           ///< Indicates a resource will be used as render target.
++    FFX_API_RESOURCE_USAGE_UAV = (1<<1),                    ///< Indicates a resource will be used as UAV.
++    FFX_API_RESOURCE_USAGE_DEPTHTARGET = (1<<2),            ///< Indicates a resource will be used as depth target.
++    FFX_API_RESOURCE_USAGE_INDIRECT = (1<<3),               ///< Indicates a resource will be used as indirect argument buffer
++    FFX_API_RESOURCE_USAGE_ARRAYVIEW = (1<<4),              ///< Indicates a resource that will generate array views. Works on 2D and cubemap textures
++    FFX_API_RESOURCE_USAGE_STENCILTARGET = (1<<5),          ///< Indicates a resource will be used as stencil target.
++
++    FFX_API_RESOURCE_USAGE_DCC_RENDERTARGET = (1<<15),      ///< Indicates a resource that should specify optimal render target memory access flags (for console use)
++};
++
++
++/// An enumeration of resource states.
++enum FfxApiResourceState
++{
++    FFX_API_RESOURCE_STATE_COMMON               = (1 << 0),
++    FFX_API_RESOURCE_STATE_UNORDERED_ACCESS     = (1 << 1), ///< Indicates a resource is in the state to be used as UAV.
++    FFX_API_RESOURCE_STATE_COMPUTE_READ         = (1 << 2), ///< Indicates a resource is in the state to be read by compute shaders.
++    FFX_API_RESOURCE_STATE_PIXEL_READ           = (1 << 3), ///< Indicates a resource is in the state to be read by pixel shaders.
++    FFX_API_RESOURCE_STATE_PIXEL_COMPUTE_READ   = (FFX_API_RESOURCE_STATE_PIXEL_READ | FFX_API_RESOURCE_STATE_COMPUTE_READ), ///< Indicates a resource is in the state to be read by pixel or compute shaders.
++    FFX_API_RESOURCE_STATE_COPY_SRC             = (1 << 4), ///< Indicates a resource is in the state to be used as source in a copy command.
++    FFX_API_RESOURCE_STATE_COPY_DEST            = (1 << 5), ///< Indicates a resource is in the state to be used as destination in a copy command.
++    FFX_API_RESOURCE_STATE_GENERIC_READ         = (FFX_API_RESOURCE_STATE_COPY_SRC | FFX_API_RESOURCE_STATE_COMPUTE_READ),  ///< Indicates a resource is in generic (slow) read state.
++    FFX_API_RESOURCE_STATE_INDIRECT_ARGUMENT    = (1 << 6), ///< Indicates a resource is in the state to be used as an indirect command argument
++    FFX_API_RESOURCE_STATE_PRESENT              = (1 << 7), ///< Indicates a resource is in the state to be used to present to the swap chain
++    FFX_API_RESOURCE_STATE_RENDER_TARGET        = (1 << 8), ///< Indicates a resource is in the state to be used as render target
++    FFX_API_RESOURCE_STATE_DEPTH_ATTACHMENT     = (1 << 9), ///< Indicates a resource is in the state to be used as depth attachment
++};
++
++/// An enumeration of surface dimensions.
++enum FfxApiResourceDimension
++{
++    FFX_API_RESOURCE_DIMENSION_TEXTURE_1D,              ///< A resource with a single dimension.
++    FFX_API_RESOURCE_DIMENSION_TEXTURE_2D,              ///< A resource with two dimensions.
++};
++
++/// An enumeration of resource flags.
++enum FfxApiResourceFlags
++{
++    FFX_API_RESOURCE_FLAGS_NONE             = 0,            ///< No flags.
++    FFX_API_RESOURCE_FLAGS_ALIASABLE        = (1 << 0),     ///< A bit indicating a resource does not need to persist across frames.
++    FFX_API_RESOURCE_FLAGS_UNDEFINED        = (1 << 1),     ///< Special case flag used internally when importing resources that require additional setup
++};
++
++// An enumeration for different resource types
++enum FfxApiResourceType
++{
++    FFX_API_RESOURCE_TYPE_BUFFER,                       ///< The resource is a buffer.
++    FFX_API_RESOURCE_TYPE_TEXTURE1D,                    ///< The resource is a 1-dimensional texture.
++    FFX_API_RESOURCE_TYPE_TEXTURE2D,                    ///< The resource is a 2-dimensional texture.
++    FFX_API_RESOURCE_TYPE_TEXTURE_CUBE,                 ///< The resource is a cube map.
++    FFX_API_RESOURCE_TYPE_TEXTURE3D,                    ///< The resource is a 3-dimensional texture.
++};
++
++enum FfxApiBackbufferTransferFunction
++{
++    FFX_API_BACKBUFFER_TRANSFER_FUNCTION_SRGB,
++    FFX_API_BACKBUFFER_TRANSFER_FUNCTION_PQ,
++    FFX_API_BACKBUFFER_TRANSFER_FUNCTION_SCRGB
++};
++
++/// A structure encapsulating a 2-dimensional point, using 32bit unsigned integers.
++struct FfxApiDimensions2D
++{
++    uint32_t width;  ///< The width of a 2-dimensional range.
++    uint32_t height; ///< The height of a 2-dimensional range.
++};
++
++/// A structure encapsulating a 2-dimensional set of floating point coordinates.
++struct FfxApiFloatCoords2D
++{
++    float x; ///< The x coordinate of a 2-dimensional point.
++    float y; ///< The y coordinate of a 2-dimensional point.
++};
++
++/// A structure encapsulating a 3-dimensional set of floating point coordinates.
++struct FfxApiFloatCoords3D
++{
++    float x;  ///< The x coordinate of a 3-dimensional point.
++    float y;  ///< The y coordinate of a 3-dimensional point.
++    float z;  ///< The z coordinate of a 3-dimensional point.
++};
++
++/// A structure encapsulating a 2-dimensional rect.
++struct FfxApiRect2D
++{
++    int32_t left;
++    int32_t top;
++    int32_t width;
++    int32_t height;
++};
++
++/// A structure describing a resource.
++///
++/// @ingroup SDKTypes
++struct FfxApiResourceDescription
++{
++    uint32_t     type;      ///< The type of the resource.
++    uint32_t     format;    ///< The surface format.
++    union {
++        uint32_t width;     ///< The width of the texture resource.
++        uint32_t size;      ///< The size of the buffer resource.
++    };
++
++    union {
++        uint32_t height;    ///< The height of the texture resource.
++        uint32_t stride;    ///< The stride of the buffer resource.
++    };
++
++    union {
++        uint32_t depth;     ///< The depth of the texture resource.
++        uint32_t alignment; ///< The alignment of the buffer resource.
++    };
++
++    uint32_t     mipCount;  ///< Number of mips (or 0 for full mipchain).
++    uint32_t     flags;     ///< A set of resource flags.
++    uint32_t     usage;     ///< Resource usage flags.
++};
++
++#define FFX_RESOURCE_NAME_SIZE 64
++
++struct FfxApiResource
++{
++    void* resource;
++    struct FfxApiResourceDescription description;
++    uint32_t state;
++};
++
++//struct definition matches FfxApiEffectMemoryUsage
++typedef struct FfxApiEffectMemoryUsage
++{
++    uint64_t totalUsageInBytes;
++    uint64_t aliasableUsageInBytes;
++} FfxApiEffectMemoryUsage;
++
++/// A structure describing a constant buffer allocation.
++///
++/// @ingroup SDKTypes
++typedef struct FfxApiConstantBufferAllocation
++{
++    struct FfxApiResource resource;  ///< The resource representing the constant buffer resource.
++    uint64_t       handle;    ///< The binding handle for the constant buffer
++
++} FfxApiConstantBufferAllocation;
++
++/// A function definition for a constant buffer allocation callback
++/// Used to provide a constant buffer allocator to the calling backend
++///
++/// @param [in] data                       The constant buffer data.
++/// @param [in] dataSize                   The size of the constant buffer data.
++///
++/// @ingroup SDKTypes
++typedef FfxApiConstantBufferAllocation(*FfxApiConstantBufferAllocator)(void* data, const uint64_t dataSize);
++
++/// A 4-component floating point vector
++typedef struct FfxApiFloat4
++{
++    float x;
++    float y;
++    float z;
++    float w;
++} FfxApiFloat4;
++
++/// A 4x4 matrix in row-major layout with row-vector convention.
++/// This is the canonical format expected by FFX APIs.
++/// 
++/// Memory layout: rows[row_index][column_index]
++/// Mathematical convention: v * M (row vector multiplied by matrix)
++typedef struct FfxApiMatrix4x4
++{
++    FfxApiFloat4 rows[4];  ///< Four rows of the matrix. Access as rows[row].x, rows[row].y etc.
++} FfxApiMatrix4x4;
++
++/// An inclusive floating-point interval [min, max].
++/// Valid instances must satisfy min <= max.
++typedef struct FfxApiFloatBounds
++{
++    float min; ///< Lower bound of the interval.
++    float max; ///< Upper bound of the interval.
++} FfxApiFloatBounds;
+diff --git a/thirdparty/amd-ffx-api/upscalers/include/ffx_upscale.h b/thirdparty/amd-ffx-api/upscalers/include/ffx_upscale.h
+new file mode 100644
+index 0000000..9d4a3e5
+--- /dev/null
++++ b/thirdparty/amd-ffx-api/upscalers/include/ffx_upscale.h
+@@ -0,0 +1,230 @@
++// This file is part of the FidelityFX SDK.
++//
++// Copyright (C) 2026 Advanced Micro Devices, Inc.
++//
++// Permission is hereby granted, free of charge, to any person obtaining a copy
++// of this software and associated documentation files(the "Software"), to deal
++// in the Software without restriction, including without limitation the rights
++// to use, copy, modify, merge, publish, distribute, sublicense, and /or sell
++// copies of the Software, and to permit persons to whom the Software is
++// furnished to do so, subject to the following conditions :
++//
++// The above copyright notice and this permission notice shall be included in
++// all copies or substantial portions of the Software.
++//
++// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
++// THE SOFTWARE.
++
++#pragma once
++#include "../../api/include/ffx_api.h"
++#include "../../api/include/ffx_api_types.h"
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++#define FFX_UPSCALER_VERSION_MAJOR 4
++#define FFX_UPSCALER_VERSION_MINOR 1
++#define FFX_UPSCALER_VERSION_PATCH 2
++
++#define FFX_UPSCALER_MAKE_VERSION(major, minor, patch) (((major) << 22) | ((minor) << 12) | (patch))
++#define FFX_UPSCALER_VERSION                           FFX_UPSCALER_MAKE_VERSION(FFX_UPSCALER_VERSION_MAJOR, FFX_UPSCALER_VERSION_MINOR, FFX_UPSCALER_VERSION_PATCH)
++
++enum FfxApiUpscaleQualityMode
++{
++    FFX_UPSCALE_QUALITY_MODE_NATIVEAA          = 0,  ///< Perform upscaling with a per-dimension upscaling ratio of 1.0x.
++    FFX_UPSCALE_QUALITY_MODE_QUALITY           = 1,  ///< Perform upscaling with a per-dimension upscaling ratio of 1.5x.
++    FFX_UPSCALE_QUALITY_MODE_BALANCED          = 2,  ///< Perform upscaling with a per-dimension upscaling ratio of 1.7x.
++    FFX_UPSCALE_QUALITY_MODE_PERFORMANCE       = 3,  ///< Perform upscaling with a per-dimension upscaling ratio of 2.0x.
++    FFX_UPSCALE_QUALITY_MODE_ULTRA_PERFORMANCE = 4   ///< Perform upscaling with a per-dimension upscaling ratio of 3.0x.
++};
++
++enum FfxApiCreateContextUpscaleFlags
++{
++    FFX_UPSCALE_ENABLE_HIGH_DYNAMIC_RANGE                 = (1 << 0),  ///< A bit indicating if the input color data provided is using a high-dynamic range.
++    FFX_UPSCALE_ENABLE_DISPLAY_RESOLUTION_MOTION_VECTORS  = (1 << 1),  ///< A bit indicating if the motion vectors are rendered at display resolution.
++    FFX_UPSCALE_ENABLE_MOTION_VECTORS_JITTER_CANCELLATION = (1 << 2),  ///< A bit indicating that the motion vectors have the jittering pattern applied to them.
++    FFX_UPSCALE_ENABLE_DEPTH_INVERTED                     = (1 << 3),  ///< A bit indicating that the input depth buffer data provided is inverted [1..0].
++    FFX_UPSCALE_ENABLE_DEPTH_INFINITE                     = (1 << 4),  ///< A bit indicating that the input depth buffer data provided is using an infinite far plane.
++    FFX_UPSCALE_ENABLE_AUTO_EXPOSURE                      = (1 << 5),  ///< A bit indicating if automatic exposure should be applied to input color data.
++    FFX_UPSCALE_ENABLE_DYNAMIC_RESOLUTION                 = (1 << 6),  ///< A bit indicating that the application uses dynamic resolution scaling.
++    FFX_UPSCALE_ENABLE_DEBUG_CHECKING                     = (1 << 7),  ///< A bit indicating that the runtime should check some API values and report issues.
++    FFX_UPSCALE_ENABLE_NON_LINEAR_COLORSPACE              = (1 << 8),  ///< A bit indicating that the color resource contains perceptual (gamma corrected) colors
++    FFX_UPSCALE_ENABLE_DEBUG_VISUALIZATION                = (1 << 9),  ///< A bit indicating if debug visualization is allowed. (memory consumption could increase)
++};
++
++enum FfxApiDispatchFsrUpscaleFlags
++{
++    FFX_UPSCALE_FLAG_DRAW_DEBUG_VIEW       = (1 << 0),  ///< A bit indicating that the output resource will contain debug views with relevant information.
++    FFX_UPSCALE_FLAG_NON_LINEAR_COLOR_SRGB = (1 << 1),  ///< A bit indicating that the input color resource contains perceptual sRGB colors
++    FFX_UPSCALE_FLAG_NON_LINEAR_COLOR_PQ   = (1 << 2),  ///< A bit indicating that the input color resource contains perceptual PQ colors
++};
++
++enum FfxApiDispatchUpscaleAutoreactiveFlags
++{
++    FFX_UPSCALE_AUTOREACTIVEFLAGS_APPLY_TONEMAP        = (1 << 0),  ///< Apply tonemapping function prior to calculating reactivity.
++    FFX_UPSCALE_AUTOREACTIVEFLAGS_APPLY_INVERSETONEMAP = (1 << 1),  ///< Apply inverse tonemapping function prior to calculating reactivity.
++    FFX_UPSCALE_AUTOREACTIVEFLAGS_APPLY_THRESHOLD      = (1 << 2),  ///< Compare to a threshold value and only record reactivity above the threshold.
++    FFX_UPSCALE_AUTOREACTIVEFLAGS_USE_COMPONENTS_MAX   = (1 << 3),  ///< When enabled use the max. component value, otherwise use the length to calculate reactivity.
++};
++
++#define FFX_API_CREATE_CONTEXT_DESC_TYPE_UPSCALE FFX_API_MAKE_EFFECT_SUB_ID(FFX_API_EFFECT_ID_UPSCALE, 0x00)
++struct ffxCreateContextDescUpscale
++{
++    ffxCreateContextDescHeader header;          ///< Header descriptor, use type FFX_API_CREATE_CONTEXT_DESC_TYPE_UPSCALE.
++    uint32_t                   flags;           ///< Zero or a combination of values from FfxApiCreateContextUpscaleFlags.
++    struct FfxApiDimensions2D  maxRenderSize;   ///< The maximum size that rendering will be performed at.
++    struct FfxApiDimensions2D  maxUpscaleSize;  ///< The size of the presentation resolution targeted by the upscaling process.
++    ffxApiMessage              fpMessage;       ///< A pointer to a function that can receive messages from the runtime. May be null.
++};
++
++#define FFX_API_DISPATCH_DESC_TYPE_UPSCALE FFX_API_MAKE_EFFECT_SUB_ID(FFX_API_EFFECT_ID_UPSCALE, 0x01)
++struct ffxDispatchDescUpscale
++{
++    ffxDispatchDescHeader      header;                      ///< Header descriptor, use type FFX_API_DISPATCH_DESC_TYPE_UPSCALE.
++    void*                      commandList;                 ///< Command list to record upscaling rendering commands into.
++    struct FfxApiResource      color;                       ///< Color buffer for the current frame (at render resolution).
++    struct FfxApiResource      depth;                       ///< 32bit depth values for the current frame (at render resolution).
++    struct FfxApiResource      motionVectors;               ///< 2-dimensional motion vectors (at render resolution if <c><i>FFX_FSR_ENABLE_DISPLAY_RESOLUTION_MOTION_VECTORS</i></c> is not set).
++    struct FfxApiResource      exposure;                    ///< Optional resource containing a 1x1 exposure value.
++    struct FfxApiResource      reactive;                    ///< Optional resource containing alpha value of reactive objects in the scene.
++    struct FfxApiResource      transparencyAndComposition;  ///< Optional resource containing alpha value of special objects in the scene.
++    struct FfxApiResource      output;                      ///< Output color buffer for the current frame (at presentation resolution).
++    struct FfxApiFloatCoords2D jitterOffset;                ///< The subpixel jitter offset applied to the camera.
++    struct FfxApiFloatCoords2D motionVectorScale;           ///< The scale factor to convert motion vectors to pixel space. Internally: pixelSpaceMV = motionVector * motionVectorScale. Set to renderSize if motion vectors are in UV space [0,1], or to (1.0, 1.0) if motion vectors are already in pixel space. When using display-resolution motion vectors, set to displaySize.
++    struct FfxApiDimensions2D  renderSize;                  ///< The resolution that was used for rendering the input resources.
++    struct FfxApiDimensions2D  upscaleSize;                 ///< The resolution that the upscaler will upscale to (optional, assumed maxUpscaleSize otherwise).
++    bool                       enableSharpening;            ///< Enable an additional sharpening pass.
++    float                      sharpness;                   ///< The sharpness value between 0 and 1, where 0 is no additional sharpness and 1 is maximum additional sharpness.
++    float                      frameTimeDelta;              ///< The time elapsed since the last frame (expressed in milliseconds).
++    float                      preExposure;                 ///< The pre exposure value (must be > 0.0f)
++    bool                       reset;                       ///< A boolean value which when set to true, indicates the camera has moved discontinuously.
++    float                      cameraNear;                  ///< The distance to the near plane of the camera.
++    float                      cameraFar;                   ///< The distance to the far plane of the camera.
++    float                      cameraFovAngleVertical;      ///< The camera angle field of view in the vertical direction (expressed in radians).
++    float                      viewSpaceToMetersFactor;     ///< The scale factor to convert view space units to meters
++    uint32_t                   flags;                       ///< Zero or a combination of values from FfxApiDispatchFsrUpscaleFlags.
++};
++
++#define FFX_API_QUERY_DESC_TYPE_UPSCALE_GETUPSCALERATIOFROMQUALITYMODE FFX_API_MAKE_EFFECT_SUB_ID(FFX_API_EFFECT_ID_UPSCALE, 0x02)
++struct ffxQueryDescUpscaleGetUpscaleRatioFromQualityMode
++{
++    ffxQueryDescHeader header;            ///< Header descriptor, use type FFX_API_QUERY_DESC_TYPE_UPSCALE_GETUPSCALERATIOFROMQUALITYMODE.
++    uint32_t           qualityMode;       ///< The desired quality mode for FSR upscaling.
++    float*             pOutUpscaleRatio;  ///< A pointer to a <c>float</c> which will hold the upscaling the per-dimension upscaling ratio.
++};
++
++#define FFX_API_QUERY_DESC_TYPE_UPSCALE_GETRENDERRESOLUTIONFROMQUALITYMODE FFX_API_MAKE_EFFECT_SUB_ID(FFX_API_EFFECT_ID_UPSCALE, 0x03)
++struct ffxQueryDescUpscaleGetRenderResolutionFromQualityMode
++{
++    ffxQueryDescHeader header;            ///< Header descriptor, use type FFX_API_QUERY_DESC_TYPE_UPSCALE_GETRENDERRESOLUTIONFROMQUALITYMODE.
++    uint32_t           displayWidth;      ///< The target display resolution width.
++    uint32_t           displayHeight;     ///< The target display resolution height.
++    uint32_t           qualityMode;       ///< The desired quality mode for FSR upscaling.
++    uint32_t*          pOutRenderWidth;   ///< A pointer to a <c>uint32_t</c> which will hold the calculated render resolution width.
++    uint32_t*          pOutRenderHeight;  ///< A pointer to a <c>uint32_t</c> which will hold the calculated render resolution height.
++};
++
++#define FFX_API_QUERY_DESC_TYPE_UPSCALE_GETJITTERPHASECOUNT FFX_API_MAKE_EFFECT_SUB_ID(FFX_API_EFFECT_ID_UPSCALE, 0x04)
++struct ffxQueryDescUpscaleGetJitterPhaseCount
++{
++    ffxQueryDescHeader header;          ///< Header descriptor, use type FFX_API_QUERY_DESC_TYPE_UPSCALE_GETJITTERPHASECOUNT.
++    uint32_t           renderWidth;     ///< The render resolution width.
++    uint32_t           displayWidth;    ///< The output resolution width.
++    int32_t*           pOutPhaseCount;  ///< A pointer to a <c>int32_t</c> which will hold the jitter phase count for the scaling factor between <c><i>renderWidth</i></c> and <c><i>displayWidth</i></c>.
++};
++
++#define FFX_API_QUERY_DESC_TYPE_UPSCALE_GETJITTEROFFSET FFX_API_MAKE_EFFECT_SUB_ID(FFX_API_EFFECT_ID_UPSCALE, 0x05)
++struct ffxQueryDescUpscaleGetJitterOffset
++{
++    ffxQueryDescHeader header;      ///< Header descriptor, use type FFX_API_QUERY_DESC_TYPE_UPSCALE_GETJITTEROFFSET.
++    int32_t            index;       ///< The index within the jitter sequence.
++    int32_t            phaseCount;  ///< The length of jitter phase. See <c><i>ffxQueryDescFsrGetJitterPhaseCount</i></c>.
++    float*             pOutX;       ///< A pointer to a <c>float</c> which will contain the subpixel jitter offset for the x dimension.
++    float*             pOutY;       ///< A pointer to a <c>float</c> which will contain the subpixel jitter offset for the y dimension.
++};
++
++#define FFX_API_DISPATCH_DESC_TYPE_UPSCALE_GENERATEREACTIVEMASK FFX_API_MAKE_EFFECT_SUB_ID(FFX_API_EFFECT_ID_UPSCALE, 0x06)
++struct ffxDispatchDescUpscaleGenerateReactiveMask
++{
++    ffxDispatchDescHeader     header;           ///< Header descriptor, use type FFX_API_DISPATCH_DESC_TYPE_UPSCALE_GENERATEREACTIVEMASK.
++    void*                     commandList;      ///< The <c><i>FfxCommandList</i></c> to record FSRUPSCALE rendering commands into.
++    struct FfxApiResource     colorOpaqueOnly;  ///< A <c><i>FfxApiResource</i></c> containing the opaque only color buffer for the current frame (at render resolution).
++    struct FfxApiResource     colorPreUpscale;  ///< A <c><i>FfxApiResource</i></c> containing the opaque+translucent color buffer for the current frame (at render resolution).
++    struct FfxApiResource     outReactive;      ///< A <c><i>FfxApiResource</i></c> containing the surface to generate the reactive mask into.
++    struct FfxApiDimensions2D renderSize;       ///< The resolution that was used for rendering the input resources.
++    float                     scale;            ///< A value to scale the output
++    float                     cutoffThreshold;  ///< A threshold value to generate a binary reactive mask
++    float                     binaryValue;      ///< A value to set for the binary reactive mask
++    uint32_t                  flags;            ///< Flags to determine how to generate the reactive mask
++};
++
++#define FFX_API_CONFIGURE_DESC_TYPE_UPSCALE_KEYVALUE FFX_API_MAKE_EFFECT_SUB_ID(FFX_API_EFFECT_ID_UPSCALE, 0x07)
++struct ffxConfigureDescUpscaleKeyValue
++{
++    ffxConfigureDescHeader header;  ///< Header descriptor, use type FFX_API_CONFIGURE_DESC_TYPE_UPSCALE_KEYVALUE.
++    uint64_t               key;     ///< Configuration key, member of the FfxApiConfigureUpscaleKey enumeration.
++    uint64_t               u64;     ///< Integer value or enum value to set.
++    void*                  ptr;     ///< Pointer to set or pointer to value to set.
++};
++
++enum FfxApiConfigureUpscaleKey
++{
++    FFX_API_CONFIGURE_UPSCALE_KEY_FVELOCITYFACTOR              = 0,  ///< Override constant buffer fVelocityFactor. The float value is casted from void * ptr. Value of 0.0f can improve temporal stability of bright pixels. Default value is 1.0f. Value is clamped to [0.0f, 1.0f].
++    FFX_API_CONFIGURE_UPSCALE_KEY_FREACTIVENESSSCALE           = 1,  ///< Override constant buffer fReactivenessScale. The float value is casted from void * ptr. Meant for development purpose to test if writing a larger value to reactive mask, reduces ghosting. Default value is 1.0f. Value is clamped to [0.0f, +infinity].
++    FFX_API_CONFIGURE_UPSCALE_KEY_FSHADINGCHANGESCALE          = 2,  ///< Override fShadingChangeScale. Increasing this scales fsr3.1 computed shading change value at read to have higher reactiveness. Default value is 1.0f. Value is clamped to [0.0f, +infinity].
++    FFX_API_CONFIGURE_UPSCALE_KEY_FACCUMULATIONADDEDPERFRAME   = 3,  ///< Override constant buffer fAccumulationAddedPerFrame. Corresponds to amount of accumulation added per frame at pixel coordinate where disocclusion occured or when reactive mask value is > 0.0f. Decreasing this and drawing the ghosting object (IE no mv) to reactive mask with value close to 1.0f can decrease temporal ghosting. Decreasing this value could result in more thin feature pixels flickering. Default value is 0.333. Value is clamped to [0.0f, 1.0f].
++    FFX_API_CONFIGURE_UPSCALE_KEY_FMINDISOCCLUSIONACCUMULATION = 4,  ///< Override constant buffer fMinDisocclusionAccumulation. Increasing this value may reduce white pixel temporal flickering around swaying thin objects that are disoccluding one another often. Too high value may increase ghosting. A sufficiently negative value means for pixel coordinate at frame N that is disoccluded, add fAccumulationAddedPerFrame starting at frame N+2. Default value is -0.333. Value is clamped to [-1.0f, 1.0f].
++};
++
++#define FFX_API_QUERY_DESC_TYPE_UPSCALE_GPU_MEMORY_USAGE FFX_API_MAKE_EFFECT_SUB_ID(FFX_API_EFFECT_ID_UPSCALE, 0x08)
++struct ffxQueryDescUpscaleGetGPUMemoryUsage
++{
++    ffxQueryDescHeader              header;                 ///< Header descriptor, use type FFX_API_QUERY_DESC_TYPE_UPSCALE_GPU_MEMORY_USAGE.
++    struct FfxApiEffectMemoryUsage* gpuMemoryUsageUpscaler; ///< Output values by Query() call.
++};
++
++#define FFX_API_QUERY_DESC_TYPE_UPSCALE_GPU_MEMORY_USAGE_V2 FFX_API_MAKE_EFFECT_SUB_ID(FFX_API_EFFECT_ID_UPSCALE, 0x09)
++struct ffxQueryDescUpscaleGetGPUMemoryUsageV2
++{
++    ffxQueryDescHeader              header;                  ///< Header descriptor, use type FFX_API_QUERY_DESC_TYPE_UPSCALE_GPU_MEMORY_USAGE_V2.
++    void*                           device;                  ///< For DX12: pointer to ID3D12Device. For VK, pointer to VkDeviceContext. App needs to fill out before Query() call.
++    struct FfxApiDimensions2D       maxRenderSize;           ///< App needs to fill out before Query() call.
++    struct FfxApiDimensions2D       maxUpscaleSize;          ///< App needs to fill out before Query() call.
++    uint32_t                        flags;                   ///< Zero or a combination of values from FfxApiCreateContextUpscaleFlags. App needs to fill out before Query() call.
++    struct FfxApiEffectMemoryUsage* gpuMemoryUsageUpscaler;  ///< Output values by Query() call.
++};
++
++enum FfxApiQueryResourceIdentifiers
++{
++    FFX_API_QUERY_RESOURCE_INPUT_COLOR                   = (1 << 0),  ///< Color buffer for the current frame (at render resolution).
++    FFX_API_QUERY_RESOURCE_INPUT_DEPTH                   = (1 << 1),  ///< 32bit depth values for the current frame (at render resolution).
++    FFX_API_QUERY_RESOURCE_INPUT_MV                      = (1 << 2),  ///< 2-dimensional motion vectors (at render resolution if FFX_FSR_ENABLE_DISPLAY_RESOLUTION_MOTION_VECTORS is not set).
++    FFX_API_QUERY_RESOURCE_INPUT_EXPOSURE                = (1 << 3),  ///< A 1x1 texture containing exposure value or the FFX_UPSCALE_ENABLE_AUTO_EXPOSURE set at context creation.
++    FFX_API_QUERY_RESOURCE_INPUT_REACTIVEMASK            = (1 << 4),  ///< An R8 UNORM texture at render resolution that controls the influence of pixel history on upscaling result.
++    FFX_API_QUERY_RESOURCE_INPUT_TRANSPARENCYCOMPOSITION = (1 << 5),  ///< An R8 UNORM texture at render resolution that controls the blending of color in the upscaling result.
++};
++
++#define FFX_API_QUERY_DESC_TYPE_UPSCALE_GET_RESOURCE_REQUIREMENTS FFX_API_MAKE_EFFECT_SUB_ID(FFX_API_EFFECT_ID_UPSCALE, 0x0a)
++struct ffxQueryDescUpscaleGetResourceRequirements
++{
++    ffxQueryDescHeader header;              ///< Header descriptor, use type FFX_API_QUERY_DESC_TYPE_UPSCALE_GET_RESOURCE_REQUIREMENTS.
++    uint64_t           required_resources;  ///< resources 64b bitfield, that given current context state, are required for effect correctness.
++    uint64_t           optional_resources;  ///< resources 64b bitfield, that given current context state, will be consumed if provided, but are optional.
++};
++
++#define FFX_API_CREATE_CONTEXT_DESC_TYPE_UPSCALE_VERSION FFX_API_MAKE_EFFECT_SUB_ID(FFX_API_EFFECT_ID_UPSCALE, 0x0b)
++struct ffxCreateContextDescUpscaleVersion
++{
++    ffxCreateContextDescHeader header;   ///< Header descriptor, use type FFX_API_CREATE_CONTEXT_DESC_TYPE_UPSCALE_VERSION.
++    uint32_t                   version;  ///< The version of the API the application was built against. This must be set to FFX_UPSCALER_VERSION.
++};
++
++#ifdef __cplusplus
++}
++#endif

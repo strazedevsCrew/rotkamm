@@ -5,6 +5,7 @@ render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 uniform sampler2D dirt : filter_linear_mipmap_anisotropic,repeat_enable;
 // Silbersee: swept profile, the height comes from the place above the road. Never painted.
 uniform bool valley=false;
+#include "res://shaders/waldlicht.gdshaderinc"
 varying vec3 wp;
 void vertex(){wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;}
 void fragment(){
@@ -36,6 +37,7 @@ void fragment(){
 	m=mix(m,vec3(.150,.062,.022)*(.6+.8*fine.g),rust*.75);
 	m*=1.-.30*seam-.10*line+.10*brad;
 	ALBEDO=m;
+	AO=wood_light(wp.xz).r;
 	METALLIC=clamp(mix(.72,.0,paint)-.55*grime-.7*rust,0.,1.);
 	ROUGHNESS=clamp(mix(.50,.46,paint)+.20*(noise.b-.4)+.18*(spangle.r-.5)+.25*grime+.35*rust-.14*scrape,.22,.95);
 	SPECULAR=.42;

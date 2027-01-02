@@ -85,7 +85,7 @@ func init(textures:Array):
 	if !compile_program("falten",source("falten")):return
 	as_tree.fold_shader=shaders.falten
 	as_tree.fold_pipeline=pipelines.falten
-	frame_ubo=rd.uniform_buffer_create(256)
+	frame_ubo=rd.uniform_buffer_create(272)
 	var state=RDSamplerState.new()
 	sampler=rd.sampler_create(state)
 	state.mag_filter=RenderingDevice.SAMPLER_FILTER_LINEAR
@@ -269,7 +269,7 @@ func camera(data:RenderSceneData,half:bool):
 	var now=Vector4(light_data[0],light_data[1],light_data[2],light_data[3])
 	var fresh=!valid or now.distance_to(last_sun)>.04 or last_cloud!=cloud or last_steps!=steps
 	row=0 if fresh else frame%16*(SKY.y/16)
-	params.append_array([wind,steps,row,cabin])
+	params.append_array([wind,steps,row,cabin,proj.z.x,proj.z.y,0.,0.])
 	last_cloud=cloud
 	last_sun=now
 	last_steps=steps

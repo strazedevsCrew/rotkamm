@@ -73,6 +73,7 @@ func build_terrain():
 		m.set_shader_parameter("boden_anteil",.8)
 	weather.landscape.set_shader_parameter("boden_art",load("res://assets/eifel/boden_art.webp"))
 	surfaces=[weather.landscape,weather.asphalt,steel,net,house]
+	weather.wood_light([weather.landscape,weather.asphalt,weather.apron,steel])
 	stream("terrain")
 	stream("buildings")
 
@@ -108,6 +109,7 @@ func tick(delta:float):
 # ---- Wood: every tree of the survey stands in wald.dat ----
 func forest():
 	wood_setup()
+	weather.wood_light(wood_mats)
 	var input=source("wald")
 	var f=input[0]
 	for j in input[1]:

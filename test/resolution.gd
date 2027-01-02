@@ -27,6 +27,9 @@ func begin():
 	g=load("res://main.tscn").instantiate()
 	root.add_child(g)
 	Engine.max_fps=30
+	# The plain sizes. FSR has its own test.
+	g.weather.fsr=0
+	g.weather.scale_view()
 	await settle()
 	var list=g.resolutions()
 	var native=g.display_size()

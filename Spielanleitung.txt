@@ -1,4 +1,4 @@
-ROTKAMM  4.14.0
+ROTKAMM  4.15.0
 Nürburgring Nordschleife  ·  Silbersee
 
 DEINE ERSTE FAHRT
@@ -323,9 +323,14 @@ richtet sich nach dem Fenster und der Grafikqualität. Eine kleinere Auflösung 
 Bilder pro Sekunde, Texte und Anzeigen bleiben scharf. Im Fenstermodus
 ändert sich auch die Fenstergröße.
 Die Einstellungen haben drei Seiten: Bild, Fahren und Spiel. Mit Tab (Controller:
-LB und RB) wechselst du die Seite. „Bildrate halten“ rechnet das 3D-Bild
-vorübergehend etwas kleiner, wenn es zu langsam wird. Anzeigen und Schrift
-bleiben scharf. Auf der Seite „Spiel“ blendest du die Bildrate beim Fahren ein.
+LB und RB) wechselst du die Seite. Auf der Seite „Spiel“ blendest du die
+Bildrate beim Fahren ein.
+
+„AMD FSR“ setzt jedes Bild aus mehreren zusammen. Blätter, Zäune und Schatten
+werden ruhiger. „Nativ“ rechnet alle Bildpunkte, die Stufen darunter weniger und
+bringen mehr Bilder pro Sekunde. Radeon-Karten ab der
+RX 6000 nutzen FSR 4, alle anderen FSR 2. Das Spiel wählt selbst. Die beiden Dateien
+amd_fidelityfx_….dll müssen dafür neben der EXE liegen.
 
 Unter F2 kannst du außerdem globale Beleuchtung, Bildschirmspiegelungen (SSR),
 Schatten, Nebel, volumetrische Wolken und Bloom einstellen. Bei niedriger

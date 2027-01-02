@@ -27,6 +27,7 @@
 !/build/anzeigen/
 !/build/eifel/
 !/build/source/
+!/build/motor/
 /build/eifel/*
 !/build/eifel/*.py
 !/build/eifel/*.json

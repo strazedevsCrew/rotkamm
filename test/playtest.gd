@@ -158,9 +158,10 @@ func start():
 		verify(g.show_rate and g.hud.page==2,"third page with the frame rate display")
 		await press("show_rate")
 		await press("page_0")
-		await press("steady")
-		verify(g.weather.steady==75,"frame rate to keep")
-		await press("steady",-1)
+		await press("fsr")
+		verify(g.weather.fsr_level()==4 and root.scaling_3d_mode==Viewport.SCALING_3D_MODE_FSR2 and root.msaa_3d==Viewport.MSAA_DISABLED,"mouse changes the FSR level")
+		for i in 4:await press("fsr",-1)
+		verify(g.weather.fsr_level()==0 and root.scaling_3d_mode!=Viewport.SCALING_3D_MODE_FSR2,"FSR can be switched off")
 		# Every offered size leads to that number of picture lines, never more than one and a half times the window.
 		var offers=g.resolutions()
 		verify(offers.size()>=4 and offers[0]==0 and offers[-2]==g.display_size().y and offers[-1]==int(g.display_size().y*1.5) and g.resolution==0,"resolution list ends with the monitor")

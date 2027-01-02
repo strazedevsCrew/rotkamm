@@ -41,6 +41,7 @@ func setup(track,sky):
 	if course.ring:
 		material.set_shader_parameter("boden",load("res://assets/eifel/boden.webp"))
 		material.set_shader_parameter("boden_anteil",.8)
+		weather.wood_light([material])
 	material.set_shader_parameter("scan_c",weather.load_scans()[0])
 	var mesh=clump()
 	for b in blades:

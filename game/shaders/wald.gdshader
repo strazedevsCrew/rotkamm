@@ -1,10 +1,17 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert, alpha_to_coverage;
 #include "res://shaders/wald.gdshaderinc"
+#include "res://shaders/waldlicht.gdshaderinc"
+varying vec2 licht;
 
 uniform sampler2D zweig_c : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D zweig_n : filter_linear_mipmap_anisotropic, repeat_disable;
 varying vec3 huelle;
+// The shadow of a tree comes from flat cards through its own axis. Without care they cut the
+// crown into a light and a dark half with a hard round border.
+uniform vec3 sonne = vec3(.456,.568,-.778);
+varying float vor;
+varying float tiefe;
 
 void vertex() {
 	vec3 origin = MODEL_MATRIX[3].xyz;
@@ -13,6 +20,17 @@ void vertex() {
 	VERTEX += brise(origin, floor(UV2.y), fract(UV2.y));
 	if (verborgen()) VERTEX = vec3(0.);
 	huelle = normalize(MODEL_NORMAL_MATRIX * NORMAL);
+	// Look for shadows from the sunny side of the own cards. Depth in the crown replaces them.
+	vec2 hin = normalize(sonne.xz);
+	vec2 rel = (MODEL_MATRIX * vec4(VERTEX,1.)).xz - origin.xz;
+	float laengs = dot(rel,hin);
+	float quer = abs(dot(rel,vec2(-hin.y,hin.x)));
+	vor = max(0.,.7 + 1.15*quer - laengs)/length(normalize(sonne).xz);
+	tiefe = smoothstep(1.,-5.,laengs);
+	// Under a closed roof of crowns only the tops see the sky.
+	vec3 offen = wood_light(origin.xz);
+	float hoch = (MODEL_MATRIX * vec4(VERTEX,1.)).y - origin.y;
+	licht = vec2(mix(mix(.34,1.,offen.r),1.,smoothstep(1.,15.,hoch)),offen.b);
 }
 
 void fragment() {
@@ -41,7 +59,11 @@ void fragment() {
 		farbe *= vec3(.90,.94,1.05);
 	}
 	NORMAL = mat3(VIEW_MATRIX)*n;
+	farbe *= far_shade(licht.y,abstand,wet);
+	farbe *= 1.-.42*tiefe*(1.-wet);
+	LIGHT_VERTEX = VERTEX + mat3(VIEW_MATRIX)*normalize(sonne)*vor;
 	ALBEDO = farbe;
+	AO = licht.x;
 	BACKLIGHT = holz ? vec3(0.) : farbe * detail.b * vec3(.51,.63,.36);
 	ROUGHNESS = mix(.87,.49,wet);
 	SPECULAR = mix(.11,.26,wet);

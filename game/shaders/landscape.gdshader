@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled, diffuse_burley;
 #include "res://shaders/boden.gdshaderinc"
 #include "res://shaders/wiese.gdshaderinc"
+#include "res://shaders/waldlicht.gdshaderinc"
 uniform sampler2D pattern : filter_linear_mipmap,repeat_enable;
 uniform sampler3D cloud_field : filter_linear,repeat_enable;
 uniform vec3 sun_dir;
@@ -119,9 +120,10 @@ void fragment(){
 	m*=1.-.386*smoothstep(.52,.874,shad)*(1.-wet);
 	float pool=paved*smoothstep(.42,.62,wet)*smoothstep(.56,.40,g.h);
 	m*=1.-wet*mix(.30,.45,paved);
-	ALBEDO=m;
-	AO=mix(g.a,1.,snow);
-	AO_LIGHT_AFFECT=.35;
+	vec3 open=wood_light(uv);
+	ALBEDO=m*far_shade(open.g,dist,wet);
+	AO=mix(g.a,1.,snow)*open.r;
+	AO_LIGHT_AFFECT=.22;
 	ROUGHNESS=mix(clamp(g.r,.35,1.),mix(.62,mix(.34,.07,pool),paved),wet);
 	SPECULAR=mix(mix(.10,.3,wet),.40,max(paved,face));
 	NORMAL=normalize((VIEW_MATRIX*vec4(mix(world,n,max(snow,pool*.9)),0.)).xyz);

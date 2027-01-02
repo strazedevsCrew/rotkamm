@@ -191,10 +191,7 @@ func load_options():
 	resolution=maxi(0,int(v("aufloesung",0)))
 	if !resolution in resolutions():resolution=0
 	weather.render_height=resolution
-	weather.steady=int(v("bildrate",60))
-	if !weather.steady in Weather.RATES:weather.steady=60
-	# Start where the last drive ended, so nothing has to be changed on the road.
-	weather.share=clampf(float(v("bildanteil",1.)),.3,1.) if weather.steady else 1.
+	weather.fsr=clampi(int(v("fsr",-1)),-1,Weather.FSR.size()-1)
 	show_rate=bool(v("bildrate_zeigen",false))
 	weather.configure()
 	weather.set_instant(clampi(int(v("wetter",0)),0,2))
@@ -249,7 +246,7 @@ func save_options():
 	var data={"manuell":manual_gears,"nebelstufe":weather.fog_level,"kopfbewegung":camera.movement,"haende":wheel_hands,"updates":auto_update,"modell":model_choice,"kurvenbremse":race.brake_help,"modus":mode,"gegner":skill,"lack":paint_choice,
 		"strecke":track_choice,"qualitaet":weather.quality,"kamera":camera.preset,
 		"wetter":weather.weather,"lautstaerke":sfx.amount,"stumm":sfx.muted,
-		"vollbild":fullscreen,"aufloesung":resolution,"bildrate":weather.steady,"bildrate_zeigen":show_rate,"bildanteil":weather.share,"schadensfolgen":race.mechanical}
+		"vollbild":fullscreen,"aufloesung":resolution,"fsr":weather.fsr,"bildrate_zeigen":show_rate,"schadensfolgen":race.mechanical}
 	data["boxenstart"]=box_start
 	data["fahrername"]=net.nickname
 	data["bestzeit_ring" if course.ring else "bestzeit"]=record
@@ -312,7 +309,6 @@ func fit_window():
 func set_resolution(height:int):
 	resolution=height if height in resolutions() else 0
 	weather.render_height=resolution
-	weather.share=1.
 	fit_window()
 	weather.scale_view()
 
@@ -627,7 +623,7 @@ func action(key:String,inc:int=1):
 		wheel_action(key,inc)
 		sfx.cue("select",.25)
 		return
-	var adjust=key in Race.AIDS or key in ["fog","motion","hands","updates","model","manual","brake_help","parts","mechanical","mode","laps","skill","weather","volume","quality","rays","paint","shadows","gi","ssr","bloom","clouds","volume_toggle","fullscreen","resolution","steady","show_rate"]
+	var adjust=key in Race.AIDS or key in ["fog","motion","hands","updates","model","manual","brake_help","parts","mechanical","mode","laps","skill","weather","volume","quality","rays","paint","shadows","gi","ssr","bloom","clouds","volume_toggle","fullscreen","resolution","fsr","show_rate"]
 	match key:
 		"start","restart":start_grid()
 		"track":swap_track()
@@ -680,7 +676,9 @@ func action(key:String,inc:int=1):
 		"quality":
 			weather.quality=posmod(weather.quality+inc,3)
 			weather.configure()
-		"steady":weather.set_steady(Weather.RATES[posmod(Weather.RATES.find(weather.steady)+inc,Weather.RATES.size())])
+		"fsr":
+			weather.fsr=posmod(weather.fsr_level()+inc,Weather.FSR.size())
+			weather.scale_view()
 		"show_rate":show_rate=!show_rate
 		"rays":
 			if weather.rays_possible():
@@ -739,7 +737,7 @@ func turn_selected(dir:int):
 		action("rotate",dir)
 	elif screen in ["wheel","bindings"] and (hud.selected.begins_with("rig_key_") or hud.selected in ["rig_lock","rig_center","rig_pedal","rig_ff","rig_direction","rig_toggle"]):
 		hud.use_selected(dir)
-	elif hud.selected in Race.AIDS or hud.selected in ["track","fog","motion","hands","updates","model","manual","brake_help","mode","weather","skill","laps","paint","quality","rays","volume","gi","ssr","bloom","shadows","clouds","fullscreen","resolution","mechanical","steady","show_rate"]:
+	elif hud.selected in Race.AIDS or hud.selected in ["track","fog","motion","hands","updates","model","manual","brake_help","mode","weather","skill","laps","paint","quality","rays","volume","gi","ssr","bloom","shadows","clouds","fullscreen","resolution","mechanical","fsr","show_rate"]:
 		hud.use_selected(dir)
 	else:hud.navigate(dir)
 
@@ -1005,7 +1003,6 @@ func _process(delta:float):
 	timer+=dt
 	if delta>0.:rate=lerpf(rate if rate>0. else 1./delta,1./delta,minf(1.,delta*3.))
 	if screen=="drive" and race.race_time>3.:drive_rate=rate if race.race_time<4. else lerpf(drive_rate,rate,minf(1.,delta*.05))
-	weather.hold_rate(delta,sim_active() and !testing)
 	fade=maxf(0.,fade-dt*2.7)
 	toast_time=maxf(0.,toast_time-dt)
 	if sim_active():

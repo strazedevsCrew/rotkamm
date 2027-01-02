@@ -20,6 +20,7 @@ with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED,compresslevel=5) as z:
     for f in (root/'build'/'lcgt3').glob('*'):
         if f.is_file():add(f,f.relative_to(root))
     for f in (root/'build'/'eklasse').glob('*.py'):add(f,f.relative_to(root))
+    for f in (root/'build'/'motor').glob('*'):add(f,f.relative_to(root))
     for f in (root/'build'/'anzeigen').glob('*.png'):add(f,f.relative_to(root))
     for f in (root/'build'/'eifel').glob('*'):
         if f.is_file() and f.suffix.lower() in ['.py','.json']:add(f,f.relative_to(root))
@@ -35,7 +36,7 @@ with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED,compresslevel=5) as z:
         if f.is_file() and f.suffix.lower() in ['.py','.md','.txt','.jpg','.png','.npz','.gltf','.bin']:add(f,f.relative_to(root))
     for name in ('pack.py','player_pack.py','veroeffentlichen.py','teil_update.py','pck_teile.py'):add(root/name,name)
     for f in (root/'test').glob('*.gd'):
-        if f.stem in ('sim','playtest','benchmark','preview','crash','keys','pilot','traction','physical','body','aids','grip','native','wheel','paddles','ring','nord','first_run','preferences','motion','endurance','pit_endurance','pit_sound','box_scene','box_movie','rooms','friends','pit_rules','native_room','pit_network','multiplayer_grid','duel','trail_braking','brake_controls','traffic','bot_grid','latency','relay','league','race_clip','gt3','arms','hand_show','garage','resolution','update','crew_show','pit_cost','update_live','update_auto','handling','crew_motion','look','perf','saloon','schaerfe','distant','strahlen','strahlen_bild','strahlen_probe','umgebung','parkplatz','wald','silbersee','bildrate'):add(f,f.relative_to(root))
+        if f.stem in ('sim','playtest','benchmark','preview','crash','keys','pilot','traction','physical','body','aids','grip','native','wheel','paddles','ring','nord','first_run','preferences','motion','endurance','pit_endurance','pit_sound','box_scene','box_movie','rooms','friends','pit_rules','native_room','pit_network','multiplayer_grid','duel','trail_braking','brake_controls','traffic','bot_grid','latency','relay','league','race_clip','gt3','arms','hand_show','garage','resolution','update','crew_show','pit_cost','update_live','update_auto','handling','crew_motion','look','perf','saloon','schaerfe','distant','strahlen','strahlen_bild','strahlen_probe','umgebung','parkplatz','wald','silbersee','fsr'):add(f,f.relative_to(root))
     for f in (root/'blender'/'Szenen').glob('*.blend'):
         add(f,Path('Blender-Szenen')/f.name)
 with zipfile.ZipFile(archive) as z:
@@ -44,7 +45,7 @@ with zipfile.ZipFile(archive) as z:
     for name in z.namelist():
         assert name.startswith('Rotkamm/') and '..' not in name
         assert 'godot-data' not in name
-        if name.endswith(('.md','.txt','.gd','.py','.tscn','.cfg','.godot','.import','.json','.h','.hpp','.cpp','.cmd','.gdextension','.gltf')):
+        if name.endswith(('.md','.txt','.gd','.py','.tscn','.cfg','.godot','.import','.json','.h','.hpp','.cpp','.cmd','.patch','.gdextension','.gltf')):
             data=z.read(name)
             user=getpass.getuser().encode()
             assert b'Users/'+user not in data and b'Users\\'+user not in data,name

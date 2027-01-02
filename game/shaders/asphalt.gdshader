@@ -12,6 +12,7 @@ uniform bool is_pit=false;
 uniform bool ring=false;
 uniform sampler2D stencils : filter_linear_mipmap_anisotropic, repeat_disable;
 #include "res://shaders/wiese.gdshaderinc"
+#include "res://shaders/waldlicht.gdshaderinc"
 varying vec3 wp;
 void vertex(){
 	wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
@@ -208,7 +209,8 @@ void fragment(){
 	float shad=texture(cloud_field,(sun_p+vec3(wind_time*5.,0.,wind_time*1.35))*vec3(.00028,.00050,.00028)).r;
 	color*=1.-.24*smoothstep(.59,.87,shad)*(1.-rain);
 	color*=1.-(1.-tunnel)*.32;
-	ALBEDO=color;
+	vec3 open=wood_light(wp.xz);
+	ALBEDO=color*far_shade(open.g,length(VERTEX),rain);
 	ROUGHNESS=clamp(mix(rough*.95-.10*paint,.252-.15*puddle,wetness)-rubber*.036,.064,.94);
 	SPECULAR=.26+.234*wetness;
 	vec2 micro=relief*.5;
@@ -219,8 +221,8 @@ void fragment(){
 			(texture(wave,uvp.yx*1.43-vec2(TIME*.124,TIME*.15)).yx-.5)*.22)*ripple;
 	}
 	float groove=sin(s*42.)*curb*.06+joint*.075*sin(s*36.);
-	AO=cavity;
-	AO_LIGHT_AFFECT=.3;
+	AO=cavity*open.r;
+	AO_LIGHT_AFFECT=.18;
 	NORMAL_MAP=vec3(.5+micro*mix(.95,.133,wetness)+vec2(0.,groove),1.);
 	NORMAL_MAP_DEPTH=.84;
 	CLEARCOAT=wetness*wetness*.42;

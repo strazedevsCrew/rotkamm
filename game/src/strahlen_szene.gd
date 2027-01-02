@@ -341,7 +341,10 @@ func eligible(o:GeometryInstance3D)->bool:
 
 func mask(o:GeometryInstance3D,glass:bool)->int:
 	if glass:return 4
-	if String(o.name).begins_with("Waldschatten"):return 3
+	# 1 seen in reflections, 2 shadow, 4 glass, 8 shadow of a crown in reflections.
+	# The rays know a tree only as a smooth crown. It would throw a round dark spot on its own
+	# leaves, so the picture takes tree shadows from the shadow map alone.
+	if String(o.name).begins_with("Waldschatten"):return 9
 	var val=0 if o.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY else 1
 	if o.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:val|=2
 	return val

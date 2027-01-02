@@ -71,7 +71,7 @@ void main(){
 			b.rgb-=max(direct_bounce-2.5*neighbors-.026,vec3(0.))*.85;
 		}
 		b/=wb;
-		vec3 old=projectOld(f.camera[3].xyz+viewRay(uv)*z);
+		vec3 old=projectOld(f.camera[3].xyz+gridRay(uv)*z);
 		if(inFrame(old)){
 			vec4 last=textureLod(prev_nz,old.xy,0.);
 			float valid=smoothstep(.91,.995,dot(last.xyz,nr.xyz))*(1.-smoothstep(.002,.012,abs(old.z-last.w)/max(z,1.)));

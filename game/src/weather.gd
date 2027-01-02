@@ -14,15 +14,14 @@ var sky_mat := ShaderMaterial.new()
 var asphalt := ShaderMaterial.new()
 var apron: ShaderMaterial
 var render_height:=0
-# Pictures per second to keep by drawing the 3D picture smaller for a while. 0: never.
-const RATES=[0,60,75,90,120]
-var steady:=60
-var share:=1.
-var slow:=0.
-var fast:=0.
-var watched:=false
-var patience:=6.
-var raised:=99.
+# AMD FSR 2 joins several pictures into one. It smooths leaves, wires and shadows better
+# than multisampling and may draw fewer pixels for it. -1: chosen by the quality level.
+const FSR=["Aus","Nativ","Ultra-Qualität","Qualität","Ausgewogen","Leistung"]
+const FSR_SCALE=[1.,1.,.77,.667,.588,.5]
+const FSR4=6 # Viewport.SCALING_3D_MODE_FSR4, unknown to the official engine
+var fsr:=-1
+var lit_mats:=[] # everything with baked light
+var fsr_old:=false # tests compare both
 var landscape := ShaderMaterial.new()
 var lake := ShaderMaterial.new()
 var spray := GPUParticles3D.new()
@@ -273,6 +272,7 @@ func configure():
 	sky_mat.set_shader_parameter("steps",[13,25,40][quality])
 	sky_mat.set_shader_parameter("clouds",clouds)
 	sun.directional_shadow_max_distance=[130.,230.,340.][quality]
+	for m in lit_mats:shadow_end(m)
 	RenderingServer.directional_shadow_atlas_set_size([4096,8192,8192][quality],false)
 	RenderingServer.directional_soft_shadow_filter_set_quality([2,4,5][quality])
 	RenderingServer.environment_set_ssao_quality([2,3,4][quality],quality<1,.5,2,50.,300.)
@@ -290,6 +290,17 @@ func configure():
 	viewport.texture_mipmap_bias=0.
 	scale_view()
 	trace()
+
+# The light of the wood is baked, see waldlicht.gdshaderinc.
+func wood_light(mats:Array):
+	for m in mats:
+		m.set_shader_parameter("waldlicht",load("res://assets/eifel/waldlicht.webp"))
+		shadow_end(m)
+		lit_mats.append(m)
+
+func shadow_end(m:ShaderMaterial):
+	var end=sun.directional_shadow_max_distance
+	m.set_shader_parameter("schattenende",Vector2(end*sun.directional_shadow_fade_start,end))
 
 func rays_possible()->bool:
 	return Strahlen.supported()
@@ -317,61 +328,39 @@ func scale_view():
 	var viewport=get_viewport()
 	var ratio=[.82,1.,1.][quality]
 	if render_height>0:ratio=clampf(float(render_height)/maxf(1.,viewport.size.y),.25,1.5)
-	# Never below three quarters of the window, and the share never runs past that limit.
-	share=maxf(share,minf(1.,.75/ratio))
-	ratio*=share
-	# Above the window's own size each pixel already is the mean of several. Full edge
-	# smoothing on top of that costs a lot and cannot be seen.
-	var dense=ratio>1.2
-	viewport.msaa_3d=Viewport.MSAA_2X if dense and quality>0 else [Viewport.MSAA_DISABLED,Viewport.MSAA_2X,Viewport.MSAA_4X][quality]
-	viewport.screen_space_aa=Viewport.SCREEN_SPACE_AA_FXAA if quality==0 else (Viewport.SCREEN_SPACE_AA_DISABLED if dense else Viewport.SCREEN_SPACE_AA_SMAA)
-	# FSR only enlarges. The order keeps it from ever seeing a factor above one.
-	var enlarge=ratio<.995 and (render_height>0 or share<1.)
-	if !enlarge:viewport.scaling_3d_mode=Viewport.SCALING_3D_MODE_BILINEAR
-	viewport.scaling_3d_scale=ratio
-	viewport.fsr_sharpness=.6
-	if enlarge:viewport.scaling_3d_mode=Viewport.SCALING_3D_MODE_FSR
+	var level=fsr_level()
+	var mode=Viewport.SCALING_3D_MODE_BILINEAR
+	var smooth=[Viewport.MSAA_DISABLED,Viewport.MSAA_2X,Viewport.MSAA_4X][quality]
+	var edges=Viewport.SCREEN_SPACE_AA_FXAA if quality==0 else Viewport.SCREEN_SPACE_AA_SMAA
+	if level>0:
+		# It always ends at the size of the window and brings its own edge smoothing.
+		ratio=minf(ratio if render_height>0 else 1.,1.)*FSR_SCALE[level]
+		mode=FSR4 if fsr4() else Viewport.SCALING_3D_MODE_FSR2
+		smooth=Viewport.MSAA_DISABLED
+		edges=Viewport.SCREEN_SPACE_AA_DISABLED
+	elif ratio>1.2:
+		# Each pixel already is the mean of several. Full smoothing on top cannot be seen.
+		if quality>0:smooth=Viewport.MSAA_2X
+		edges=Viewport.SCREEN_SPACE_AA_DISABLED
+	elif ratio<.995 and render_height>0:mode=Viewport.SCALING_3D_MODE_FSR
+	# Setting even the same value again restarts light and shadow for some pictures.
+	if mode==Viewport.SCALING_3D_MODE_BILINEAR and viewport.scaling_3d_mode!=mode:viewport.scaling_3d_mode=mode
+	if !is_equal_approx(viewport.scaling_3d_scale,ratio):viewport.scaling_3d_scale=ratio
+	if viewport.msaa_3d!=smooth:viewport.msaa_3d=smooth
+	if viewport.screen_space_aa!=edges:viewport.screen_space_aa=edges
+	var sharp=.35 if level>0 else .6
+	if !is_equal_approx(viewport.fsr_sharpness,sharp):viewport.fsr_sharpness=sharp
+	if viewport.scaling_3d_mode!=mode:viewport.scaling_3d_mode=mode
 
-func set_steady(value:int):
-	steady=value
-	slow=0.
-	fast=0.
-	if steady==0 and share<1.:
-		share=1.
-		scale_view()
+# Only our own build of the engine has it, and only with a Radeon that can do it.
+func fsr4()->bool:
+	return !fsr_old and RenderingServer.has_method("is_fsr4_available") and RenderingServer.call("is_fsr4_available")
 
-# Too slow for a third of a second: one step smaller. Plenty of reserve for some seconds:
-# one step back. Only while the graphics card is what holds the picture up.
-func hold_rate(dt:float,driving:bool):
-	var id=get_viewport().get_viewport_rid()
-	if driving!=watched:
-		watched=driving
-		RenderingServer.viewport_set_measure_render_time(id,driving)
-		slow=0.
-		fast=0.
-	if driving:regulate(dt,RenderingServer.viewport_get_measured_render_time_gpu(id)*.001)
+func fsr_name()->String:
+	return "AMD FSR 4" if fsr4() else "AMD FSR 2"
 
-func regulate(dt:float,gpu:float):
-	if steady==0 or dt>.25 or gpu<=0.:return
-	var budget=1./steady
-	raised+=dt
-	if raised>120.:patience=6.
-	slow=maxf(0.,slow+(dt if dt>budget*1.07 and gpu>budget*.8 else -dt))
-	# After one step back the picture costs about a tenth more. It has to fit in then, too.
-	fast=fast+dt if gpu<budget*.78 and dt<budget*1.07 else maxf(0.,fast-dt*3.)
-	if slow>.33:
-		# Every change costs one long picture. So go most of the way at once, and wait
-		# longer before the next try upwards if the last one did not last.
-		if raised<20.:patience=minf(60.,patience*2.)
-		share*=clampf(sqrt(budget*.92/gpu),.62,.95)
-		scale_view()
-		slow=-.4
-		fast=0.
-	elif fast>patience and share<1.:
-		share=minf(1.,share*1.08)
-		raised=0.
-		scale_view()
-		fast=0.
+func fsr_level()->int:
+	return [0,3,2][quality] if fsr<0 else fsr
 
 func attach_lens(holder:CanvasLayer):
 	lens=ColorRect.new()

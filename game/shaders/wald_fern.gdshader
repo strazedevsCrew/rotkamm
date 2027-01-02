@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert, alpha_to_coverage, skip_vertex_transform;
 #include "res://shaders/wald.gdshaderinc"
+#include "res://shaders/waldlicht.gdshaderinc"
+varying flat vec2 licht;
 uniform sampler2D fern_c : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D fern_n : filter_linear_mipmap, repeat_disable;
 varying flat vec3 ansicht;
@@ -31,6 +33,8 @@ void vertex() {
 	// View space directly: light, shadow and fog need the real place of the card.
 	VERTEX = verborgen() ? vec3(0.,0.,9.) : (VIEW_MATRIX*vec4(world,1.)).xyz;
 	NORMAL = (VIEW_MATRIX*vec4(to_eye,0.)).xyz;
+	vec3 offen = wood_light(origin.xz);
+	licht = vec2(mix(.34,1.,offen.r),offen.b);
 	sicht = to_eye;
 	rechts = right;
 }
@@ -51,7 +55,9 @@ void fragment() {
 	vec3 farbe = mat3(ca.rgb,cb.rgb,cc.rgb)*weights * COLOR.rgb * (1.-.26*wet);
 	vec3 nor = mat3(texture(fern_n,a).rgb,texture(fern_n,b).rgb,texture(fern_n,c).rgb)*weights*2.-1.;
 	NORMAL = normalize(mat3(VIEW_MATRIX)*mat3(rechts,cross(sicht,rechts),sicht)*nor);
+	farbe *= far_shade(licht.y,abstand,wet);
 	ALBEDO = farbe;
+	AO = mix(1.,licht.x,smoothstep(.35,1.,UV.y)*(1.-ansicht.z));
 	BACKLIGHT = farbe * (x < 3.5 ? .18 : .35);
 	ROUGHNESS = mix(.87,.49,wet);
 	SPECULAR = mix(.11,.26,wet);

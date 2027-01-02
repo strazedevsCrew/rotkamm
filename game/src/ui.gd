@@ -56,7 +56,7 @@ var page:=0
 var card
 var card_id:=-1
 const PAGE_NAMES=["BILD","FAHREN","SPIEL"]
-const PAGES=[["resolution","steady","quality","rays","fog","gi","ssr","shadows","clouds","bloom"],
+const PAGES=[["resolution","fsr","quality","rays","fog","gi","ssr","shadows","clouds","bloom"],
 	["abs","tc","esc","brake_help","manual","mechanical","motion","hands"],
 	["volume","fullscreen","show_rate","updates"]]
 
@@ -164,7 +164,7 @@ func pointer(pos:Vector2,click:bool,button:int=1):
 				var step=hit[2]
 				if button==MOUSE_BUTTON_RIGHT or button==MOUSE_BUTTON_WHEEL_DOWN:step=-1
 				if button==MOUSE_BUTTON_WHEEL_UP:step=1
-				if button in [MOUSE_BUTTON_WHEEL_DOWN,MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_RIGHT] and !hover.begins_with("rig_") and !hover in ["track","parts","model","mode","laps","skill","weather","quality","resolution","steady","fog","motion","volume","paint"]:return
+				if button in [MOUSE_BUTTON_WHEEL_DOWN,MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_RIGHT] and !hover.begins_with("rig_") and !hover in ["track","parts","model","mode","laps","skill","weather","quality","resolution","fsr","fog","motion","volume","paint"]:return
 				if hover.begins_with("paint_"):
 					game.set_paint(int(hover.substr(6)))
 				else:game.action(hover,step)
@@ -643,7 +643,7 @@ func options_menu():
 	rect(x,249,838,1,Color(WHITE,.16))
 	var values={
 		"resolution":["Auflösung",game.resolution_name()],
-		"steady":["Bildrate halten","Aus" if !w.steady else "%d Bilder/s"%w.steady],
+		"fsr":[w.fsr_name(),w.FSR[w.fsr_level()]],
 		"quality":["Grafikqualität",QUALITY[w.quality]],
 		"rays":["Raytracing",w.RAYS[w.rays] if w.rays_possible() else "Nicht möglich"],
 		"fog":["Volumetrischer Nebel",w.FOG[w.fog_level]],
@@ -675,7 +675,7 @@ func options_menu():
 	var drawn=game.rendered_size()
 	var detail={
 		"resolution":["Auflösung","Das 3D-Bild wird mit %d × %d berechnet. Weniger Bildpunkte bringen mehr Bilder pro Sekunde."%[drawn.x,drawn.y]],
-		"steady":["Bildrate halten","Wird es zu langsam, rechnet das Spiel das 3D-Bild vorübergehend etwas kleiner. Anzeigen und Schrift bleiben scharf."],
+		"fsr":[game.weather.fsr_name(),"Setzt jedes Bild aus mehreren zusammen: ruhige Blätter und Kanten. Ab Ultra-Qualität rechnet es weniger Bildpunkte und bringt mehr Bilder pro Sekunde. Läuft auf jeder Grafikkarte."],
 		"quality":["Grafikqualität","Ändert Kantenglättung, Spiegelungen und die Reichweite der Schatten."],
 		"rays":["Raytracing","Die Grafikkarte verfolgt echte Lichtstrahlen. Jede Stufe mehr sieht echter aus und kostet Leistung." if w.rays_possible() else "Dafür braucht es eine Grafikkarte mit Raytracing-Kernen, etwa ab RX 6000 oder RTX 20."],
 		"gi":["Indirektes Licht","Die Umgebung wirft Licht auf die Strecke und die Karosserie zurück."],
@@ -710,7 +710,7 @@ func options_menu():
 	txt("Letzte Fahrt",1034,666,20,SUB,TEXT)
 	txt("%d Bilder/s"%roundi(game.drive_rate) if game.drive_rate>0. else "–",1482,663,24,WHITE,BOLD,2)
 	if game.resolution>own.y:
-		paragraph("Höher als dein Bildschirm: deutlich mehr Rechenarbeit für kaum sichtbar mehr Schärfe.",1034,706,448,20,AMBER)
+		paragraph("Höher als dein Bildschirm wirkt nur ohne FSR und kostet viel Leistung." if w.fsr_level()==0 else "Mit FSR zählt höchstens die Auflösung deines Bildschirms.",1034,706,448,20,AMBER)
 
 func axis_meter(x:float,y:float,label:String,value:float,number:String,col:Color,centered:=false):
 	txt(label,x,y,23,WHITE,BOLD)

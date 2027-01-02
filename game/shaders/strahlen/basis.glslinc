@@ -13,6 +13,7 @@ layout(set=0,binding=0,std140) uniform Frame {
 	vec4 settings;   // effect bits, quality, SSR resolve, native contact
 	vec4 pane;       // projected window bounds
 	vec4 weather;    // wind, cloud steps, first sky row, seat inside a cabin
+	vec4 shift;      // part of a pixel by which FSR moves this picture
 } f;
 layout(set=0,binding=1) uniform sampler2D depth_map;
 layout(set=0,binding=2) uniform sampler2D nr_map;
@@ -27,6 +28,10 @@ float depthAt(vec2 uv){
 	return f.lens.z/max(d+f.lens.w,1e-7);
 }
 vec3 viewRay(vec2 uv){
+	return mat3(f.camera)*vec3((uv*2.-1.+f.shift.xy)*f.lens.xy,-1.);
+}
+// History stays on the fixed pixel grid, otherwise it would wander along with the shift.
+vec3 gridRay(vec2 uv){
 	return mat3(f.camera)*vec3((uv*2.-1.)*f.lens.xy,-1.);
 }
 vec4 surface(vec2 uv){

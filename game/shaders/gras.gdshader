@@ -4,6 +4,8 @@ render_mode cull_disabled, diffuse_lambert_wrap, specular_disabled;
 // s along the track and a distance from its edge, looked up in two small maps.
 #include "res://shaders/boden.gdshaderinc"
 #include "res://shaders/wiese.gdshaderinc"
+#include "res://shaders/waldlicht.gdshaderinc"
+varying float himmel;
 uniform sampler2D centers : filter_nearest, repeat_disable;
 uniform sampler2D rights : filter_nearest, repeat_disable;
 uniform sampler2D ground : filter_nearest, repeat_disable;
@@ -68,6 +70,7 @@ void vertex(){
 	v.xz+=wind*(.05+.035*gust)*tip*tip*tall*1.6*shrink;
 	VERTEX=root+v-up*.012;
 	NORMAL=normalize(mix(up,normalize(vec3(v.x,.15,v.z)),.34));
+	himmel=wood_light(root.xz).r;
 	vec3 base_=meadow_tone(root.xz,a,b);
 	tone=base_*(.72+.62*COLOR.r);
 	// Every clump has some old, straw coloured blades; dry patches have more of them.
@@ -80,6 +83,7 @@ void vertex(){
 }
 void fragment(){
 	ALBEDO=tone*mix(.36,1.28,smoothstep(0.,.8,tip))*(1.-.2*wet);
+	AO=himmel;
 	ROUGHNESS=mix(.82,.5,wet);
 	SPECULAR=mix(.10,.4,wet);
 	BACKLIGHT=tone*.55*tip;
