@@ -37,7 +37,13 @@ with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED,compresslevel=5) as z:
     for name in ('pack.py','player_pack.py','veroeffentlichen.py','teil_update.py','pck_teile.py'):add(root/name,name)
     for f in (root/'test').glob('*.gd'):
         if f.stem in ('sim','playtest','benchmark','preview','crash','keys','pilot','traction','physical','body','aids','grip','native','wheel','paddles','ring','nord','first_run','preferences','motion','endurance','pit_endurance','pit_sound','box_scene','box_movie','rooms','friends','pit_rules','native_room','pit_network','multiplayer_grid','duel','trail_braking','brake_controls','traffic','bot_grid','latency','relay','league','race_clip','gt3','arms','hand_show','garage','resolution','update','crew_show','pit_cost','update_live','update_auto','handling','crew_motion','look','perf','saloon','schaerfe','distant','strahlen','strahlen_bild','strahlen_probe','umgebung','parkplatz','wald','silbersee','fsr'):add(f,f.relative_to(root))
-    for f in (root/'blender'/'Szenen').glob('*.blend'):
+    # Blender stores the full folder in every scene, the user name must not leave this computer
+    import subprocess
+    scenes=sorted((root/'blender'/'Szenen').glob('*.blend'))
+    for again in (False,True):
+        said=subprocess.run(['node',str(root/'build'/'neutral.cjs'),*map(str,scenes)],check=True,capture_output=True,text=True).stdout.splitlines()
+        assert len(said)==len(scenes) and (not again or all(s.endswith(' 0 paths') for s in said)),said
+    for f in scenes:
         add(f,Path('Blender-Szenen')/f.name)
 with zipfile.ZipFile(archive) as z:
     assert not z.testzip()
