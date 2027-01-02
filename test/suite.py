@@ -9,6 +9,9 @@ import os,re,subprocess,sys,time
 tag,exe,tests=sys.argv[1],Path(sys.argv[2]).resolve(),Path(sys.argv[3]).resolve()
 out=Path(__file__).resolve().parent
 engine=out.parent/'tools'/'pruefer'/'Pruefer.exe'
+# Our own test engine is built without link time optimisation and runs scripts at half speed.
+# The sound test measures script time, so it uses the official one. The exported game is not affected.
+official=engine.with_name('Pruefer-godot.exe')
 QUICK=[[(n,)] for n in "trail_braking bot_grid latency friends multiplayer_grid traffic relay native_room pit_network brake_controls aids traction grip physical motion wheel paddles crash pit_rules pit_sound sound box_scene nord playtest keys pilot gt3 arms resolution update handling crew_motion umgebung fsr".split()]
 QUICK+=[[('rooms','motion')],[('first_run',),('first_run','resume')],[('preferences',),('preferences','resume')],['duel']]
 LONG=[[('league',)],[('pit_endurance','1','3','party')]]
@@ -22,7 +25,7 @@ def label(c):
     n='-'.join(c)
     return n+'-fresh' if c in [('first_run',),('preferences',)] else n
 def start(c,name,env):
-    args=[str(engine),'--main-pack',str(exe),'--headless','--log-file',str(out/f'{tag}-{name}.log'),'--script',str(tests/(c[0]+'.gd'))]
+    args=[str(official if c[0]=='sound' and official.exists() else engine),'--main-pack',str(exe),'--headless','--log-file',str(out/f'{tag}-{name}.log'),'--script',str(tests/(c[0]+'.gd'))]
     if len(c)>1:args+=['--',*c[1:]]
     return subprocess.Popen(args,env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,creationflags=subprocess.BELOW_NORMAL_PRIORITY_CLASS|subprocess.CREATE_NO_WINDOW)
 def verdict(name,code,t):
