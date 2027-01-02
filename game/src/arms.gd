@@ -31,6 +31,14 @@ var poses:={}
 const RELEASE=1.9
 const SWAP=2.55
 var turned:=0
+# A full round rim can be held anywhere, the hands then work in turns.
+const Greifen=preload("res://src/greifen.gd")
+var shuffle=Greifen.new()
+var roam:=false
+# Centre of the rim tube at three o'clock. The palm gives way around it.
+const TUBE={"A":Vector3(.1590,0.,.0050),"B":Vector3(.1392,0.,-.0006),"C":Vector3(.1719,0.,0.)}
+const YIELD=.24
+var rolls:=PackedFloat32Array()
 
 func _init():
 	name="Arme"
@@ -74,7 +82,7 @@ func _ready():
 			for k in 3:digits.append(skeleton.find_bone(f+str(k)))
 		sides.append({"root":root,"skeleton":skeleton,"bones":bones,"rest":rest,"digits":digits,
 			"pull":0.,"pull_v":0.,"shift":0.,"curl":[.3,.3,.3,.3,.3],"swing":0.,"swing_v":0.,"paddle":null,
-			"hand":Transform3D.IDENTITY,"elbow":Vector3.ZERO,"twist":0.,"stretch":0.,"left":i==0,"slot":0,"held":true,"at":0.,"from":0.,"lift":0.,"lift_from":0.,"time":1.,"span":.2,"wait":0.})
+			"hand":Transform3D.IDENTITY,"elbow":Vector3.ZERO,"twist":0.,"stretch":0.,"left":i==0,"slot":0,"held":true,"at":0.,"from":0.,"lift":0.,"lift_from":0.,"time":1.,"span":.2,"wait":0.,"roll":0.,"grasp":0.,"loose":0.,"cap":cap(root,skeleton)})
 
 # A true left arm: geometry, bind poses and bones reflected at the middle plane.
 # A node scaled by minus one would light the fabric from the wrong side.
@@ -117,14 +125,37 @@ static func flip(t:Transform3D)->Transform3D:
 static func vec(a)->Vector3:return Vector3(a[0],a[1],a[2])
 static func quat(a)->Quaternion:return Quaternion(a[0],a[1],a[2],a[3]).normalized()
 
+# The sleeve ends at the shoulder. A rounded end closes it, should it come into view.
+func cap(root:Node3D,skeleton:Skeleton3D)->MeshInstance3D:
+	var o=MeshInstance3D.new()
+	var ball=SphereMesh.new()
+	ball.radius=.5
+	ball.height=1.
+	ball.radial_segments=32
+	ball.rings=16
+	o.mesh=ball
+	for part in skeleton.find_children("*","MeshInstance3D",true,false):
+		for s in part.mesh.get_surface_count():
+			var m=part.mesh.surface_get_material(s)
+			if !o.material_override or part.mesh.surface_get_array_len(s)>part.mesh.surface_get_array_len(0):o.material_override=m
+	o.layers=4
+	o.gi_mode=GeometryInstance3D.GI_MODE_DISABLED
+	o.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(o)
+	return o
+
 func seat(prototype:bool,gt3:bool,road:=false):
+	roam=road
+	shuffle.reset()
 	grip="C" if road else ("B" if gt3 else "A")
 	gear=0
 	turned=0
 	# Shoulders sit under the eye point of each car, relative to the wheel.
 	shoulder=Vector3(.196,.0,.452) if gt3 else (Vector3(.192,.122,.520) if prototype else vec(Grip.SHOULDER))
 	if road:shoulder=Vector3(.198,.02,.545)
+	rolls.clear()
 	for a in sides:
+		a.roll=0.
 		a.pull=0.
 		a.pull_v=0.
 		a.shift=0.
@@ -207,7 +238,8 @@ func advance(p,wheel:Node3D,tilt:float,angle:float,dt:float,driving:bool):
 	for j in count:
 		body_v+=((lean-body)*160.-body_v*19.)*h
 		body+=body_v*h
-	var phase=angle-turned*PI
+	if roam:shuffle.advance(angle,dt)
+	var phase=0. if roam else angle-turned*PI
 	var inward=absi(turned+int(signf(phase)))<absi(turned)
 	if absf(phase)>(RELEASE if inward else SWAP):
 		turned+=int(signf(phase))
@@ -220,7 +252,11 @@ func advance(p,wheel:Node3D,tilt:float,angle:float,dt:float,driving:bool):
 		var turn=angle*s
 		a.shift=maxf(0.,a.shift-dt)
 		var goal=1. if a.shift>0. else 0.
-		change_grip(a,sides[1-i],turn,int(s)*turned,dt)
+		if roam:
+			a.at=shuffle.hands[i].at
+			a.lift=shuffle.hands[i].lift
+			a.held=shuffle.held(i)
+		else:change_grip(a,sides[1-i],turn,int(s)*turned,dt)
 		var want=a.at*.30+load_side*s*.05+(0.06 if driving else 0.)*sin(breath*.5+i)
 		for j in count:
 			a.pull_v+=((goal-a.pull)*(4200. if goal>0. else 900.)-a.pull_v*(118. if goal>0. else 52.))*h
@@ -233,6 +269,9 @@ func advance(p,wheel:Node3D,tilt:float,angle:float,dt:float,driving:bool):
 		var a=sides[i]
 		# After half a turn each hand has the other paddle under its finger.
 		var finger=sides[posmod(i+a.slot,2)].pull*(1.-a.lift)
+		if roam and !shuffle.home(i):finger=0.
+		a.grasp=maxf(0.,shuffle.hands[i].squeeze*.85-shuffle.hands[i].slip) if roam else 0.
+		a.loose=shuffle.hands[i].slip*.35 if roam else 0.
 		pose(a,tilt,Vector3(body.x*(-1. if i==0 else 1.),body.y,body.z),finger,dt)
 
 func change_grip(a,other,turn:float,slot:int,dt:float):
@@ -258,6 +297,51 @@ func change_grip(a,other,turn:float,slot:int,dt:float):
 	a.lift=lerpf(a.lift_from,0. if a.held else 1.,k)
 	if a.held and a.time<1.:a.lift=maxf(a.lift,sin(PI*a.time)*clampf(absf(a.from-reach),0.,1.))
 
+# The shoulder follows a hand that goes over the top and drops back with the low one.
+static func carry(turn:float)->Vector3:
+	return Vector3(-.006,.006,-.040)*smoothstep(.1,1.7,turn)+Vector3(.004,-.008,.016)*smoothstep(.1,1.3,-turn)
+
+# The palm turned around the rim tube, so the same hold sits a little further round.
+func rolled(hold,r:float)->Transform3D:
+	var b=Basis(Vector3.UP,r)
+	var tube:Vector3=TUBE[grip]
+	return Transform3D(b*Basis(quat(hold[1])),tube+b*(vec(hold[0])-tube))
+
+# For each place on the wheel: the roll of the palm that bends the wrist least.
+func solve_rolls(tilt:float):
+	var hold=Grip.HAND_A if grip=="A" else (Grip.HAND_B if grip=="B" else Grip.HAND_C)
+	var rest=sides[1].rest
+	var rf=(rest.Hand.origin-rest.Unterarm.origin).normalized()
+	rolls.resize(61)
+	for i in 61:
+		var turn=-3.+i*.1
+		var rim=Basis(Vector3.RIGHT,tilt)*Basis(Vector3.BACK,turn)
+		var best=1e9
+		for j in 25:
+			var r=YIELD*(j/12.-1.)
+			var palm=rolled(hold,r)
+			var wrist=rim*palm.origin
+			var start=shoulder+carry(turn)
+			var line=wrist-start
+			var span=minf(line.length(),UPPER+LOWER-.022)
+			var axis=line.normalized()
+			var pole=Vector3(.52,-1.,0.)
+			pole=(pole-axis*pole.dot(axis)).normalized().rotated(axis,-turn*.30)
+			var along=(UPPER*UPPER-LOWER*LOWER+span*span)/(2.*span)
+			var elbow=wrist-axis*span+axis*along+pole*sqrt(maxf(0.,UPPER*UPPER-along*along))
+			var bend=(wrist-elbow).normalized().angle_to(rim*palm.basis*rest.Hand.basis.transposed()*rf)
+			var cost=bend*bend+1.1*r*r
+			if cost<best:
+				best=cost
+				rolls[i]=r
+	# Straight ahead the hand keeps its solved grip.
+	var zero=rolls[30]
+	for i in 61:rolls[i]=clampf((rolls[i]-zero)*smoothstep(0.,.5,absf(-3.+i*.1)),-YIELD,YIELD)
+	var smooth=rolls.duplicate()
+	for k in 3:
+		for i in range(1,60):smooth[i]=(rolls[i-1]+2.*rolls[i]+rolls[i+1])*.25
+		rolls=smooth.duplicate()
+
 func pose(a,tilt:float,shift:Vector3,finger:float,dt:float):
 	var turn:float=a.at
 	var rim=Basis(Vector3.RIGHT,tilt)*Basis(Vector3.BACK,turn)
@@ -265,11 +349,16 @@ func pose(a,tilt:float,shift:Vector3,finger:float,dt:float):
 	var hold=Grip.HAND_A if grip=="A" else (Grip.HAND_B if grip=="B" else Grip.HAND_C)
 	# A hand leaves the rim outwards, past the finger tips, then towards the driver.
 	var away=Vector3(.062*smoothstep(0.,.62,a.lift),0.,.058*smoothstep(.25,1.,a.lift))
-	var hand=Transform3D(rim*Basis(quat(hold[1])),rim*(vec(hold[0])+away))
+	if rolls.is_empty():solve_rolls(tilt)
+	var place_at=clampf((turn+3.)*10.,0.,59.)
+	var want=lerpf(rolls[int(place_at)],rolls[int(place_at)+1],fposmod(place_at,1.))
+	a.roll=lerpf(a.roll,want*(1.-.6*a.lift),1.-exp(-dt*15.))
+	var palm=rolled(hold,a.roll)
+	var hand=Transform3D(rim*palm.basis,rim*(palm.origin+away))
 	a.hand=hand
 	var skeleton:Skeleton3D=a.skeleton
 	var wrist=hand.origin
-	var start=shoulder+shift
+	var start=shoulder+shift+carry(turn)
 	# A shoulder blade slides forward before the arm is ever fully stretched.
 	var line=wrist-start
 	var reach=UPPER+LOWER-.022
@@ -292,6 +381,8 @@ func pose(a,tilt:float,shift:Vector3,finger:float,dt:float):
 	var ru=(rest.Unterarm.origin-rest.Oberarm.origin).normalized()
 	var rf=(rest.Hand.origin-rest.Unterarm.origin).normalized()
 	var rh=ru.cross(rf).normalized()
+	var end=Transform3D(frame(upper,hinge)*Basis.from_scale(Vector3(.150,.130,.150)),start+upper*.004)
+	a.cap.transform=flip(end) if a.left else end
 	var turn_upper=frame(upper,hinge)*frame(ru,rh).transposed()
 	var turn_fore=frame(fore,hinge)*frame(rf,rh).transposed()
 	# The roll between elbow and hand runs along the forearm, as the two bones
@@ -307,10 +398,11 @@ func pose(a,tilt:float,shift:Vector3,finger:float,dt:float):
 	place(a,a.bones.Hand,hand)
 	# Fingers close one after another. The little finger leads under load, and a
 	# hand that has to roll far opens a little.
-	var open=smoothstep(1.05,1.75,absf(turn))*.30+a.lift
+	var open=smoothstep(1.05,1.75,absf(turn))*.30*(.4 if roam else 1.)+a.lift+a.loose
+	var squeeze=maxf(firm,a.grasp)
 	for f in 5:
 		var rate=8.+2.2*f
-		a.curl[f]=lerpf(a.curl[f],maxf(0.,firm-open),1.-exp(-dt*rate))
+		a.curl[f]=lerpf(a.curl[f],maxf(0.,squeeze-open),1.-exp(-dt*rate))
 		for k in 3:
 			var n=f*3+k
 			var c=a.curl[f]

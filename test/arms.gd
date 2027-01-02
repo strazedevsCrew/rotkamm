@@ -70,13 +70,70 @@ func regrip(c,d,p,model:int):
 	check(error<.002,"hands stay on their grip "+str(error))
 	check(twist<deg_to_rad(150.) and stretch<.16,"change over within reach")
 
+# The saloon has a full round rim: both hands shuffle, each on its own side.
+func shuffle(c,d,p):
+	var ends=[]
+	for rate in [30.,60.,144.]:
+		for speed in [1.,4.,9.]:
+			p.direct_wheel=true
+			p.rack_limit=9.4/p.spec.steering_ratio
+			p.steer=0.
+			for i in 120:c.animate_car(g,1./60.)
+			var theta=0.
+			var changes=0
+			var closed=[true,true]
+			var least=2
+			var low=0.
+			var high=0.
+			var quick=0.
+			var last=[d.hand_position(0),d.hand_position(1)]
+			for goal in [7.5,-7.5,0.]:
+				while absf(theta-goal)>.0001:
+					theta=move_toward(theta,goal,speed/rate)
+					p.steer=-theta/9.4
+					c.animate_car(g,1./rate)
+					var count=0
+					for i in 2:
+						var now=d.shuffle.held(i)
+						if now:count+=1
+						if now and !closed[i]:changes+=1
+						closed[i]=now
+						low=minf(low,d.sides[i].at)
+						high=maxf(high,d.sides[i].at)
+						var spot=d.hand_position(i)
+						quick=maxf(quick,spot.distance_to(last[i])*rate)
+						last[i]=spot
+						check(d.sides[i].hand.is_finite(),"finite hand")
+					least=mini(least,count)
+			for i in roundi(1.3*rate):c.animate_car(g,1./rate)
+			check(least>=1,"one hand always on the round rim")
+			check(low>-1.75 and high<2.25,"hands stay on their side %.2f %.2f"%[low,high])
+			check(changes>=8,"hands take turns, %d"%changes)
+			check(quick<[4.,6.,7.5][[1.,4.,9.].find(speed)],"calm hands, %.1f m/s"%quick)
+			check(d.shuffle.home(0) and d.shuffle.home(1) and absf(d.sides[0].at)<.01,"both hands home on the spokes")
+			ends.append([rate,speed,changes,snappedf(low,.01),snappedf(high,.01),snappedf(quick,.1)])
+	for e in ends:print("  round rim: rate, speed, changes, lowest, highest, fastest ",e)
+	# One foot works both pedals, and the pedals follow it.
+	p.direct_wheel=false
+	p.steer=0.
+	p.wheel_angle=0.
+	var foot=[]
+	for press in [[1.,0.],[0.,1.]]:
+		p.throttle=press[0]
+		p.brake=press[1]
+		for i in 60:c.animate_car(g,1./60.)
+		foot.append(c.legs.figure.legs[1][2].transform.origin)
+		var turned=[c.pedals[0].transform.basis.get_euler().x,c.pedals[1].transform.basis.get_euler().x]
+		check((absf(turned[1])>.15 and absf(turned[0])<.01) if press[0]>0. else (absf(turned[0])>.09 and absf(turned[1])<.01),"pedal under the foot "+str(turned))
+	check(foot[0].x-foot[1].x>.07,"right foot goes over to the brake")
+
 func run():
 	g=load("res://main.tscn").instantiate()
 	g.testing=true
 	root.add_child(g)
 	g.set_process(false)
 	g.set_process_input(false)
-	for model in 5:
+	for model in 6:
 		g.select_model(model)
 		g.mode=1
 		g.start_grid()
@@ -93,6 +150,10 @@ func run():
 		p.lateral=0.
 		p.accel=0.
 		check(c.active and d.visible and d.sides.size()==2,"arms shown %d"%model)
+		if model==5:
+			shuffle(c,d,p)
+			g.reset_menu()
+			continue
 		var most_twist=0.
 		var most_stretch=0.
 		var least=9.
@@ -111,6 +172,11 @@ func run():
 				# The grip in the frame of the rim must not change with the angle.
 				var world=a.root.transform*hand
 				var grip=c.steering.transform.affine_inverse()*world
+				# The palm may give way around the tube of the rim, up to fourteen degrees.
+				var tube=d.TUBE[d.grip]*Vector3(s,1.,1.)/c.steering.basis.get_scale().x
+				var back=Basis(Vector3.UP,-a.roll*s)
+				check(absf(a.roll)<=.2401,"palm gives way a little")
+				grip=Transform3D(back*grip.basis,tube+back*(grip.origin-tube))
 				if hold.size()<2:hold.append(grip)
 				check(grip.origin.distance_to(hold[i].origin)<.0004 and grip.basis.is_equal_approx(hold[i].basis),"hand fixed to the rim %d"%model)
 				check(grip.origin.x*s>.13,"each hand on its own side")

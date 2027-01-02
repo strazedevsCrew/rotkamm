@@ -48,6 +48,8 @@ var wipe_states:Array=[]
 var driver
 var legs
 var angle_v:=0.
+var aim:=0.
+var pedals:=[]
 # The wheel and the hands on it are shown larger than life, a screen has less
 # depth than a real cabin.
 const SIZE=1.09
@@ -180,6 +182,8 @@ func load_car(car):
 	badge=null
 	angle=.0
 	angle_v=.0
+	aim=.0
+	pedals.clear()
 	sweep=.0
 	hood=null
 	leds=null
@@ -195,6 +199,7 @@ func load_car(car):
 	legs.sit(car.model)
 	legs.drive(null,0.)
 	driver.split_paddles(cabin.get_node("Lenkrad"))
+	if road:split_pedals(cabin.get_node("Cockpit"))
 	if !lc and !prototype and !road:clear_seat(cabin.get_node("Gurte"))
 	for o in cabin.get_children():
 		o.layers=4
@@ -355,10 +360,57 @@ func turn_wheel(p,target:float,dt:float):
 	var time=clampf(dt,0.,.1)
 	var count=maxi(1,ceili(time*240.))
 	var h=time/float(count)
+	# Two arms start and stop a wheel softly. In the saloon they also have to take new holds.
+	var most=9.5 if road else 13.
 	for i in count:
-		angle_v+=((target-angle)*1500.-angle_v*74.)*h
-		angle_v=clampf(angle_v,-13.,13.)
+		aim=lerpf(aim,target,1.-exp(-h*80.))
+		angle_v+=((aim-angle)*1500.-angle_v*74.)*h
+		angle_v=clampf(angle_v,-most,most)
 		angle+=angle_v*h
+
+# Brake and accelerator of the saloon become parts of their own, the foot moves them.
+func split_pedals(part:MeshInstance3D):
+	const BOX=[[Vector3(-.405,.425,-1.16),Vector3(-.288,.80,-.855)],[Vector3(-.262,.425,-1.16),Vector3(-.200,.80,-.855)]]
+	const HINGE=[Vector3(-.347,.80,-.99),Vector3(-.232,.43,-.89)]
+	var source=part.mesh
+	var rest=ArrayMesh.new()
+	var own=[ArrayMesh.new(),ArrayMesh.new()]
+	for s in source.get_surface_count():
+		var m=source.surface_get_material(s)
+		var a=source.surface_get_arrays(s)
+		var lists=[PackedInt32Array(),PackedInt32Array(),a[Mesh.ARRAY_INDEX]]
+		if m.resource_name in ["E Pedal","E Gummi","E Innenkunststoff"]:
+			var v:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+			var mark=PackedByteArray()
+			mark.resize(v.size())
+			for i in v.size():
+				mark[i]=2
+				for k in 2:
+					var lo:Vector3=BOX[k][0]
+					var hi:Vector3=BOX[k][1]
+					var q=v[i]
+					if q.x>lo.x and q.x<hi.x and q.y>lo.y and q.y<hi.y and q.z>lo.z and q.z<hi.z:mark[i]=k
+			var all:PackedInt32Array=a[Mesh.ARRAY_INDEX]
+			lists[2]=PackedInt32Array()
+			for i in range(0,all.size(),3):
+				var k=mark[all[i]]
+				if mark[all[i+1]]!=k or mark[all[i+2]]!=k:k=2
+				for j in 3:lists[k].append(all[i+j])
+		for k in 3:
+			if lists[k].is_empty():continue
+			var mesh=rest if k==2 else own[k]
+			var b=a.duplicate()
+			b[Mesh.ARRAY_INDEX]=lists[k]
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,b)
+			mesh.surface_set_material(mesh.get_surface_count()-1,m)
+	part.mesh=rest
+	for k in 2:
+		var o=MeshInstance3D.new()
+		o.name="Bremspedal" if k==0 else "Gaspedal"
+		o.mesh=own[k]
+		o.set_meta("hinge",HINGE[k])
+		cabin.add_child(o)
+		pedals.append(o)
 
 # The belt module of the GT cabin fills the place of the driver with a cushion
 # and two tubes. With a person in the seat they are not there.
@@ -392,24 +444,20 @@ func animate_car(game,dt:float):
 	var w=game.weather
 	var strength=w.view_wet
 	clock+=dt
-	var wheel_target=-p.wheel_angle*p.spec.steering_ratio
+	var wheel_target=driver.Greifen.turn_of(p)
 	if game.screen=="cabin":angle=.0
-	# A short race yoke has less travel at large road-wheel angles.
-	if p.direct_wheel:
-		wheel_target=-p.steer*p.rack_limit*p.spec.steering_ratio
-	elif absf(wheel_target)>.961:
-		wheel_target=signf(wheel_target)*(.961+.865*tanh((absf(wheel_target)-.961)/.865))
 	var moving=game.screen not in ["cabin","countdown"]
 	var shown=angle
 	if p.direct_wheel:
 		# A real wheel in the player's hands is shown without any delay.
 		angle=lerpf(angle,wheel_target,1.-exp(-dt*36.))
 		angle_v=0.
+		aim=angle
 		shown=angle
 	else:
 		turn_wheel(p,wheel_target,dt)
 		var rough=clampf(absf(p.wobble),0.,1.)*smoothstep(2.,14.,p.speed)
-		shown=angle+(rough*.021*sin(driver.travel)+rough*.011*sin(driver.travel*.63)+.0016*smoothstep(5.,40.,p.speed)*sin(driver.travel*.11)) if moving else angle
+		shown=angle+(rough*.021*sin(driver.travel)+rough*.011*sin(driver.travel*.63)+smoothstep(5.,40.,p.speed)*(.0030*sin(driver.travel*.11)+.0022*sin(driver.travel*.047+1.3))) if moving else angle
 	var tilt=-PI/12. if lc else (-.093 if prototype else (-.4014 if road else -.149))
 	var size=SIZE_LC if lc else (SIZE_ROAD if road else SIZE)
 	steering.basis=(Basis(Vector3.RIGHT,tilt)*Basis(Vector3.BACK,shown)).scaled(Vector3.ONE*size)
@@ -420,6 +468,12 @@ func animate_car(game,dt:float):
 	if hands:driver.advance(p,steering,tilt,shown,dt,moving)
 	legs.visible=hands
 	if hands:legs.drive(p,dt)
+	for i in pedals.size():
+		var press:float=legs.stop if i==0 else legs.gas
+		var at:Vector3=pedals[i].get_meta("hinge")
+		# The brake hangs from above, the accelerator stands on the floor.
+		var turn=Basis(Vector3.RIGHT,(.10 if i==0 else -.20)*press)
+		pedals[i].transform=Transform3D(turn,at-turn*at)
 	if badge:badge.transform=steering.transform
 	if leds:leds.transform=steering.transform
 	var engine=p.launch if game.screen=="countdown" else p.rpm

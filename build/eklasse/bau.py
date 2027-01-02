@@ -39,8 +39,10 @@ def cockpit(skin,lite=False):
     for g in groups:
         for o in groups[g]:o.location.y+=SHIFT
     if lite:
+        # the game adds the steering wheel of the cockpit file, it has to turn
+        for o in groups.pop('Lenkrad'):bpy.data.objects.remove(o,do_unlink=True)
         groups['Innenraum']=[o for g in list(groups) for o in groups.pop(g)];o=merge('Innenraum')
-        shrink(o,46000);return
+        shrink(o,40000);return
     import anbau;from damage import install
     for sx,e in ((-1,''),(1,'R')):anbau.mirror(sx,'Spiegelrahmen'+e,'Spiegelflaeche'+e)
     w=innen.WHEEL+Vector((0,SHIFT,0))

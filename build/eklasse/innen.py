@@ -487,6 +487,6 @@ def straighten(o):
 def build(skins,lite=False):
     global LITE
     LITE=lite;mats();material('E Leder gelocht','121315',0,.5,norm='leder',ns=.8)
-    dash();displays();column();console();wheel('Cockpit' if lite else 'Lenkrad');doors();cell();mirror_inside()
+    dash();displays();column();console();wheel();doors();cell();mirror_inside()
     seat(-.381,-.225,.495,tip=.012);seat(.381,-.245,.500,tip=.030)
     rear();keep_inside();lining(skins)

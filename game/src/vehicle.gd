@@ -248,6 +248,7 @@ func set_model(index:int):
 		pilot=preload("res://src/pilot.gd").new()
 		add_child(pilot)
 		pilot.build(false)
+	fit_wheel()
 	pilot.sit(model)
 	pilot.place(Transform3D.IDENTITY)
 	pilot.drive(null,0.)
@@ -258,6 +259,64 @@ func set_model(index:int):
 	sync_damage(null)
 	set_lighting(.0,.0,.0)
 	for item in rear_spray+smoke+[steam,sparks]:item.emitting=false
+
+# The steering wheel seen from outside is the one of the cockpit and turns with the
+# hands. Two car files carry a fixed wheel in the interior, it goes away.
+const CABINS=["cockpit","cockpit","cockpit","vanta_cockpit","lcgt3_cockpit","eklasse_cockpit"]
+static var rims:={}
+static var cleared:={}
+var rim:MeshInstance3D
+
+func fit_wheel():
+	var file=CABINS[model]
+	if !rims.has(file):
+		var cabin=load("res://assets/models/%s.glb"%file).instantiate()
+		rims[file]=cabin.get_node("Lenkrad").mesh
+		cabin.free()
+	rim=MeshInstance3D.new()
+	rim.name="Lenkrad"
+	rim.mesh=rims[file]
+	rim.layers=2
+	rim.gi_mode=GeometryInstance3D.GI_MODE_DISABLED
+	rim.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	rim.visibility_range_end=32.
+	shell.add_child(rim)
+	pieces["Lenkrad"]=rim
+	if model in [3,4]:
+		var cabin=pieces["Innenraum"]
+		if !cleared.has(model):cleared[model]=without_wheel(cabin.mesh,pilot.SEATS[model])
+		cabin.mesh=cleared[model]
+	var seat=pilot.SEATS[model]
+	rim.transform=Transform3D(Basis(Vector3.RIGHT,seat.tilt),seat.wheel)
+
+func turn_wheel():
+	var seat=pilot.seat
+	rim.transform=Transform3D(Basis(Vector3.RIGHT,seat.tilt)*Basis(Vector3.BACK,pilot.turn),seat.wheel)
+
+static func without_wheel(source:Mesh,seat:Dictionary)->ArrayMesh:
+	var back=Basis(Vector3.RIGHT,seat.tilt).transposed()
+	var mesh=ArrayMesh.new()
+	for s in source.get_surface_count():
+		var a=source.surface_get_arrays(s)
+		var v:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+		var part=PackedByteArray()
+		part.resize(v.size())
+		for i in v.size():
+			var q=back*(v[i]-seat.wheel)
+			if q.z>-.045 and q.z<.045 and Vector2(q.x,q.y).length()<seat.rim+.030:part[i]=1
+		var all:PackedInt32Array=a[Mesh.ARRAY_INDEX]
+		var index=PackedInt32Array()
+		for i in range(0,all.size(),3):
+			if part[all[i]]+part[all[i+1]]+part[all[i+2]]<3:
+				index.append(all[i])
+				index.append(all[i+1])
+				index.append(all[i+2])
+		# An empty surface stays, the materials of the car count on the order.
+		if index.is_empty():index=PackedInt32Array([0,0,0])
+		a[Mesh.ARRAY_INDEX]=index
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
+		mesh.surface_set_material(s,source.surface_get_material(s))
+	return mesh
 
 func soft_light(source):
 	# The red shine a light body throws on its housing, fading out to the rim.
@@ -560,6 +619,7 @@ func still():
 	pilot.visible=true
 	pilot.place(Transform3D.IDENTITY)
 	pilot.drive(null,0.)
+	turn_wheel()
 	pose_wheels(drive_data if damage_state else null,true)
 	steam_strength=.0
 
@@ -632,6 +692,7 @@ func follow(d,course,wet:float,how_close:float,time:float):
 	if pilot.visible:
 		pilot.place(shell.transform)
 		pilot.drive(d,clampf(time-pilot_time,0.,.1))
+		turn_wheel()
 	pilot_time=time
 	if d.pit.working():
 		for i in 4:grounds[i+1].position.y=.026-d.pit.height()

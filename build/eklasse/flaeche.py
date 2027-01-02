@@ -115,11 +115,22 @@ def roof_(x,y):
     x2=x*x
     front=step(.0,.5,y);back=step(-1.3,-1.8,y)
     return ROOF(y+x2*(.19*front-.17*back))-x2*(K['r0']+.085*step(.35,-.35,y)*(1-.4*step(-1.2,-1.8,y))-K['r1']*front-K['r2']*back)-K['r3']*x2**3
+# The cabin comes from the factory drawing. Front and side view together give every edge in space:
+# CABIN is the half width over the height where the cabin is widest, TUCK how much narrower it is
+# towards the two screens, PILLAR the edge of the windscreen in plan.
+def cabin(z):d=z-1.2;return .7235-.462*d-.26*d*d
+TUCK=Curve([(1.1,.066),(.85,.058),(.72,.054),(.585,.049),(.49,.0455),(.38,.0425),(.27,.038),(.12,.032),(0,.027),(-.2,.015),(-.4,.006),(-.6,.001),(-.9,.001),(-1.2,.006),(-1.42,.018),(-1.6,.043),(-1.76,.067),(-1.91,.090),(-2.1,.125),(-2.35,.17)],2e-5)
+PILLAR=Curve([(.86,.712),(.722,.699),(.664,.688),(.613,.679),(.560,.670),(.508,.659),(.455,.648),(.400,.636),(.341,.623),(.282,.611),(.222,.597),(.150,.580)],1e-5)
+def cabin_side(y,z,w):
+    """Puts the cabin on the doors. Under the windows runs a narrow ledge that fades out behind them."""
+    b=BELT(y);back=step(-1.42,-2.0,y);front=step(.50,.92,y);low=step(b+.012+.25*back+.050*front,b-.026-.03*back-.030*front,z);w=w-.016*step(.90,.97,z)*step(1.0,.8,y)*step(-1.9,-1.5,y)
+    t=step(1.06,.64,y)*(1-low);return w*(1-t)+(cabin(z)-TUCK(y))/SLIM*t
 # Radius of the long edge between top and side: bonnet, windscreen pillar, roof, rear pillar, boot.
-EDGE=Curve([(2.5,.11),(1.9,.10),(1.6,.085),(1.35,.07),(1.1,.055),(.8,.034),(.5,.022),(.1,.026),(-.5,.045),(-1.2,.075),(-1.8,.085),(-2.6,.09)],2e-5)
+EDGE=Curve([(2.5,.11),(1.9,.10),(1.6,.085),(1.35,.07),(1.1,.055),(.8,.040),(.5,.038),(.1,.038),(-.5,.045),(-1.2,.075),(-1.8,.085),(-2.6,.09)],2e-5)
 def width(y,z):
     """One side from the sill to the roof."""
     w=smin(side(y,z)-drawn(y,z),shoulder(y,z),.045+.03*step(1.65,2.15,y)+.03*step(-1.95,-2.45,y))
+    w=cabin_side(y,z,w)
     u=z-UPPER(y);w=w+ridge(u,.0095,.050,.120,.0025)*step(1.95,1.70,y)*step(-2.16,-1.95,y)
     return w-K['tf']*step(1.35,1.85,y)*step(.62,.86,z)
 def deck(x,y,z):

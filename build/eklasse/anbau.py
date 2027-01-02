@@ -118,7 +118,12 @@ def mirror(sx,housing,glass,lower='E Schwarzglanz'):
     for row,fl_ in ((rows[0],sx>0),(rows[-1],sx<0)):geo('Kappe',row,[tuple(range(n))],'E Kunststoff',True,fl_)
     # turn signal strip around the front edge
     strip_=[[Vector(r[j%n])+Vector((0,.0012,0)) for j in (-3,-2)] for r in rows[3:-2]];grid('Blinkleiste',strip_,'Optik',True,False,flip=sx>0)
-    rod((sx*.80,.50+S,.975),(sx*.905,.487+S,1.003),(.085,.020),lower,.008);box((sx*.835,.515+S,.962),(.06,.15,.022),lower,.009)
+    # the arm grows out of the ledge below the window and carries the housing
+    arm=[]
+    for t in np.linspace(0,1,13):
+        x=.752+.150*t;e=fl.step(0,.75,t);wide=.098-.050*e;high=.027-.011*sin(pi*min(1,t*1.1))-.002*t;c=(.590-.095*e,.951+.041*t**1.3)
+        arm.append([(sx*x,c[0]+S+wide*cos(a)+.018*(1-e)*sin(a),c[1]+high*sin(a)*(1+.25*cos(a))) for a in np.linspace(0,2*pi,24,endpoint=False)])
+    grid('Spiegelarm',arm,lower,True,True,flip=sx>0)
     group(glass);g=[]
     for r in rows[1:-1]:
         x=r[0][0];zs=[p[2] for p in r];a,b=min(zs),max(zs);m=(a+b)/2;h=(b-a)/2*.90;g.append([(x,y0-.0675-.012*((abs(x)-.862)/.172)**2,m-h+2*h*q/6) for q in range(7)])

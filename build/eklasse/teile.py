@@ -118,9 +118,10 @@ def build(file):
     add('LichtV_','E Dunkel',sink(p,.125,inn),reveal(p,.125,inn))    # everything inside: licht.py
     # ------------------------------------------------ glass and its frames
     p=thin(s.get('scheibe'),0.3);add('Scheibe','E Glas',p);p=thin(s.get('scheibenrand'),0.6);add('Scheibenrahmen','E Schwarzglanz',p,flange(p,.006))
+    p=s.get('zierleiste');add('Scheibenrahmen','E Kunststoff',sink(p,.0015),reveal(p,.0025))
     p=thin(s.get('heckscheibe'),0.35);add('Heckglas','E Glas',p);p=thin(s.get('heckrand'),0.5);add('Karosserie','E Schwarzglanz',p,flange(p,.006))
     for t in ('glas_v','glas_h','glas_q'):p=thin(s.get(t),.3);add('Fenster_','E Glas',sink(p,.0022));add('Tuer_','E Dunkel',reveal(p,.006))
-    p=thin(s.get('saeule'),0.4);add('Tuer_','E Schwarzglanz',p);p=thin(s.get('chrom'),0.6);add('Tuer_','E Chrom',lift(p,.0026,1.1))
+    p=thin(s.get('saeule'),0.4);add('Tuer_','E Schwarzglanz',p);p=thin(s.get('chrom'),0.85);add('Tuer_','E Chrom',lift(p,.0026,1.1))
     # ------------------------------------------------ sill
     p=thin(s.get('boden',where=lambda c:c[:,1]<1.8),.08);add('Boden','E Kunststoff',p)
     p=thin(s.get('boden',where=lambda c:c[:,1]>=1.8),.5);add('SchuerzeV','E Kunststoff',p)   # black lower edge in front
