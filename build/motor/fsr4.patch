@@ -852,7 +852,7 @@ index 0000000..4c3cb68
 +
 +} // namespace RendererRD
 diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
-index 028f18d..9e37b62 100644
+index 028f18d..c370748 100644
 --- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
 +++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
 @@ -96,6 +96,13 @@ void RenderForwardClustered::RenderBufferDataForwardClustered::ensure_fsr2(Rende
@@ -889,7 +889,22 @@ index 028f18d..9e37b62 100644
  #ifdef METAL_MFXTEMPORAL_ENABLED
  	if (mfx_temporal_context) {
  		memdelete(mfx_temporal_context);
-@@ -1856,12 +1869,15 @@ void RenderForwardClustered::_render_scene(RenderDataRD *p_render_data, const Co
+@@ -1551,6 +1564,14 @@ void RenderForwardClustered::_process_sscs(Ref<RenderSceneBuffersRD> p_render_bu
+ 	settings.quality = RSE::ScreenSpaceContactShadowsLength(GLOBAL_GET_CACHED(int, "rendering/lights_and_shadows/contact_shadow/shadow_length"));
+ 	settings.surface_thickness = GLOBAL_GET_CACHED(float, "rendering/lights_and_shadows/contact_shadow/surface_thickness");
+ 
++	// ROTKAMM: A negative blur means that a compositor effect has already drawn this shadow (ray tracing).
++	if (!p_contact_shadows.is_empty() && p_render_buffers->has_texture(RB_SCOPE_SSCS, RB_SSCS)) {
++		RID first = light_storage->light_instance_get_base_light(p_render_shadows[p_contact_shadows[0]].light);
++		if (light_storage->light_get_param(first, RSE::LIGHT_PARAM_CONTACT_SHADOW_BLUR) < 0.0) {
++			return;
++		}
++	}
++
+ 	Transform3D inverse_transform = p_transform.affine_inverse();
+ 
+ 	ss_effects->sscs_allocate_buffers(p_render_buffers, rb_data->ss_effects_data.sscs, p_contact_shadows.size());
+@@ -1856,12 +1877,15 @@ void RenderForwardClustered::_render_scene(RenderDataRD *p_render_data, const Co
  
  	RENDER_TIMESTAMP("Setup 3D Scene");
  
@@ -905,7 +920,7 @@ index 028f18d..9e37b62 100644
  		SCALE_MFX,
  	} scale_type = SCALE_NONE;
  
-@@ -1869,6 +1885,9 @@ void RenderForwardClustered::_render_scene(RenderDataRD *p_render_data, const Co
+@@ -1869,6 +1893,9 @@ void RenderForwardClustered::_render_scene(RenderDataRD *p_render_data, const Co
  		case RSE::VIEWPORT_SCALING_3D_MODE_FSR2:
  			scale_type = SCALE_FSR2;
  			break;
@@ -915,7 +930,7 @@ index 028f18d..9e37b62 100644
  		case RSE::VIEWPORT_SCALING_3D_MODE_METALFX_TEMPORAL:
  #ifdef METAL_MFXTEMPORAL_ENABLED
  			scale_type = SCALE_MFX;
-@@ -2319,7 +2338,7 @@ void RenderForwardClustered::_render_scene(RenderDataRD *p_render_data, const Co
+@@ -2319,7 +2346,7 @@ void RenderForwardClustered::_render_scene(RenderDataRD *p_render_data, const Co
  		RD::get_singleton()->draw_command_end_label();
  
  		if (using_motion_pass) {
@@ -924,7 +939,7 @@ index 028f18d..9e37b62 100644
  				motion_vectors_store->process(rb,
  						p_render_data->scene_data->cam_projection, p_render_data->scene_data->cam_transform,
  						p_render_data->scene_data->prev_cam_projection, p_render_data->scene_data->prev_cam_transform);
-@@ -2563,7 +2582,28 @@ void RenderForwardClustered::_render_scene(RenderDataRD *p_render_data, const Co
+@@ -2563,7 +2590,28 @@ void RenderForwardClustered::_render_scene(RenderDataRD *p_render_data, const Co
  	}
  
  	if (rb_data.is_valid() && (using_upscaling || using_taa)) {
@@ -954,7 +969,7 @@ index 028f18d..9e37b62 100644
  			rb_data->ensure_fsr2(fsr2_effect);
  
  			RID exposure;
-@@ -2573,6 +2613,7 @@ void RenderForwardClustered::_render_scene(RenderDataRD *p_render_data, const Co
+@@ -2573,6 +2621,7 @@ void RenderForwardClustered::_render_scene(RenderDataRD *p_render_data, const Co
  
  			RD::get_singleton()->draw_command_begin_label("FSR2");
  			RENDER_TIMESTAMP("FSR2");
@@ -962,7 +977,7 @@ index 028f18d..9e37b62 100644
  
  			for (uint32_t v = 0; v < rb->get_view_count(); v++) {
  				real_t fov = p_render_data->scene_data->cam_projection.get_fov();
-@@ -2607,6 +2648,7 @@ void RenderForwardClustered::_render_scene(RenderDataRD *p_render_data, const Co
+@@ -2607,6 +2656,7 @@ void RenderForwardClustered::_render_scene(RenderDataRD *p_render_data, const Co
  
  				fsr2_effect->upscale(params);
  			}
@@ -970,7 +985,7 @@ index 028f18d..9e37b62 100644
  
  			RD::get_singleton()->draw_command_end_label();
  		} else if (scale_type == SCALE_MFX) {
-@@ -5388,9 +5430,10 @@ RenderForwardClustered::RenderForwardClustered() {
+@@ -5388,9 +5438,10 @@ RenderForwardClustered::RenderForwardClustered() {
  
  	taa = memnew(RendererRD::TAA);
  	fsr2_effect = memnew(RendererRD::FSR2Effect);
@@ -982,7 +997,7 @@ index 028f18d..9e37b62 100644
  	mfx_temporal_effect = memnew(RendererRD::MFXTemporalEffect);
  #endif
  }
-@@ -5411,16 +5454,21 @@ RenderForwardClustered::~RenderForwardClustered() {
+@@ -5411,16 +5462,21 @@ RenderForwardClustered::~RenderForwardClustered() {
  		fsr2_effect = nullptr;
  	}
  

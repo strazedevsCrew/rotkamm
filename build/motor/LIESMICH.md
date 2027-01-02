@@ -6,6 +6,8 @@ mit dem normalen Godot 4.8 öffnen, dort rechnet FSR 2 statt FSR 4.
 - Grundlage: https://github.com/godotengine/godot, Stand `4.8-stable` (6b1d9928daae)
 - `fsr4.patch`: die Ergänzung. Sie stammt aus https://github.com/burntfaceman001/godot-4-8-0-FSR4-XeSS
   (MIT, die zwei Änderungen zu Vulkan und FSR 4) und ist für den Microsoft-Compiler angepasst.
+  Dazu kommt eine eigene Änderung: Der Motor übernimmt den Sonnenschatten des Raytracings,
+  statt ihn mit dem eigenen Kontaktschatten zu überschreiben.
 - `game/bin/FSR`: zwei von AMD signierte Dateien aus dem FidelityFX SDK v2.4.0. Sie liegen neben der EXE.
 
 Bauen mit Visual Studio 2022 und `pip install scons`:
