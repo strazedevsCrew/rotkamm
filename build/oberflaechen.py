@@ -51,12 +51,12 @@ def old(name):
 def paint():save_n(noise(2048,15,60)*6+.05*noise(2048,1.4,61),'paint',.012)     # orange peel of real lacquer, hardly any
 def lochleder():
     """Fine nappa with punched holes, 12 by 14 staggered on 31.2 x 31.5 mm. Writes the colour as well."""
-    n=1024;y,x=np.mgrid[0:n,0:n]/n;d=np.full((n,n),9.)
+    n=2048;y,x=np.mgrid[0:n,0:n]/n;d=np.full((n,n),9.)
     for j in range(14):
         for i in range(12):
             u=(x-(i+.25+.5*(j%2))/12+.5)%1-.5;v=(y-(j+.5)/14+.5)%1-.5;d=np.minimum(d,np.hypot(u*31.2,v*31.5))
     hole=1/(1+np.exp((d-.46)/.045));dent=np.exp(-(d/.85)**4)
-    save_n(-9.*hole-2.2*dent+.10*noise(n,3.,90)+.35*noise(n,16,91),'lochleder',.20)
+    save_n(-9.*hole-2.2*dent+.10*noise(n,6.,90)+.35*noise(n,32,91),'lochleder',.20)
     c=np.array((29,31,35))[None,None]*(1-.86*hole-.10*dent)[...,None];Image.fromarray(c.round().astype('u1')).save(OUT/'lochleder_c.png',optimize=True)
 def metal():
     n=2048;save_n(3.*noise(n,11,70)+.5*noise(n,3.2,71)+.10*noise(n,1.1,72)+6*noise(n,40,73),'metal',.037)

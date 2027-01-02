@@ -3,7 +3,7 @@ python texturen_teilen.py [model.glb ...]   (run again after every Blender expor
 An embedded picture with a shared name becomes a reference, its bytes leave the file."""
 import sys,json,struct,pathlib
 ROOT=pathlib.Path(__file__).resolve().parents[1]/'game/assets'
-SHARED=['leder_n','mikrofaser_n','paint_n','metal_n','carbon_n','carbon_c','esche_n','esche_c','himmel_n','granite_c','granite_n']
+SHARED=['leder_n','mikrofaser_n','paint_n','metal_n','carbon_n','carbon_c','esche_n','esche_c','himmel_n','lochleder_n','lochleder_c','granite_c','granite_n']
 def share(path):
     b=path.read_bytes();n=struct.unpack_from('<I',b,12)[0];j=json.loads(b[20:20+n]);at=20+n
     size=struct.unpack_from('<I',b,at)[0];data=b[at+8:at+8+size]
