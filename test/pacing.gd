@@ -63,7 +63,7 @@ func start():
 	for flag in opts:
 		match flag:
 			"silshadow","solidshadow","reuse":
-				for pair in g.world.local_lod:
+				for pair in (g.world.local_lod if "local_lod" in g.world else []):
 					pair[0].cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 					if flag!="reuse":
 						var m=MultiMeshInstance3D.new()
@@ -90,7 +90,7 @@ func start():
 						m.visibility_range_end=108.
 						g.world.add_child(m)
 			"mid":
-				for pair in g.world.local_lod:
+				for pair in (g.world.local_lod if "local_lod" in g.world else []):
 					pair[0].visibility_range_end=94.
 					pair[1].visibility_range_begin=90.
 			"mirror":g.cars[0].cockpit.mirror.disable_3d=true
@@ -113,7 +113,7 @@ func start():
 			"memory":g.weather.env.sdfgi_use_occlusion=false
 			"lower":
 				if g.course.ring:
-					for pair in g.world.local_lod:
+					for pair in (g.world.local_lod if "local_lod" in g.world else []):
 						pair[0].visibility_range_end=57.
 						pair[1].visibility_range_begin=53.
 			"high":g.weather.quality=1;g.weather.configure()

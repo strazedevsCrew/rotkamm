@@ -9,6 +9,10 @@ uniform vec3 sun_dir;
 uniform float wind_time=0.;
 uniform float wet=0.;
 uniform bool ring=false;
+// Nordschleife: real ground from the survey, 1 m per pixel. Colour without trees, cars and
+// shadows; art = asphalt, gravel, open field, wood.
+uniform sampler2D boden_art : filter_linear_mipmap_anisotropic,repeat_disable;
+uniform sampler2D tar : source_color,filter_linear_mipmap_anisotropic,repeat_enable;
 varying vec3 wp;
 varying vec3 wn;
 
@@ -42,15 +46,40 @@ void fragment(){
 	m=mix(m,stone_high,smoothstep(185.,263.,wp.y));
 	m=mix(m,vec3(.80,.86,.92)*(.73+.24*d.r+.22*strata),snow);
 	m=mix(granite*.873,m,smoothstep(.14,3.8,wp.y));
+	float paved=0.;
 	if(ring){
-		float canopy=COLOR.r;
-		float urban=COLOR.g;
-		float albedo=COLOR.b;
-		grass*=.9+.2*albedo;
-		grass=mix(grass,vec3(.026,.05,.019)*(.61+mixval),min(1.,canopy*1.038));
-		vec3 pave=mix(vec3(.166,.161,.147),vec3(.089,.091,.086),d.r)*(.87+.36*d.g);
-		grass=mix(grass,pave,smoothstep(.5,.95,urban+.35*(d.g-.5))*(1.-.82*canopy));
+		vec2 bu=(uv+boden_lage.xy)/boden_lage.zw;
+		vec3 photo=texture(boden,bu).rgb;
+		vec4 art=texture(boden_art,bu);
+		float inside=step(0.,bu.x)*step(bu.x,1.)*step(0.,bu.y)*step(bu.y,1.);
+		art*=inside;
+		photo=mix(vec3(.112,.174,.102),photo,inside);
+		vec3 field=clear_photo(photo);
+		vec3 blades=texture(meadow,uv*.46).rgb/max(textureLod(meadow,vec2(.5),12.).rgb,vec3(.01));
+		vec3 wide=texture(meadow,TURN*uv*.131+.37).rgb/max(textureLod(meadow,vec2(.5),12.).rgb,vec3(.01));
+		float closeup=1.-smoothstep(60.,260.,dist);
+		vec3 leaf=mix(vec3(1.),mix(blades,wide,.35),.35+.5*closeup);
+		grass=field*leaf*(.88+.3*mixval);
+		// Stubble and ploughed earth keep their own colour with less blade texture.
+		vec3 clod=vec3(.74+.52*texture(rock,uv*.31).g/max(textureLod(rock,vec2(.5),12.).g,.01)*.5+.18*d.r);
+		grass=mix(grass,field*clod,art.b*.8);
+		// Wood: needles, old leaves, moss. Far away the closed roof of the crowns.
+		vec3 litter=mix(vec3(.060,.040,.022),vec3(.036,.050,.017),smoothstep(.35,.7,d.g+.3*(macro.g-.5)))*mix(vec3(1.),blades,.55)*(.7+.6*d.r);
+		litter=mix(litter,vec3(.020,.037,.015)*(.7+.6*mixval),smoothstep(260.,900.,dist));
+		grass=mix(grass,litter,smoothstep(.3,.75,art.a+.3*(d.r-.5)));
+		// Crisp borders out of the 1 m mask, roughened by grass growing in.
+		float rim=.16*(d.g-.5)+.10*(blades.g-1.)*closeup;
+		float soft=max(.05,fwidth(art.g)*.7);
+		float stone=smoothstep(.5-soft,.5+soft,art.g+rim*1.6);
+		vec3 grit=texture(rock,uv*.23).rgb/max(textureLod(rock,vec2(.5),12.).rgb,vec3(.01));
+		grass=mix(grass,photo*vec3(.60,.58,.54)*mix(vec3(1.),grit,.35+.45*closeup)*(.86+.28*d.r),stone);
+		soft=max(.04,fwidth(art.r)*.7);
+		paved=smoothstep(.5-soft,.5+soft,art.r+rim*.5);
+		vec3 tarmac=texture(tar,uv*.21).rgb/max(textureLod(tar,vec2(.5),12.).rgb,vec3(.01));
+		vec3 grey=mix(photo,vec3(dot(photo,vec3(.3,.5,.2))),.72);
+		grass=mix(grass,grey*vec3(.405,.42,.435)*mix(vec3(1.),tarmac,.3+.5*closeup)*(.9+.2*d.r),paved);
 		face=smoothstep(.22,.563,cliff+.34*(d.r-.483));
+		face*=1.-max(paved,stone);
 		m=mix(grass,granite*.71,face);
 	}
 	vec3 pos=wp+sun_dir*max(0.,(858.-wp.y)/max(.18,sun_dir.y));
@@ -58,7 +87,7 @@ void fragment(){
 	m*=1.-.386*smoothstep(.52,.874,shad)*(1.-wet);
 	m*=1.-wet*.21;
 	ALBEDO=m;
-	ROUGHNESS=mix(.904,.632,wet);
+	ROUGHNESS=mix(.904,mix(.632,.3,paved),wet);
 	SPECULAR=.221;
 	if(dist<320.){
 		vec3 tex_n=mix(texture(meadow_n,uv*.46).rgb,texture(rock_n,uv*.134+wp.y*.064).rgb,face);

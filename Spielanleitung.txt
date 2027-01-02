@@ -1,4 +1,4 @@
-ROTKAMM  4.11.0
+ROTKAMM  4.12.0
 Nürburgring Nordschleife  ·  Silbersee
 
 DEINE ERSTE FAHRT
@@ -199,7 +199,9 @@ Silbersee       3,23 km, 45 m Höhenunterschied, fiktiver Alpenrundkurs.
 Du fährst 1, 3 oder 5 Runden gegen fünf Computergegner, mit Freunden oder
 allein auf Zeit. Die kleine Karte nennt den aktuellen Streckenabschnitt. Die
 Nordschleife ist eine freie Nachbildung aus offenen Kartendaten und
-Landesvermessungsdaten mit eigenem Ausbau für das Spiel.
+Landesvermessungsdaten mit eigenem Ausbau für das Spiel. Bäume, Wiesen,
+Wege, Parkplätze, Leitplanken, Häuser und die Nürburg stehen dort, wo
+sie die Vermessung und das Luftbild zeigen.
 
 KURVEN UND GRIP
 

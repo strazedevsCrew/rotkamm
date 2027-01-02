@@ -56,6 +56,7 @@ void vertex(){
 	NORMAL=normalize(mix(up,normalize(vec3(v.x,.15,v.z)),.28));
 	vec3 near=textureLod(meadow,root.xz*.46,4.).rgb;
 	tone=mix(near,textureLod(meadow,root.xz*.46,9.).rgb,.5)*meadow_tint(a,b)*1.12*(.86+.3*fract(INSTANCE_CUSTOM.z*7.3));
+	tone=meadow_real(tone,root.xz);
 	tone=mix(tone,tone*vec3(1.45,1.2,.8),step(.93,fract(INSTANCE_CUSTOM.z*3.7)));
 }
 void fragment(){

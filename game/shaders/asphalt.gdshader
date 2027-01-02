@@ -111,6 +111,7 @@ void fragment(){
 	if(ring){
 		float mix_a=.67*texture(grime,wp.xz*.013).r+.33*texture(grime,wp.xz*.00135).r;
 		vec3 soil=meadow_color(wp.xz,mix_a,texture(grime,wp.xz*.00135).r,length(VERTEX))*1.05;
+		soil=meadow_real(soil,wp.xz);
 		float dirt=1.-smoothstep(.0,.3,a-hw+grain.g*.14-.08);
 		soil=mix(soil,vec3(.19,.15,.10)*(.32+m.r),dirt*.7);
 		color=mix(color,soil,green);

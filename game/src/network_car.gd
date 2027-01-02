@@ -1,7 +1,7 @@
 extends RefCounted
 
 # A fixed set of numbers only. No remote Godot objects, scripts or RPC calls.
-const PROTOCOL=411
+const PROTOCOL=412
 const WORDS=80
 const SIZE=WORDS*4
 const BUFFER=.11

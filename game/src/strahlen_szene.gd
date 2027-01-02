@@ -3,6 +3,7 @@ extends RefCounted
 const CAR=2
 const CAB=4
 const BUDGET=2400
+const WOOD=["Fichte0","Fichte1","Fichte2","Kiefer0","Buche0","Buche1","Buche2","Eiche0","Strauch0","Strauch1"]
 var root:Node3D
 var nodes:=[]
 var cursor:=0
@@ -65,6 +66,10 @@ func reset(scene:Node3D):
 	geo.clear()
 	if trees.is_empty():
 		for wide in [false,true]:trees.append(crown(wide))
+		# Nordschleife: one simple crown per species of wald.glb, inside the
+		# real one: otherwise the outer leaves would stand in the shadow of their own stand-in.
+		var size=JSON.parse_string(FileAccess.get_file_as_string("res://assets/eifel/wald.json"))
+		for k in WOOD.size():trees.append(natural(k<4,size[WOOD[k]].hoehe*.94,size[WOOD[k]].radius*.68,k>7))
 
 # Tapered layered crown with a separate trunk instead of opaque alpha cards.
 func crown(wide:bool)->ArrayMesh:
@@ -85,6 +90,27 @@ func crown(wide:bool)->ArrayMesh:
 	var mesh=st.commit()
 	var m=StandardMaterial3D.new()
 	m.albedo_color=Color("466131" if wide else "24432c")
+	mesh.surface_set_material(0,m)
+	return mesh
+
+func natural(conifer:bool,height:float,radius:float,bush:bool)->ArrayMesh:
+	var st=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rings=[[.14,.62],[.34,.95],[.62,.6],[1.,.02]] if conifer else [[.26,.35],[.46,.92],[.74,.98],[1.,.2]]
+	if bush:rings=[[0.,.7],[.35,1.],[.7,.8],[1.,.2]]
+	else:rings=[[-.03,.05],[rings[0][0],.045]]+rings
+	for i in rings.size()-1:
+		for j in 8:
+			var q=[]
+			for c in [[i,j],[i,j+1],[i+1,j],[i+1,j+1]]:
+				var r=rings[c[0]]
+				var wave=1.+.16*sin(c[1]%8*2.4+c[0]*1.9)
+				q.append(Vector3.RIGHT.rotated(Vector3.UP,c[1]*TAU/8.)*radius*r[1]*wave+Vector3.UP*height*r[0])
+			for v in [q[0],q[2],q[1],q[1],q[2],q[3]]:st.add_vertex(v)
+	st.generate_normals()
+	var mesh=st.commit()
+	var m=StandardMaterial3D.new()
+	m.albedo_color=Color("24432c" if conifer else "3f5a2b")
 	mesh.surface_set_material(0,m)
 	return mesh
 
@@ -305,6 +331,8 @@ func material(m:Material)->PackedFloat32Array:
 			"lake.gdshader":col=Color(.017,.168,.192);gloss=.17
 			"glass.gdshader":col=Color(.028,.057,.079);gloss=.068;met=.35
 			"twill.gdshader":col=Color(.028,.03,.032);gloss=.34
+			"parkauto.gdshader":col=Color(.31,.315,.32);gloss=.34
+			"wald_schatten.gdshader":col=Color(.05,.09,.03)
 			"fassaden.gdshader":col=Color(.47,.415,.369)
 	return PackedFloat32Array([col.r,col.g,col.b,gloss,emit.r,emit.g,emit.b,met,index])
 
@@ -313,6 +341,7 @@ func eligible(o:GeometryInstance3D)->bool:
 
 func mask(o:GeometryInstance3D,glass:bool)->int:
 	if glass:return 4
+	if String(o.name).begins_with("Waldschatten"):return 3
 	var val=0 if o.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY else 1
 	if o.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:val|=2
 	return val
@@ -333,7 +362,14 @@ func submit(id:int,o:GeometryInstance3D):
 	if !mesh or mesh.get_surface_count()==0:return
 	var name_=String(o.name)
 	var tree=false
+	var species=-1
 	if multi:
+		# The shadow set of each species stands for the tree, its cards and levels stay out.
+		if name_.begins_with("Waldschatten"):species=int(name_.trim_prefix("Waldschatten"))
+		elif name_.begins_with("Waldnah") or name_.begins_with("Waldmittel") or mm.use_custom_data:return
+		if name_.begins_with("Umgebung_"):
+			if name_.contains("Maschendraht") or name_.contains("Leitpfosten") or name_.contains("_nah"):return
+			if name_.contains("_fern") and o.visibility_range_begin>150.:return
 		if name_.begins_with("Reflexion") or name_.begins_with("Bueschel") or name_.contains("Fern") or name_.begins_with("FichteDetail") or name_.begins_with("LarchDetail"):return
 		if name_.begins_with("BucheDetail") and o.visibility_range_end>110.:return
 		tree=name_.begins_with("Wald") or name_.begins_with("Larch") or name_.begins_with("Fichte") or name_.begins_with("Buche")
@@ -342,7 +378,8 @@ func submit(id:int,o:GeometryInstance3D):
 	var box=tf*o.get_aabb()
 	var closest=eye.clamp(box.position,box.end)
 	if closest.distance_squared_to(eye)>horizon*horizon:return
-	if tree:mesh=trees[1 if name_.begins_with("Larch") or name_.begins_with("Buche") or name_.begins_with("Wald1") else 0]
+	if species>=0:mesh=trees[2+species]
+	elif tree:mesh=trees[1 if name_.begins_with("Larch") or name_.begins_with("Buche") or name_.begins_with("Wald1") else 0]
 	var live=(o.layers&(CAR|CAB))!=0
 	var state=[]
 	var mid=mesh.get_instance_id()
@@ -367,7 +404,10 @@ func submit(id:int,o:GeometryInstance3D):
 				dynamic=path!="asphalt.gdshader"
 		if m is BaseMaterial3D:
 			if m.transparency==BaseMaterial3D.TRANSPARENCY_ALPHA and m.albedo_color.a<.8:return
+			# Painted soft shadows are no solid sheet: rays would turn them into a dark box.
+			if m.transparency==BaseMaterial3D.TRANSPARENCY_ALPHA and mesh is PlaneMesh and m.shading_mode==BaseMaterial3D.SHADING_MODE_UNSHADED:return
 			if m.emission_enabled:dynamic=true
+		if species>=0:m=mesh.surface_get_material(i)
 		mats.append(m)
 		values.append_array(material(m))
 	var local=[]

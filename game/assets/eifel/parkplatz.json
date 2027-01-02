@@ -1,0 +1,293 @@
+{
+  "Kompakt": {
+    "laenge": 4.3,
+    "breite": 2.1185,
+    "hoehe": 1.459,
+    "dreiecke": {
+      "nah": 5688,
+      "mittel": 778,
+      "fern": 70
+    }
+  },
+  "Kombi": {
+    "laenge": 4.8,
+    "breite": 2.1635,
+    "hoehe": 1.4872,
+    "dreiecke": {
+      "nah": 5960,
+      "mittel": 762,
+      "fern": 70
+    }
+  },
+  "Limousine": {
+    "laenge": 4.8,
+    "breite": 2.1785,
+    "hoehe": 1.444,
+    "dreiecke": {
+      "nah": 5794,
+      "mittel": 770,
+      "fern": 70
+    }
+  },
+  "SUV": {
+    "laenge": 4.6,
+    "breite": 2.2235,
+    "hoehe": 1.7112,
+    "dreiecke": {
+      "nah": 5896,
+      "mittel": 778,
+      "fern": 70
+    }
+  },
+  "Kleinwagen": {
+    "laenge": 3.7,
+    "breite": 2.0075,
+    "hoehe": 1.482,
+    "dreiecke": {
+      "nah": 5600,
+      "mittel": 770,
+      "fern": 70
+    }
+  },
+  "Sportwagen": {
+    "laenge": 4.4,
+    "breite": 2.2285,
+    "hoehe": 1.252,
+    "dreiecke": {
+      "nah": 5686,
+      "mittel": 770,
+      "fern": 70
+    }
+  },
+  "Transporter": {
+    "laenge": 5.5,
+    "breite": 2.5033,
+    "hoehe": 2.616,
+    "dreiecke": {
+      "nah": 3324,
+      "mittel": 404,
+      "fern": 52
+    }
+  },
+  "Wohnmobil": {
+    "laenge": 7.0,
+    "breite": 2.5791,
+    "hoehe": 3.136,
+    "dreiecke": {
+      "nah": 3554,
+      "mittel": 516,
+      "fern": 72
+    }
+  },
+  "Wohnwagen": {
+    "laenge": 6.0,
+    "breite": 2.56,
+    "hoehe": 2.708,
+    "dreiecke": {
+      "nah": 1702,
+      "mittel": 218,
+      "fern": 44
+    }
+  },
+  "Anhaenger": {
+    "laenge": 5.5,
+    "breite": 2.217,
+    "hoehe": 1.0572,
+    "dreiecke": {
+      "nah": 3142,
+      "mittel": 382,
+      "fern": 88
+    }
+  },
+  "Lastwagen": {
+    "laenge": 12.0,
+    "breite": 2.8973,
+    "hoehe": 3.9555,
+    "dreiecke": {
+      "nah": 3984,
+      "mittel": 648,
+      "fern": 88
+    }
+  },
+  "Motorrad": {
+    "laenge": 2.1,
+    "breite": 0.848,
+    "hoehe": 1.2789,
+    "dreiecke": {
+      "nah": 3316,
+      "mittel": 470,
+      "fern": 84
+    }
+  },
+  "Strassenlampe": {
+    "laenge": 0.426,
+    "breite": 2.4963,
+    "hoehe": 8.048,
+    "dreiecke": {
+      "nah": 340,
+      "fern": 36
+    }
+  },
+  "Holzmast": {
+    "laenge": 2.3,
+    "breite": 0.3358,
+    "hoehe": 9.0,
+    "dreiecke": {
+      "nah": 632,
+      "fern": 28
+    }
+  },
+  "Gittermast": {
+    "laenge": 12.5137,
+    "breite": 4.2342,
+    "hoehe": 26.0,
+    "dreiecke": {
+      "nah": 1184,
+      "fern": 56
+    }
+  },
+  "Bank": {
+    "laenge": 1.857,
+    "breite": 0.6026,
+    "hoehe": 0.9386,
+    "dreiecke": {
+      "nah": 156,
+      "fern": 48
+    }
+  },
+  "Picknicktisch": {
+    "laenge": 1.974,
+    "breite": 1.904,
+    "hoehe": 0.857,
+    "dreiecke": {
+      "nah": 216,
+      "fern": 44
+    }
+  },
+  "Muelleimer": {
+    "laenge": 0.614,
+    "breite": 0.614,
+    "hoehe": 1.066,
+    "dreiecke": {
+      "nah": 556,
+      "fern": 40
+    }
+  },
+  "Mobilklo": {
+    "laenge": 1.222,
+    "breite": 1.3465,
+    "hoehe": 2.328,
+    "dreiecke": {
+      "nah": 408,
+      "fern": 26
+    }
+  },
+  "Schranke": {
+    "laenge": 4.603,
+    "breite": 0.6611,
+    "hoehe": 1.2,
+    "dreiecke": {
+      "nah": 140,
+      "fern": 48
+    }
+  },
+  "Infotafel": {
+    "laenge": 2.192,
+    "breite": 0.6599,
+    "hoehe": 2.4119,
+    "dreiecke": {
+      "nah": 100,
+      "fern": 38
+    }
+  },
+  "Pavillonzelt": {
+    "laenge": 3.0,
+    "breite": 3.0,
+    "hoehe": 3.126,
+    "dreiecke": {
+      "nah": 236,
+      "fern": 44
+    }
+  },
+  "Campingzelt": {
+    "laenge": 2.256,
+    "breite": 2.628,
+    "hoehe": 1.3984,
+    "dreiecke": {
+      "nah": 636,
+      "fern": 32
+    }
+  },
+  "Holzzaun": {
+    "laenge": 2.5,
+    "breite": 0.238,
+    "hoehe": 1.221,
+    "dreiecke": {
+      "nah": 180,
+      "fern": 48
+    }
+  },
+  "Maschendraht": {
+    "laenge": 2.5,
+    "breite": 0.066,
+    "hoehe": 1.8,
+    "dreiecke": {
+      "nah": 490,
+      "fern": 34
+    }
+  },
+  "Leitplanke_Strasse": {
+    "laenge": 4.0,
+    "breite": 0.2975,
+    "hoehe": 0.759,
+    "dreiecke": {
+      "nah": 152,
+      "fern": 40
+    }
+  },
+  "Leitpfosten": {
+    "laenge": 0.126,
+    "breite": 0.091,
+    "hoehe": 1.0,
+    "dreiecke": {
+      "nah": 190,
+      "fern": 50
+    }
+  },
+  "Ortsschild": {
+    "laenge": 1.258,
+    "breite": 0.1565,
+    "hoehe": 2.458,
+    "dreiecke": {
+      "nah": 90,
+      "fern": 46
+    }
+  },
+  "Streckenposten": {
+    "laenge": 2.658,
+    "breite": 2.4265,
+    "hoehe": 2.8541,
+    "dreiecke": {
+      "nah": 502,
+      "fern": 58
+    }
+  },
+  "Hecke": {
+    "laenge": 3.0,
+    "breite": 1.4772,
+    "hoehe": 1.6,
+    "dreiecke": {
+      "nah": 1128,
+      "fern": 44
+    }
+  },
+  "Heuballen": {
+    "laenge": 1.28,
+    "breite": 1.368,
+    "hoehe": 1.368,
+    "dreiecke": {
+      "nah": 764,
+      "fern": 44
+    }
+  }
+}

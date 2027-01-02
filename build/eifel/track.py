@@ -46,6 +46,19 @@ emit(1,1,offsets,heights,road=True)
 for sig,edge in [(-1,l),(1,r)]:
     profile=[(.15,.128),(.011,.176),(.0,.229),(.155,.308),(.158,.343),(.0,.411),(.0,.484),(.156,.554),(.157,.589),(.0,.674),(.0,.74),(.159,.816),(.188,.821)]
     emit(2,3,[(edge+d)*sig for d,h in profile],[h for d,h in profile],sig<0)
-    # Continuous high safety net on the outside of selected bends and straights.
-    emit(3,4,[(edge+d)*sig for d in [.44,.44,-.13]],[.05,3.54,4.24],sig<0)
+# Catch fences only where the survey found one, standing on the real ground.
+fence=np.load(CACHE/'zaun.npy')
+for side,sig in((0,-1),(1,1)):
+    on=fence[:,side,1]>0;edge=np.flatnonzero(np.diff(np.r_[False,on,False].astype(int))).reshape(-1,2)
+    for a,b in edge:
+        for start in range(a,b-1,256):
+            idx=np.unique(np.r_[np.arange(start,min(start+256,b-1),4),min(start+256,b-1)])
+            o=t.ex[idx,1+side]+fence[idx,side,0];high=fence[idx,side,1];lean=np.where(high>3,.57,.0)
+            p=t.at(idx,sig*o,0.);p[:,2]=np.maximum(t.land(p[:,:2])-.1,p[:,2]-6);top=p+np.c_[np.zeros((len(idx),2)),high]
+            tip=t.at(idx,sig*(o-lean),0.);tip[:,2]=top[:,2]+np.where(high>3,.7,.02)
+            xyz=np.stack([p,top,tip],axis=1).reshape(-1,3);n=-sig*np.repeat(t.path[idx,6:9],3,axis=0)
+            uv=np.c_[np.stack([np.full(len(idx),.05),high,high+.9],axis=1).ravel(),np.repeat(idx*t.step,3)]
+            q=np.arange((len(idx)-1)*3).reshape(-1,3)[:,:2].ravel();tri=np.r_[np.c_[q,q+1,q+3],np.c_[q+1,q+4,q+3]]
+            if sig<0:tri=tri[:,::-1]
+            out.add(3,xyz,tri,n,uv)
 out.finish()

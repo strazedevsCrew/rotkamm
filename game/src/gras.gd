@@ -35,6 +35,9 @@ func setup(track,sky):
 	material.shader=preload("res://shaders/gras.gdshader")
 	for p in [["centers",picture(1,rows,Image.FORMAT_RGBAF,at.to_byte_array())],["rights",picture(1,rows,Image.FORMAT_RGBAF,side.to_byte_array())],["ground",picture(cols,rows,Image.FORMAT_RGH,raw.slice(8))],["rows",rows],["cell",course.length_m/rows],["start_x",0. if course.ring else 1.72],["pattern",weather.tex("weather")],["meadow",load("res://assets/surface/wiese_c.jpg")]]:
 		material.set_shader_parameter(p[0],p[1])
+	if course.ring:
+		material.set_shader_parameter("boden",load("res://assets/eifel/boden.webp"))
+		material.set_shader_parameter("boden_anteil",.8)
 	blades.transform_format=MultiMesh.TRANSFORM_3D
 	blades.use_custom_data=true
 	blades.mesh=clump()

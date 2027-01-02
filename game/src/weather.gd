@@ -61,6 +61,7 @@ func init():
 		asphalt.set_shader_parameter(pair[0],tex(pair[1]))
 	for pair in [["rock","granite_c"],["rock_n","granite_n"],["pattern","weather"]]:
 		landscape.set_shader_parameter(pair[0],tex(pair[1]))
+	landscape.set_shader_parameter("tar",tex("asphalt_c"))
 	asphalt.set_shader_parameter("stencils",tex("ring_kreide"))
 	for m in [asphalt,landscape]:
 		m.set_shader_parameter("meadow",load("res://assets/surface/wiese_c.jpg"))

@@ -1,7 +1,7 @@
 ROTKAMM   /   NORDSCHLEIFE
 Datenstand des Downloads vom 30.12.2026
 
-Verlauf, Abschnittsnamen und Straßenbreiten
+Verlauf, Abschnittsnamen, Straßenbreiten und Umgebung
 
 © OpenStreetMap-Mitwirkende, ODbL 1.0
 https://www.openstreetmap.org/copyright
@@ -18,6 +18,12 @@ Abschnittsnamen sind unter game/assets/eifel/course.dat und sectors.dat
 enthalten. Diese Daten stehen für den Bezug zusammen mit dem Spiel zur
 Verfügung.
 
+Straßen, Wege, Parkplätze, Zäune, Hecken, Masten, Schranken und die Mauern
+der Nürburg stammen aus einem zweiten Auszug vom Januar 2027. Er liegt als
+build/eifel/umgebung.json bei und steht ebenfalls unter der ODbL 1.0. Die
+daraus erzeugten Daten sind boden_art.webp, umgebung.dat, wald.dat und
+buildings.dat unter game/assets/eifel.
+
 Gelände, Oberflächen, Orthofotos und Gebäude
 
 ©GeoBasis-DE / LVermGeoRP 2026, dl-de/by-2-0, www.lvermgeo.rlp.de [Daten bearbeitet]
@@ -33,11 +39,19 @@ DOP20  Digitale Orthofotos           https://geoshop.rlp.de/opendata-dop20.html
 LoD2   3D-Gebäudemodell             https://geoshop.rlp.de/opendata-geb3dlo.html
 
 Höhenraster, Gebäude und Abstände sind zugeschnitten, umgerechnet und für
-die Echtzeitdarstellung vereinfacht. Die Vegetation ist aus Oberflächenhöhe
-und Bodenbedeckung abgeleitet. Die Fotos dienen der Analyse von Fahrbahn,
-Randsteinen und Flächen. Das Spiel verwendet eigene Texturen. Fassaden,
+die Echtzeitdarstellung vereinfacht. Standort, Höhe und Art der Bäume sind aus
+Oberflächenhöhe und Fotos abgeleitet. Die bearbeiteten Fotos liefern die
+Bodenfarbe (boden.webp, 1 m je Pixel, Bäume, Fahrzeuge und Schatten
+entfernt), die Dachfarben und die Plätze geparkter Fahrzeuge. Kennzeichen
+und Personen sind darin nicht erkennbar. Die Nahtexturen sind eigene. Fassaden,
 Streckenausstattung, Schilder, Tribüne und Motorsportdetails sind gestaltet.
 Breite, Querneigung, Leitplanken und Übergänge wurden angepasst.
+
+Blätter, Nadeln und Rinde der Bäume
+
+CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/
+ambientCG.com: LeafSet014, LeafSet016, LeafSet019, LeafSet024, Bark006, Bark012
+polyhaven.com: fir_tree_01, pine_sapling_medium (Zweig- und Rindentexturen)
 
 Die Spielstrecke ist eine freie, spielbare Annäherung an die 20,832 km lange
 Nordschleife mit Start und Ziel an T13. Sie ist kein offizielles Produkt

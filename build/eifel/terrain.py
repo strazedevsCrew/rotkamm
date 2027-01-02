@@ -1,6 +1,7 @@
 """Adaptive terrain for the Nürburgring. Survey colours are classification inputs,
 not projected textures. The game uses tiled PBR albedo, normals and ground cover."""
 from streams import *
+from flaechen import photo,X0,Y0,W,HH
 from scipy.spatial import Delaunay
 from scipy.ndimage import gaussian_filter
 t=Track()
@@ -33,7 +34,7 @@ def vertices():
 def classify(xy,near):
     d,j,deck,road,rail=near
     coords=xy/t.scale
-    rgb=sample_rgb(*coords.T).astype('f')
+    col=np.clip(coords+[E-X0,N-Y0],0,[W-1,HH-1]).astype(int);rgb=photo()[col[:,1],col[:,0]].astype('f')
     red,green,blue=rgb.T
     valid=red+green+blue>20.
     trees=ground_at(*coords.T,'canopy')

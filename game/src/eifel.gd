@@ -10,8 +10,6 @@ var plate_material
 var stand_count:=0
 var triangles:=0
 var groups:=0
-var local_lod:Array=[]
-var used_quality:=-1
 
 func source(file:String):
 	var f=FileAccess.open(PATH+file+".dat",FileAccess.READ)
@@ -68,44 +66,16 @@ func build_terrain():
 	var house=ShaderMaterial.new()
 	house.shader=preload("res://shaders/fassaden.gdshader")
 	house.set_shader_parameter("variation",weather.tex("weather"))
+	for m in [weather.landscape,weather.asphalt]:
+		m.set_shader_parameter("boden",load("res://assets/eifel/boden.webp"))
+		m.set_shader_parameter("boden_anteil",.8)
+	weather.landscape.set_shader_parameter("boden_art",load("res://assets/eifel/boden_art.webp"))
 	surfaces=[weather.landscape,weather.asphalt,steel,net,house]
 	stream("terrain")
 	stream("buildings")
 
 func build_asphalt():
 	stream("surface")
-
-func silhouette(index:int):
-	var material=ShaderMaterial.new()
-	material.shader=preload("res://shaders/forst.gdshader")
-	material.set_shader_parameter("crown",weather.tex(["ring_tanne","ring_baum"][index]))
-	var m=ArrayMesh.new()
-	var a=[]
-	a.resize(Mesh.ARRAY_MAX)
-	var pts=PackedVector3Array()
-	var tex=PackedVector2Array()
-	var indices=PackedInt32Array()
-	var normals=PackedVector3Array()
-	var width=[3.78,5.75][index]
-	var u=width/(16.5*.875)
-	for i in 3:
-		var r=Vector3.RIGHT.rotated(Vector3.UP,PI*i/3.)*width
-		var k=pts.size()
-		for q in [-1.,1.]:
-			pts.append(q*r-Vector3.UP*1.25)
-			pts.append(q*r+Vector3.UP*15.25)
-			normals.append(Vector3.UP)
-			normals.append(Vector3.UP)
-			tex.append(Vector2(.5+u*q,1.))
-			tex.append(Vector2(.5+u*q,0.))
-		indices.append_array(PackedInt32Array([k,k+1,k+2,k+2,k+1,k+3]))
-	a[Mesh.ARRAY_VERTEX]=pts
-	a[Mesh.ARRAY_TEX_UV]=tex
-	a[Mesh.ARRAY_NORMAL]=normals
-	a[Mesh.ARRAY_INDEX]=indices
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
-	m.surface_set_material(0,material)
-	meshes["Wald"+str(index)]=m
 
 func tile(key:String,data:PackedFloat32Array,colored:bool,near:float,far:float,shadow:bool):
 	var mm=MultiMesh.new()
@@ -126,62 +96,234 @@ func tile(key:String,data:PackedFloat32Array,colored:bool,near:float,far:float,s
 	groups+=1
 	return node
 
-func update_detail():
-	if used_quality==weather.quality:return
-	used_quality=weather.quality
-	var cutoff=[62.,87.,126.][used_quality]
-	for pair in local_lod:
-		pair[0].visibility_range_end=cutoff+2.
-		pair[1].visibility_range_begin=cutoff-2.
-
 func tick(delta:float):
 	clock+=delta
-	update_detail()
+	for m in wood_mats:
+		m.set_shader_parameter("wind_time",clock)
+		m.set_shader_parameter("wet",weather.rain)
+	park_mat.set_shader_parameter("wet",weather.rain)
+	update_wood()
+
+# ---- Wood ---------------------------------------------------------------
+# Every tree of the survey stands in wald.dat. Far trees are cards in fixed chunks. Around
+# the camera the 32 m cells are joined into one MultiMesh per species and level, so a whole
+# forest needs about forty draw calls. The shaders blend the levels tree by tree.
+const WOOD=["Fichte0","Fichte1","Fichte2","Kiefer0","Buche0","Buche1","Buche2","Eiche0","Strauch0","Strauch1"]
+const REACH=[[38.,125.,80.],[55.,175.,125.],[80.,240.,170.]]
+var wood_mats:=[]
+var wood_cells:={}
+var wood_sets:=[]
+var wood_at:=Vector2i(99999,0)
+var wood_queue:=[]
+var wood_level:=-1
+var wood_near
+var wood_mid
+var wood_far
+
+func wood_material(file:String,textures:Array,from:float,to:float):
+	var m=ShaderMaterial.new()
+	m.shader=load("res://shaders/"+file+".gdshader")
+	for t in textures:m.set_shader_parameter(t,load("res://assets/surface/wald_"+t+".png"))
+	m.set_shader_parameter("weich_von",from)
+	m.set_shader_parameter("weich_bis",to)
+	wood_mats.append(m)
+	return m
 
 func forest():
-	silhouette(0)
-	silhouette(1)
-	var input=source("stands")
+	var source_scene=load("res://assets/models/wald.glb").instantiate()
+	var model:={}
+	for o in source_scene.find_children("*","MeshInstance3D",true,false):model[str(o.name)]=o.mesh
+	source_scene.free()
+	wood_near=wood_material("wald",["zweig_c","zweig_n"],0.,0.)
+	wood_mid=wood_material("wald",["zweig_c","zweig_n"],0.,0.)
+	wood_far=wood_material("wald_fern",["fern_c","fern_n"],0.,0.)
+	var mirror=wood_material("wald_fern",["fern_c","fern_n"],0.,0.)
+	var shade=wood_material("wald_schatten",["fern_c"],0.,0.)
+	var card=QuadMesh.new()
+	card.size=Vector2.ONE
+	for level in 3:
+		for k in WOOD.size():
+			var node=MultiMeshInstance3D.new()
+			node.name=["Waldnah","Waldmittel","Waldschatten"][level]+str(k)
+			node.multimesh=MultiMesh.new()
+			node.multimesh.transform_format=MultiMesh.TRANSFORM_3D
+			node.multimesh.use_colors=true
+			node.multimesh.mesh=model[WOOD[k]+["_nah","_mittel","_schatten"][level]]
+			node.material_override=[wood_near,wood_mid,shade][level]
+			node.layers=8
+			node.lod_bias=1000.
+			node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if level==2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if level==2:node.gi_mode=GeometryInstance3D.GI_MODE_DISABLED
+			add_child(node)
+			wood_sets.append(node)
+	var input=source("wald")
 	var f=input[0]
 	for j in input[1]:
 		var kind=f.get_32()
-		var zone=f.get_32()
+		var variant=f.get_32()
+		var cell=Vector2i(unsigned(f.get_32()),unsigned(f.get_32()))
+		var data=unpack(f).to_float32_array()
+		if kind==1:
+			if !wood_cells.has(cell):wood_cells[cell]=[]
+			wood_cells[cell].append([variant,data])
+			continue
+		stand_count+=data.size()/20
+		var mm=MultiMesh.new()
+		mm.transform_format=MultiMesh.TRANSFORM_3D
+		mm.use_colors=true
+		mm.use_custom_data=true
+		mm.mesh=card
+		mm.instance_count=data.size()/20
+		mm.buffer=data
+		for copy in 2:
+			var node=MultiMeshInstance3D.new()
+			node.name=["Wald","Reflexion"][copy]+str(groups)
+			node.multimesh=mm
+			node.material_override=[wood_far,mirror][copy]
+			node.custom_aabb=wood_box(data)
+			node.layers=[8,16][copy]
+			node.visibility_range_end=[1750.,900.][copy]
+			node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(node)
+		groups+=1
+	f.close()
+	# Grass clumps, rail posts and fence posts.
+	input=source("stands")
+	f=input[0]
+	for j in input[1]:
+		var kind=f.get_32()
+		f.get_32()
 		var data=unpack(f).to_float32_array()
 		stand_count+=data.size()/(16 if kind<4 else 12)
-		if kind<2:
-			if zone==0:
-				var high=tile(KINDS[kind],data,true,.0,89.,false)
-				var low=tile("Wald"+str(kind),data,true,85.,1456.,false)
-				high.layers=8
-				low.layers=8
-				local_lod.append([high,low])
-				# Each sun cascade uses six alpha-tested crown triangles per tree.
-				# Share the transforms with the distant mesh, but keep the shadow
-				# visible through both detail levels. Layer 16 is mirror-only.
-				var shade=MultiMeshInstance3D.new()
-				shade.name="Waldschatten"+str(groups)
-				shade.multimesh=low.multimesh
-				shade.layers=8
-				shade.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-				shade.gi_mode=GeometryInstance3D.GI_MODE_DISABLED
-				shade.visibility_range_end=186.
-				shade.visibility_range_end_margin=7.
-				add_child(shade)
-				# Secondary cameras use the same tree positions and pre-rendered
-				# crowns. Avoid an additional full geometry pass in the mirrors.
-				var secondary=MultiMeshInstance3D.new()
-				secondary.name="Reflexion"+str(groups)
-				secondary.multimesh=low.multimesh
-				secondary.layers=16
-				secondary.visibility_range_end=911.
-				secondary.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				add_child(secondary)
-			else:tile("Wald"+str(kind),data,true,.0,1498.,false)
-		else:
-			var details=tile(KINDS[kind],data,kind<4,0.,[0.,0.,126.,105.,339.,312.][kind],kind==3 or kind==4)
-			if kind<4:details.layers=8
+		var details=tile(KINDS[kind],data,kind<4,0.,[0.,0.,126.,105.,339.,312.][kind],kind==4)
+		if kind<4:details.layers=8
 	f.close()
-	update_detail()
+
+# ---- Parked vehicles, masts, fences, hedges, road furniture -------------
+# Places from the survey photo and OpenStreetMap, models from parkplatz.glb.
+const SIGHT={"Gittermast":2600.,"Holzmast":1100.,"Strassenlampe":520.,"Hecke":430.,"Maschendraht":165.,"Leitplanke_Strasse":330.,"Leitpfosten":190.,"Lastwagen":1100.,"Wohnmobil":1000.,"Wohnwagen":900.,"Transporter":900.}
+const CARS=["Kompakt","Kombi","Limousine","SUV","Kleinwagen","Sportwagen","Transporter","Wohnmobil","Wohnwagen","Anhaenger","Lastwagen","Motorrad"]
+var park_mat
+
+func furnish():
+	park_mat=ShaderMaterial.new()
+	park_mat.shader=load("res://shaders/parkauto.gdshader")
+	park_mat.set_shader_parameter("zweig_c",load("res://assets/surface/wald_zweig_c.png"))
+	park_mat.set_shader_parameter("zweig_n",load("res://assets/surface/wald_zweig_n.png"))
+	var names=JSON.parse_string(FileAccess.get_file_as_string("res://assets/eifel/parkplatz.json")).keys()
+	var source_scene=load("res://assets/models/parkplatz.glb").instantiate()
+	var model:={}
+	for o in source_scene.find_children("*","MeshInstance3D",true,false):model[str(o.name)]=o.mesh
+	source_scene.free()
+	var input=source("umgebung")
+	var f=input[0]
+	for j in input[1]:
+		var code=f.get_32()
+		var title=names[f.get_32()]
+		f.get_32()
+		f.get_32()
+		if code==1:
+			wires(vector_array(f,TYPE_PACKED_VECTOR3_ARRAY,12))
+			continue
+		var data=unpack(f).to_float32_array()
+		stand_count+=data.size()/16
+		var far=SIGHT.get(title,700. if title in CARS else 260.)
+		# level name, from, to, shadow
+		var steps=[["_nah",0.,80.,true],["_mittel",80.,210.,true],["_fern",210.,far,false]]
+		if !model.has(title+"_mittel"):
+			var near=minf(95.,far*.5)
+			steps=[["_nah",0.,near,!title in ["Leitpfosten","Maschendraht"]],["_fern",near,far,title=="Hecke"]]
+		for step in steps:
+			var mm=MultiMesh.new()
+			mm.transform_format=MultiMesh.TRANSFORM_3D
+			mm.use_colors=true
+			mm.mesh=model[title+step[0]]
+			mm.instance_count=data.size()/16
+			mm.buffer=data
+			var node=MultiMeshInstance3D.new()
+			node.name="Umgebung_"+title+step[0]+str(j)
+			node.multimesh=mm
+			node.material_override=park_mat
+			node.visibility_range_begin=step[1]
+			node.visibility_range_end=step[2]
+			node.lod_bias=1000.
+			node.layers=1 if step[0]=="_fern" else 8
+			if !step[3]:node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(node)
+		groups+=1
+	f.close()
+
+func wires(points:PackedVector3Array):
+	var a=[]
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX]=points
+	var m=ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_LINES,a)
+	var black=StandardMaterial3D.new()
+	black.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	black.albedo_color=Color(.045,.05,.055)
+	var node=obj("Stromleitungen",m,Transform3D.IDENTITY,black,false,false)
+	node.layers=8
+
+func unsigned(v:int)->int:
+	return v-4294967296 if v>2147483647 else v
+
+func wood_box(data:PackedFloat32Array)->AABB:
+	var low=INF
+	var high=-INF
+	for i in range(7,data.size(),20):
+		low=minf(low,data[i])
+		high=maxf(high,data[i])
+	var x=(floorf(data[3]/256.))*256.
+	var z=(floorf(data[11]/256.))*256.
+	return AABB(Vector3(x-9.,low-2.,z-9.),Vector3(274.,high-low+46.,274.))
+
+func update_wood(at_once:=false):
+	if wood_sets.is_empty():return
+	if wood_level!=weather.quality:
+		wood_level=weather.quality
+		var r=REACH[wood_level]
+		var a=r[0]*.16
+		var b=r[1]*.09
+		for pair in [[wood_near,r[0]-a,r[0]+a],[wood_mid,0.,0.],[wood_far,r[1]+b,r[1]-b]]:
+			pair[0].set_shader_parameter("weich_von",pair[1])
+			pair[0].set_shader_parameter("weich_bis",pair[2])
+		wood_mid.set_shader_parameter("innen",Vector2(r[0]-a,r[0]+a))
+		wood_mid.set_shader_parameter("weich_von",r[1]-b)
+		wood_mid.set_shader_parameter("weich_bis",r[1]+b)
+		wood_at=Vector2i(99999,0)
+	var camera=get_viewport().get_camera_3d()
+	if !camera:return
+	var p=camera.global_position
+	var cell=Vector2i(floori(p.x/32.),floori(p.z/32.))
+	if cell!=wood_at:
+		# A jump (start, replay, other camera) is filled at once, driving is spread over frames.
+		if (cell-wood_at).length()>3.:at_once=true
+		wood_at=cell
+		wood_queue=[0,1,2]
+	while !wood_queue.is_empty():
+		fill_wood(wood_queue.pop_front(),cell)
+		if !at_once:break
+
+func fill_wood(level:int,at:Vector2i):
+	# Half a cell of reserve on both sides: the set stays valid until the next cell.
+	var radius=REACH[wood_level][level]*[1.16,1.09,1.][level]
+	var n=ceili(radius/32.)+1
+	var parts=[]
+	for k in WOOD.size():parts.append(PackedFloat32Array())
+	for i in range(-n,n+1):
+		for j in range(-n,n+1):
+			if Vector2(maxi(absi(i)-1,0),maxi(absi(j)-1,0)).length()*32.>radius:continue
+			for entry in wood_cells.get(at+Vector2i(i,j),[]):parts[entry[0]].append_array(entry[1])
+	for k in WOOD.size():
+		var node=wood_sets[level*WOOD.size()+k]
+		var mm=node.multimesh
+		var count=parts[k].size()/16
+		node.visible=count>0
+		if !count:continue
+		mm.instance_count=count
+		mm.buffer=parts[k]
+		node.custom_aabb=AABB(Vector3((at.x-n)*32.-12.,-400.,(at.y-n)*32.-12.),Vector3((2*n+1)*32.+24.,1200.,(2*n+1)*32.+24.))
 
 func plate(index:int,s:float,side:float,distance:bool):
 	var width=1.26 if distance else 2.76
@@ -241,6 +383,7 @@ func build_pit():
 func assemble():
 	load_modules("eifel")
 	forest()
+	furnish()
 	build_pit()
 	build_boards()
 	print("EIFEL | ",triangles," Dreiecke | ",stand_count," Instanzen | ",groups," Gruppen")

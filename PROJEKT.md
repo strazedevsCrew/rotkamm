@@ -1,4 +1,4 @@
-# ROTKAMM 4.11.0 · Nürburgring Nordschleife und Silbersee
+# ROTKAMM 4.12.0 · Nürburgring Nordschleife und Silbersee
 
 Dieses Projekt enthält das Rennspiel für Godot 4.8, fünfzehn Blender-Arbeitsdateien und die Skripte für den Modellbau. Die getestete Blender-Version ist 4.5.9 LTS. Zum Spielen entpackst du das separate Paket `Rotkamm-Windows.zip` und startest `Rotkamm.exe`. Lass `RotkammLenkrad.dll` und den Unterordner `Online` neben dem Spiel.
 
@@ -14,7 +14,7 @@ Für einen eigenen Windows-Export installiere die Godot-4.8-Exportvorlagen und v
 
 ## Mit Freunden fahren
 
-Alle sollten dieselbe Version benutzen. Das Multiplayer-Menü fragt bei GitHub nach der neuesten Veröffentlichung und bietet sie zum Laden an (siehe „Neue Version veröffentlichen“). Ältere Versionen als 4.10.0 rechnen mit weniger Haftung und können nicht beitreten (`VERSION` 8 in `room.gd`). Auto und Lack wählst du im Hauptmenü. Als Gastgeber stellst du auch Strecke, Wetter, Rundenzahl und unter **Rennen → Gegner** die Stärke der Bots ein. Öffne **F4 → Raum erstellen**. Der Raumcode erscheint erst, wenn die neue Adresse über das Internet eine Verbindung mit dem richtigen Spielserver herstellt. Das kann bei [Cloudflare Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) mehrere Minuten dauern. Mit **Esc** kannst du den Aufbau beenden. Der temporäre Dienst ist für Tests vorgesehen und gibt keine Verfügbarkeitsgarantie.
+Alle sollten dieselbe Version benutzen. Das Multiplayer-Menü fragt bei GitHub nach der neuesten Veröffentlichung und bietet sie zum Laden an (siehe „Neue Version veröffentlichen“). Ab 4.12.0 stehen die Leitplanken der Nordschleife an den gemessenen Stellen. Ältere Versionen können deshalb nicht beitreten (`VERSION` 9 in `room.gd`). Auto und Lack wählst du im Hauptmenü. Als Gastgeber stellst du auch Strecke, Wetter, Rundenzahl und unter **Rennen → Gegner** die Stärke der Bots ein. Öffne **F4 → Raum erstellen**. Der Raumcode erscheint erst, wenn die neue Adresse über das Internet eine Verbindung mit dem richtigen Spielserver herstellt. Das kann bei [Cloudflare Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) mehrere Minuten dauern. Mit **Esc** kannst du den Aufbau beenden. Der temporäre Dienst ist für Tests vorgesehen und gibt keine Verfügbarkeitsgarantie.
 
 Kopiere den kompletten Code und teile ihn privat. Die anderen öffnen **F4**, fügen den Code mit **Strg + V** ein und wählen **Beitreten** und **Ich bin bereit**. Das Startfeld hat sechs Plätze. Solange die Lobby offen ist, kann jeder neue Spieler einen Bot ersetzen. Die Vorschau zeigt **BOT** neben dem Namen. Als Gastgeber kannst du auch mit fünf Bots starten. Sobald alle Menschen bereit sind, startet der Gastgeber das Rennen. Nach der Ladebestätigung aller Spieler folgt ein gemeinsamer Countdown.
 
@@ -121,7 +121,7 @@ Die vier Räder haben eigene Drehzahlen und Schlupfwerte. Längs- und Querkräft
 | shaders/asphalt.gdshader, shaders/landscape.gdshader, shaders/lake.gdshader | Wasserfilm, Fahrbahn, Gelände und See |
 | shaders/windscreen.gdshader, shaders/glass.gdshader | Tropfen, Wischfeld, Fenster und Glasbruch |
 
-Die Daten des Silbersees und der gemeinsamen Wolken liegen in `game/assets`. Unter `game/assets/eifel` stehen die sechs Dateien der Nordschleife. Die Schatten der großen Bäume verwenden pro Baum sechs Dreiecke mit ausgeschnittener Kronentextur. Ihre Positionen und Größen stammen aus denselben Instanzdaten wie die sichtbaren Bäume. Die Detailstufen der sichtbaren Modelle bleiben unabhängig von den Schatten. `course.dat` enthält 27.776 Messstellen und `sectors.dat` die Abschnitte. Die übrigen Dateien enthalten Streckenoberflächen, Gelände, Gebäude und Instanzdaten für die Darstellung. Die Schriften für Godot stehen als FontFile-Ressourcen in `game/assets/typography`. Die TTF-Dateien in `game/assets/fonts` dienen dem Modellbau und den Texturskripten. Die Datei `.gdignore` hält sie vom erneuten Spielimport ausgenommen.
+Die Daten des Silbersees und der gemeinsamen Wolken liegen in `game/assets`. Unter `game/assets/eifel` stehen die Dateien der Nordschleife. `wald.dat` enthält rund 307.000 Bäume, jeden an seiner vermessenen Stelle mit Höhe, Kronenbreite, Art und Farbton. Ferne Bäume sind Karten in festen Kacheln von 256 m. Um die Kamera setzt `eifel.gd` die 32-m-Zellen je Baumart zu einem MultiMesh zusammen (nah, mittel, Schatten), die Shader blenden die Stufen Baum für Baum über. `boden.webp` ist die Bodenfarbe aus dem Luftbild mit 1 m je Pixel, ohne Bäume, Autos und Schatten. `boden_art.webp` unterscheidet Asphalt, Schotter, Acker und Wald. `umgebung.dat` enthält geparkte Fahrzeuge, Lampen, Masten, Leitungen, Zäune, Hecken, Schranken und Rastplätze. `course.dat` enthält 27.776 Messstellen und `sectors.dat` die Abschnitte. Die übrigen Dateien enthalten Streckenoberflächen, Gelände, Gebäude und Instanzdaten für die Darstellung. Die Schriften für Godot stehen als FontFile-Ressourcen in `game/assets/typography`. Die TTF-Dateien in `game/assets/fonts` dienen dem Modellbau und den Texturskripten. Die Datei `.gdignore` hält sie vom erneuten Spielimport ausgenommen.
 
 ## Daten neu erzeugen
 
@@ -243,14 +243,25 @@ python build/eifel/fetch.py
 python build/eifel/fetch.py --verify
 python build/eifel/prepare.py
 python build/eifel/survey.py
+python build/eifel/leitplanken.py
 python build/eifel/terrain.py
 python build/eifel/track.py
+python build/eifel/flaechen.py
 python build/eifel/buildings.py
 python build/eifel/planting.py
 python build/eifel/instances.py
+python build/eifel/baumstand.py
+python build/eifel/kronen.py
+python build/eifel/baumart.py
+python build/eifel/bodenbild.py
+python build/eifel/wald.py
+python build/eifel/fahrzeuge.py
+python build/eifel/umbau.py
 python build/eifel/textures.py
 python build/eifel/pitlane.py --apply
 ```
+
+Zum Schluss misst `godot --headless --path game --script ../build/gras.gd -- 1` den Boden für die Grashalme. `leitplanken.py` sucht Leitplanken und Zäune im Höhenmodell, `kronen.py` und `baumart.py` bestimmen jede Baumkrone und trennen Nadel- von Laubbäumen (in der Gegenprobe rund 90 % richtig). `fahrzeuge.py` findet geparkte Fahrzeuge im Luftbild, `fahrzeuge_hand.json` ergänzt verdeckte. `umgebung.json` ist der dafür verwendete Auszug aus OpenStreetMap. `baeume_bild.py`, `baeume.py` und `parkplatz.py` bauen die Modelle in Blender. `Nordschleife.blend` zeigt noch die frühere Bepflanzung.
 
 Danach kannst du die vier Befehle aus dem Abschnitt zum Blender-Neuaufbau wiederholen. Höhen und Vegetationsdichte basieren auf den Rastern des Landes. Aus den Gebäudehüllen des LoD2-Modells entstehen vereinfachte Wände und Dachflächen. Fahrbahn, Querneigung, Leitplanken, Streckenobjekte und das Karussell wurden für das Spiel ausgearbeitet. Die Breite des befahrbaren Bereichs, der Höhenverlauf und die Randsteine wirken auf die Räder.
 
@@ -298,7 +309,7 @@ godot --path game --script ../test/keys.gd
 godot --path game --script ../test/benchmark.gd
 ```
 
-Mit `gt3.gd` prüfst du die Cockpits aller sechs Autos. `arms.gd` misst die Arme und die Lenkbewegung: Griff am Kranz, Nachgreifen von Anschlag zu Anschlag, Pedale unter dem Fuß, Gelenkgrenzen, Reaktionszeit, Schaltwippen und gleiche Bewegung bei 30, 60 und 180 Bildern pro Sekunde. `hand_show.gd` nimmt Bilder der Hände auf, `saloon.gd` Menü, Regen und Lacke der E-Klasse. `schaerfe.gd` misst das Flimmern feiner Kanten. `suite.py` startet die Tests parallel gegen eine exportierte EXE. Mit Godot 4.8 exportierte Spiele beachten `--script` nicht. Lege deshalb die Godot-Konsolenversion als `tools/pruefer/Pruefer.exe` mit `RotkammLenkrad.dll` daneben ab, sie lädt das Paket aus der EXE. `strahlen.gd` prüft das Raytracing, `strahlen_probe.gd` einzelne Treffer, `strahlen_bild.gd` nimmt Vergleichsbilder auf. Mit `brake_controls.gd` prüfst du das Bremsen beim Lenken mit Tastatur und simulierten R3-Achsen. `trail_braking.gd` misst die Drehung beim Einlenken, das Gegenlenken und den Schlupf der Vorderräder auf trockener und nasser Fahrbahn. `bot_grid.gd` prüft freie und belegte Boxen mit mehreren Teilnehmern. `traffic.gd` und `relay.gd` prüfen Kollisionen zwischen Gastgeber, Gästen und Bots. `latency.gd` variiert die Zustellzeiten und das Bildintervall. `league.gd` fährt einen vollständigen Lauf über drei Runden am Silbersee mit zwei Spielinstanzen und vier Bots in Echtzeit. Mit `pit_endurance.gd -- 1 3 party` fährst du auf der Nordschleife ein Rennen mit fünf Bots. Diese Prüfungen nutzen lokale Verbindungen.
+Mit `gt3.gd` prüfst du die Cockpits aller sechs Autos. `arms.gd` misst die Arme und die Lenkbewegung: Griff am Kranz, Nachgreifen von Anschlag zu Anschlag, Pedale unter dem Fuß, Gelenkgrenzen, Reaktionszeit, Schaltwippen und gleiche Bewegung bei 30, 60 und 180 Bildern pro Sekunde. `hand_show.gd` nimmt Bilder der Hände auf, `saloon.gd` Menü, Regen und Lacke der E-Klasse. `schaerfe.gd` misst das Flimmern feiner Kanten. `suite.py` startet die Tests parallel gegen eine exportierte EXE. Mit Godot 4.8 exportierte Spiele beachten `--script` nicht. Lege deshalb die Godot-Konsolenversion als `tools/pruefer/Pruefer.exe` mit `RotkammLenkrad.dll` daneben ab, sie lädt das Paket aus der EXE. `umgebung.gd` prüft, dass die Umgebung der Nordschleife vollständig ist und nichts zwischen den Leitplanken steht. `strahlen.gd` prüft das Raytracing, `strahlen_probe.gd` einzelne Treffer, `strahlen_bild.gd` nimmt Vergleichsbilder auf. Mit `brake_controls.gd` prüfst du das Bremsen beim Lenken mit Tastatur und simulierten R3-Achsen. `trail_braking.gd` misst die Drehung beim Einlenken, das Gegenlenken und den Schlupf der Vorderräder auf trockener und nasser Fahrbahn. `bot_grid.gd` prüft freie und belegte Boxen mit mehreren Teilnehmern. `traffic.gd` und `relay.gd` prüfen Kollisionen zwischen Gastgeber, Gästen und Bots. `latency.gd` variiert die Zustellzeiten und das Bildintervall. `league.gd` fährt einen vollständigen Lauf über drei Runden am Silbersee mit zwei Spielinstanzen und vier Bots in Echtzeit. Mit `pit_endurance.gd -- 1 3 party` fährst du auf der Nordschleife ein Rennen mit fünf Bots. Diese Prüfungen nutzen lokale Verbindungen.
 
 Mit `motion.gd` prüfst du die zurückgelegte Strecke von Karosserie und Kamera bei 60, 72, 90, 120, 144, 165, 240 Hz und unregelmäßigen Bildzeiten. `native/discovery_test.cpp` misst den Zeitbedarf der Gerätesuche im aufrufenden Thread, einschließlich Abbruch und Neustart.
 
