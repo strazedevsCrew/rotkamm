@@ -59,7 +59,7 @@ func run():
 	var worst=0.
 	for s in [100.,5000.,11000.,18000.]:
 		g.camera.global_position=c.frame(s)*Vector3(0.,1.6,0.)
-		w.update_wood(true)
+		w.update_wood()
 		var n=0
 		for node in w.wood_sets:n+=node.multimesh.instance_count if node.visible else 0
 		check(n>60,"trees around the camera at %d m: %d"%[s,n])
@@ -69,5 +69,49 @@ func run():
 		w.update_wood()
 		worst=maxf(worst,(Time.get_ticks_usec()-a)/1000.)
 	check(worst<8.,"longest refill %.2f ms"%worst)
+	# No tree may be missing that reaches into the picture: bends, looking back, slopes, all fields of view.
+	var facts=JSON.parse_string(FileAccess.get_file_as_string("res://assets/eifel/wald.json"))
+	var rng=RandomNumberGenerator.new()
+	rng.seed=7
+	var missing=0
+	var looked=0
+	var kept=0
+	var total=0
+	g.camera.set_process(false)
+	for k in 24:
+		var s=rng.randf()*c.length_m
+		var yaw=0.
+		g.camera.fov=rng.randf_range(38.,95.)
+		for i in 12:
+			s+=rng.randf()*3.
+			yaw+=rng.randf_range(-.09,.09)
+			if i==7:yaw+=PI
+			g.camera.global_transform=c.frame(s)*Transform3D(Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,rng.randf_range(-.12,.06)),Vector3(rng.randf_range(-4.,4.),rng.randf_range(.6,3.),0.))
+			w.update_wood()
+			var planes=g.camera.get_frustum()
+			for x in range(-4,5):
+				for z in range(-4,5):
+					var cell=w.wood_at+Vector2i(x,z)
+					var list=w.wood_cells.get(cell,[])
+					if list.is_empty():continue
+					total+=1
+					if w.in_sight(cell,list[0][1][7]):
+						kept+=1
+						continue
+					for entry in list:
+						var d=entry[1]
+						var f=facts[w.WOOD[entry[0]]]
+						for t in range(0,d.size(),16):
+							var high=f.hoehe*Vector3(d[t+1],d[t+5],d[t+9]).length()
+							for up in [0.,.5,1.]:
+								var at=Vector3(d[t+3],d[t+7]+high*up,d[t+11])
+								var free=false
+								for q in planes:
+									if q.distance_to(at)>f.radius*1.2:free=true
+								looked+=1
+								if !free:missing+=1
+	print("     views 288, forest cells drawn %d of %d, points checked %d"%[kept,total,looked])
+	check(missing==0,"trees missing in the picture: %d"%missing)
+	check(kept<total*.8,"cells behind the camera are left out")
 	print("UMGEBUNG ","FAIL" if bad else "[]")
 	quit(bad)

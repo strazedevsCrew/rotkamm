@@ -1,4 +1,4 @@
-# ROTKAMM 4.13.0 · Nürburgring Nordschleife und Silbersee
+# ROTKAMM 4.13.1 · Nürburgring Nordschleife und Silbersee
 
 Dieses Projekt enthält das Rennspiel für Godot 4.8, fünfzehn Blender-Arbeitsdateien und die Skripte für den Modellbau. Die getestete Blender-Version ist 4.5.9 LTS. Zum Spielen entpackst du das separate Paket `Rotkamm-Windows.zip` und startest `Rotkamm.exe`. Lass `RotkammLenkrad.dll` und den Unterordner `Online` neben dem Spiel.
 

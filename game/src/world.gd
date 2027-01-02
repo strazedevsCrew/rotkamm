@@ -581,6 +581,10 @@ var wood_cells:={}
 var wood_sets:=[]
 var wood_at:=Vector2i(99999,0)
 var wood_queue:=[]
+# What the trees in sight were last chosen for: place, direction, half the picture's diagonal angle.
+var wood_from:=Vector3.INF
+var wood_look:=Vector3.ZERO
+var wood_half:=0.
 var wood_level:=-1
 var wood_near
 var wood_mid
@@ -683,7 +687,7 @@ func wood_box(data:PackedFloat32Array)->AABB:
 	var z=(floorf(data[11]/256.))*256.
 	return AABB(Vector3(x-9.,low-2.,z-9.),Vector3(274.,high-low+46.,274.))
 
-func update_wood(at_once:=false):
+func update_wood():
 	if wood_sets.is_empty():return
 	if wood_level!=weather.quality:
 		wood_level=weather.quality
@@ -702,13 +706,29 @@ func update_wood(at_once:=false):
 	var p=camera.global_position
 	var cell=Vector2i(floori(p.x/32.),floori(p.z/32.))
 	if cell!=wood_at:
-		# A jump (start, replay, other camera) is filled at once, driving is spread over frames.
-		if (cell-wood_at).length()>3.:at_once=true
 		wood_at=cell
-		wood_queue=[0,1,2]
-	while !wood_queue.is_empty():
-		fill_wood(wood_queue.pop_front(),cell)
-		if !at_once:break
+		wood_queue=[2]
+		wood_from=Vector3.INF
+	# Trees behind the camera are not drawn. Their shadows reach into the picture,
+	# so the shadow set stays complete. Chosen anew after eight metres or six degrees.
+	var look=-camera.global_basis.z
+	var size=get_viewport().get_visible_rect().size
+	var half=atan(tan(deg_to_rad(camera.fov*.5))*sqrt(1.+pow(size.aspect(),2.)))
+	if p.distance_squared_to(wood_from)>64. or look.dot(wood_look)<.9945 or absf(half-wood_half)>.02:
+		wood_from=p
+		wood_look=look
+		wood_half=half
+		for level in 2:fill_wood(level,cell)
+	if !wood_queue.is_empty():fill_wood(wood_queue.pop_front(),cell)
+
+# Can anything of this forest cell be in the picture? Cone around the view, with room for
+# the crowns, for eight metres of driving and for turning by six degrees.
+func in_sight(cell:Vector2i,ground:float)->bool:
+	var v=Vector3(cell.x*32.+16.,ground+12.,cell.y*32.+16.)-wood_from
+	var d=v.length()
+	if d<60.:return true
+	var angle=wood_half+.11+asin(50./d)
+	return angle>PI or v.dot(wood_look)>d*cos(angle)
 
 func fill_wood(level:int,at:Vector2i):
 	# Half a cell of reserve on both sides: the set stays valid until the next cell.
@@ -719,7 +739,9 @@ func fill_wood(level:int,at:Vector2i):
 	for i in range(-n,n+1):
 		for j in range(-n,n+1):
 			if Vector2(maxi(absi(i)-1,0),maxi(absi(j)-1,0)).length()*32.>radius:continue
-			for entry in wood_cells.get(at+Vector2i(i,j),[]):parts[entry[0]].append_array(entry[1])
+			var list=wood_cells.get(at+Vector2i(i,j),[])
+			if list.is_empty() or level<2 and !in_sight(at+Vector2i(i,j),list[0][1][7]):continue
+			for entry in list:parts[entry[0]].append_array(entry[1])
 	for k in WOOD.size():
 		var node=wood_sets[level*WOOD.size()+k]
 		var mm=node.multimesh
